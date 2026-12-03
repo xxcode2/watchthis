@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-[#0B0F14] text-[#F3F4F6];
+    font-feature-settings: 'tnum';
+  }
+
+  input,
+  textarea,
+  select {
+    @apply bg-[#111827] border border-[#1F2937] rounded px-3 py-2 text-[#F3F4F6] placeholder-[#9CA3AF];
+  }
+
+  button {
+    @apply transition-colors;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply px-4 py-2 rounded bg-[#10B981] text-[#0B0F14] font-semibold hover:bg-[#059669] transition-colors;
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 rounded border border-[#1F2937] text-[#F3F4F6] hover:bg-[#111827] transition-colors;
+  }
+
+  .table-row {
+    @apply px-4 py-3 border-b border-[#1F2937] hover:bg-[#0F1419] transition-colors;
+  }
+
+  .stat-card {
+    @apply bg-[#111827] border border-[#1F2937] rounded-lg p-4;
+  }
+
+  .text-muted {
+    @apply text-[#9CA3AF];
+  }
+
+  .text-gain {
+    @apply text-[#10B981];
+  }
+
+  .text-loss {
+    @apply text-[#EF4444];
+  }
+
+  .badge-new {
+    @apply inline-block bg-[#F59E0B] text-[#0B0F14] text-xs font-semibold px-2 py-1 rounded;
+  }
+
+  .badge-stale {
+    @apply inline-block bg-[#6B7280] text-[#F3F4F6] text-xs font-semibold px-2 py-1 rounded;
+  }
+
+  .section-title {
+    @apply text-sm uppercase tracking-wide text-[#9CA3AF] font-semibold;
+  }
+
+  .token-name {
+    @apply text-lg font-semibold text-[#F3F4F6];
+  }
+
+  .price-display {
+    @apply font-mono tabular-nums;
+  }
+}
+
