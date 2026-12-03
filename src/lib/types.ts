@@ -56,6 +56,35 @@ export interface Category {
   market_cap?: number;
 }
 
+/**
+ * Daily Brief: a data-grounded market recap, computed server-side from
+ * the same pool lists the dashboard already fetches. Every sentence in
+ * `lines` and every number in `shareText` comes from a real pool in the
+ * input lists — nothing is invented or hallucinated.
+ */
+export interface DailyBrief {
+  /** e.g. "4 December 2026" (UTC). */
+  date: string;
+  /** ISO timestamp the brief was generated. */
+  generatedAt: string;
+  headline: string;
+  mood: 'bullish' | 'bearish' | 'mixed' | 'quiet';
+  trackedCount: number;
+  gainersCount: number;
+  losersCount: number;
+  totalVolume24h: number;
+  topGainer: NormalizedPool | null;
+  topLoser: NormalizedPool | null;
+  volumeLeader: NormalizedPool | null;
+  newestPool: NormalizedPool | null;
+  /** New pools created in the last 24h. */
+  newPoolsToday: number;
+  /** Grounded recap sentences, in reading order. */
+  lines: string[];
+  /** X-ready copy of the brief, for sharing. */
+  shareText: string;
+}
+
 export interface CacheEntry<T> {
   data: T;
   timestamp: number;

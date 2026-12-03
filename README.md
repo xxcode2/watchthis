@@ -6,9 +6,10 @@ A real-time dashboard for Solana long-tail tokens powered by CoinGecko data. See
 
 ## Features
 
+- **Daily Brief** – Auto-generated daily market recap: headline mover, 24h volume, gainers/losers split, new pools in the last 24h, and a market-mood verdict — every sentence grounded in live CoinGecko numbers, with a one-click "Copy summary for X" share text
 - **Trending Pools** – Top 20 trending Solana pools with price, 24h change, volume, liquidity, and FDV
 - **New Pools** – Latest Solana pool launches with pool age and real-time prices
-- **Top Gainers & Losers** – Top 10 tokens by 24h price change (green/red)
+- **Top Gainers & Losers** – Top 10 pools by 24h price change (green/red)
 - **Search** – Live token search by name, symbol, or Solana mint address
 - **Price Charts** – Interactive candlestick charts (24h / 7d range) powered by CoinGecko OHLCV data
 - **Watchlist** – Star any token to track it; watchlist persists in localStorage and refreshes live
@@ -104,17 +105,17 @@ The easiest way to deploy is with Vercel. Click the button below:
 
 | Endpoint | Purpose | Used For |
 |----------|---------|----------|
-| `/onchain/networks/solana/trending_pools` | Trending Solana pools | Dashboard leaderboard |
-| `/onchain/networks/solana/new_pools` | Newest Solana pools | New pools section |
-| `/onchain/networks/solana/top_gainers` | Top 24h gainers | Gainers list |
-| `/onchain/networks/solana/top_losers` | Top 24h losers | Losers list |
+| `/onchain/networks/solana/trending_pools` | Trending Solana pools | Dashboard leaderboard + Daily Brief top gainer |
+| `/onchain/networks/solana/new_pools` | Newest Solana pools | New pools section + Daily Brief new-pool count |
+| `/onchain/networks/solana/pools` | Top pools by network (2 pages) | Losers list (biggest 24h drops) + Daily Brief volume |
 | `/onchain/search/pools` | Live pool search | Header search box |
 | `/onchain/networks/solana/tokens/{token_address}` | Single token data | Token detail page |
 | `/onchain/networks/solana/pools/{pool_address}` | Single pool data | Token detail page |
 | `/onchain/networks/solana/pools/{pool_address}/ohlcv/{timeframe}` | OHLCV candles | Price chart |
 | `/onchain/networks/solana/token_price/{addresses}` | Batch token prices | Watchlist refresh |
-| `/search/trending` | Trending coins globally | Narrative insights |
-| `/coins/categories` | Market categories | Trending narratives |
+| `/coins/categories` | Market categories | `/api/categories` route (not yet shown in the UI) |
+
+> Note: Top Gainers are derived from `trending_pools` (CoinGecko lists it as "Top gainers by price change") and Top Losers from the top-pools endpoint — CoinGecko has no `/onchain/networks/solana/top_gainers` or `/top_losers` endpoint; those paths 404.
 
 ### Server-Side Caching
 
@@ -128,7 +129,7 @@ All API calls are proxied through Next.js Route Handlers (`/api/*`) with server-
 - Onchain endpoints require authentication (Demo or Pro API key)
 - Rate limit: ~5-15 calls/minute per endpoint family for Demo plan
 - If rate limited, app shows stale data with a "data may be delayed" indicator
-- OHLCV timeframes: `day` (1h candles, 24h), `week` (4h candles, 7d)
+- OHLCV: CoinGecko has no `week` timeframe — 24h uses hour candles (aggregate 1, limit 24), 7d uses hour candles (aggregate 4, limit 42)
 - All prices are in USD
 
 ## Project Structure
@@ -141,10 +142,11 @@ watchthis/
 ├── .gitignore
 ├── package.json
 ├── tsconfig.json
-├── tailwind.config.ts
 ├── next.config.ts
 ├── public/
-│   └── favicon.svg
+│   ├── watch.png                    # WatchThis eye+arrow logo
+│   ├── watchthis.png                # Square logo icon
+│   └── favicon.png
 ├── app/
 │   ├── layout.tsx                   # Root layout + metadata
 │   ├── page.tsx                     # Dashboard (/)
@@ -154,6 +156,7 @@ watchthis/
 │   │   ├── new-pools/route.ts
 │   │   ├── gainers/route.ts
 │   │   ├── losers/route.ts
+│   │   ├── brief/route.ts           # Daily Brief aggregation
 │   │   ├── search/route.ts
 │   │   ├── token/[address]/route.ts
 │   │   ├── chart/[pool]/route.ts
@@ -167,9 +170,14 @@ watchthis/
     ├── lib/
     │   ├── types.ts                 # Strict TypeScript interfaces
     │   ├── coingecko.ts             # CoinGecko client + caching
+    │   ├── brief.ts                 # Daily Brief builder (pure function)
+    │   ├── watchlist.ts             # Watchlist storage + migration
+    │   ├── api-helpers.ts           # Shared API error handling
     │   └── format.ts                # Number/price/time formatting
     └── components/
         ├── Header.tsx
+        ├── Hero.tsx                 # 3D-tilt hero with live stats
+        ├── DailyBrief.tsx           # Daily Brief card + copy for X
         ├── SearchBox.tsx
         ├── TokenTable.tsx           # Sortable table component
         ├── PriceChart.tsx           # SVG candlestick chart

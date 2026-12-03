@@ -1,11 +1,12 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { DailyBriefCard } from '@/components/DailyBrief';
 import { Header } from '@/components/Header';
 import { Hero } from '@/components/Hero';
 import { TokenTable } from '@/components/TokenTable';
 import { SkeletonTable } from '@/components/Skeleton';
-import type { NormalizedPool, WatchlistEntry } from '@/lib/types';
+import type { DailyBrief, NormalizedPool, WatchlistEntry } from '@/lib/types';
 import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
 
 type ApiResult = { data?: NormalizedPool[]; error?: string; message?: string };
@@ -17,11 +18,19 @@ async function fetchList(path: string): Promise<NormalizedPool[]> {
   return Array.isArray(json.data) ? json.data : [];
 }
 
+async function fetchBrief(): Promise<DailyBrief> {
+  const res = await fetch('/api/brief');
+  const json = (await res.json()) as { data?: DailyBrief; error?: string; message?: string };
+  if (json.error || !json.data) throw new Error(json.message || json.error || 'No brief data');
+  return json.data;
+}
+
 function DashboardContent() {
   const [trending, setTrending] = useState<NormalizedPool[]>([]);
   const [newPools, setNewPools] = useState<NormalizedPool[]>([]);
   const [gainers, setGainers] = useState<NormalizedPool[]>([]);
   const [losers, setLosers] = useState<NormalizedPool[]>([]);
+  const [brief, setBrief] = useState<DailyBrief | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
@@ -36,9 +45,10 @@ function DashboardContent() {
       fetchList('/api/new-pools'),
       fetchList('/api/gainers'),
       fetchList('/api/losers'),
+      fetchBrief(),
     ]);
     const failed: string[] = [];
-    const [t, n, g, l] = results;
+    const [t, n, g, l, b] = results;
     if (t.status === 'fulfilled') setTrending(t.value.slice(0, 20));
     else failed.push(`Trending: ${t.reason instanceof Error ? t.reason.message : 'failed'}`);
     if (n.status === 'fulfilled') setNewPools(n.value.slice(0, 20));
@@ -47,8 +57,10 @@ function DashboardContent() {
     else failed.push(`Gainers: ${g.reason instanceof Error ? g.reason.message : 'failed'}`);
     if (l.status === 'fulfilled') setLosers(l.value.slice(0, 10));
     else failed.push(`Losers: ${l.reason instanceof Error ? l.reason.message : 'failed'}`);
+    if (b.status === 'fulfilled') setBrief(b.value);
+    else failed.push(`Daily Brief: ${b.reason instanceof Error ? b.reason.message : 'failed'}`);
     setErrors(failed);
-    if (failed.length < 4) setLastUpdated(Date.now());
+    if (failed.length < 5) setLastUpdated(Date.now());
     setLoading(false);
     setRefreshing(false);
   }, []);
@@ -86,6 +98,8 @@ function DashboardContent() {
           topGainerSymbol={topGainer?.base_token.symbol}
           topGainerChange={topGainer?.price_change_percentage_24h}
         />
+
+        <DailyBriefCard brief={brief} loading={loading} />
 
         {errors.length > 0 && (
           <div className="animate-fade-up rounded-xl border border-red-800/60 bg-red-900/20 p-4" role="alert">
