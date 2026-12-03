@@ -1,4 +1,4 @@
-# TailScope Build Summary
+# WatchThis Build Summary
 
 ## What Was Built
 
@@ -42,7 +42,7 @@ A complete, production-ready Next.js dashboard for real-time Solana long-tail to
 ✅ README.md                        (230 lines) – Complete documentation
 ✅ DEMO_SCRIPT.md                   (120 lines) – 60-90s demo video script
 ✅ .env.example                     – Environment variable template
-✅ package.json                     (Updated) – Added lightweight-charts
+✅ package.json                     (Updated) – Removed lightweight-charts (chart is hand-rolled SVG)
 ```
 
 **Total:** ~2,500 lines of code, all written new for this hackathon.
@@ -127,7 +127,7 @@ npm run start
 2. **Vercel Deployment**
    - Deploy this repo to Vercel (free tier)
    - Set `COINGECKO_API_KEY` environment variable
-   - Copy the live URL (e.g., `https://tailscope-xyz.vercel.app`)
+   - Copy the live URL (e.g., `https://watchthis-xyz.vercel.app`)
 
 3. **Demo Video** (60-90 seconds)
    - Use the script in `DEMO_SCRIPT.md`
@@ -136,7 +136,7 @@ npm run start
    - Upload to YouTube or Loom, get shareable link
 
 4. **Hackathon Submission** (superteam.fun/earn)
-   - **Title:** TailScope
+   - **Title:** WatchThis
    - **One-liner:** Live intelligence for Solana's long tail — new pools, top movers, and smart-money flows, powered by CoinGecko.
    - **Live Demo URL:** Vercel deployment link
    - **GitHub Repo URL:** Public repo link

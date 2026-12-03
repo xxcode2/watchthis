@@ -1,209 +1,146 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Header } from '@/components/Header';
+import { Hero } from '@/components/Hero';
 import { TokenTable } from '@/components/TokenTable';
 import { SkeletonTable } from '@/components/Skeleton';
+import type { NormalizedPool, WatchlistEntry } from '@/lib/types';
+import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
 
-interface Pool {
-  id: string;
-  address: string;
-  base_token: {
-    id: string;
-    symbol: string;
-    name: string;
-    image?: string;
-  };
-  price_usd: number;
-  price_change_percentage_24h: number;
-  volume_usd_24h: number;
-  liquidity_usd: number;
-  fdv_usd: number;
-  created_at?: string;
+type ApiResult = { data?: NormalizedPool[]; error?: string; message?: string };
+
+async function fetchList(path: string): Promise<NormalizedPool[]> {
+  const res = await fetch(path);
+  const json = (await res.json()) as ApiResult;
+  if (json.error) throw new Error(json.message || json.error);
+  return Array.isArray(json.data) ? json.data : [];
 }
 
 function DashboardContent() {
-  const [trendingPools, setTrendingPools] = useState<Pool[]>([]);
-  const [newPools, setNewPools] = useState<Pool[]>([]);
-  const [gainers, setGainers] = useState<Pool[]>([]);
-  const [losers, setLosers] = useState<Pool[]>([]);
+  const [trending, setTrending] = useState<NormalizedPool[]>([]);
+  const [newPools, setNewPools] = useState<NormalizedPool[]>([]);
+  const [gainers, setGainers] = useState<NormalizedPool[]>([]);
+  const [losers, setLosers] = useState<NormalizedPool[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [lastUpdated, setLastUpdated] = useState<number>(0);
-  const [watchlist, setWatchlist] = useState<Set<string>>(new Set());
+  const [refreshing, setRefreshing] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [lastUpdated, setLastUpdated] = useState(() => Date.now());
+  const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(() => loadWatchlist());
 
-  // Initialize lastUpdated after mount
-  useEffect(() => {
-    setLastUpdated(Date.now());
+  // No synchronous setState before the first await: the effect below only
+  // calls this after an await, so react-hooks/set-state-in-effect stays quiet.
+  const fetchData = useCallback(async () => {
+    const results = await Promise.allSettled([
+      fetchList('/api/trending'),
+      fetchList('/api/new-pools'),
+      fetchList('/api/gainers'),
+      fetchList('/api/losers'),
+    ]);
+    const failed: string[] = [];
+    const [t, n, g, l] = results;
+    if (t.status === 'fulfilled') setTrending(t.value.slice(0, 20));
+    else failed.push(`Trending: ${t.reason instanceof Error ? t.reason.message : 'failed'}`);
+    if (n.status === 'fulfilled') setNewPools(n.value.slice(0, 20));
+    else failed.push(`New pools: ${n.reason instanceof Error ? n.reason.message : 'failed'}`);
+    if (g.status === 'fulfilled') setGainers(g.value.slice(0, 10));
+    else failed.push(`Gainers: ${g.reason instanceof Error ? g.reason.message : 'failed'}`);
+    if (l.status === 'fulfilled') setLosers(l.value.slice(0, 10));
+    else failed.push(`Losers: ${l.reason instanceof Error ? l.reason.message : 'failed'}`);
+    setErrors(failed);
+    if (failed.length < 4) setLastUpdated(Date.now());
+    setLoading(false);
+    setRefreshing(false);
   }, []);
 
-  // Load watchlist from localStorage
-  useEffect(() => {
-    const stored = localStorage.getItem('tailscope_watchlist');
-    if (stored) {
-      try {
-        setWatchlist(new Set(JSON.parse(stored)));
-      } catch (e) {
-        console.error('Failed to parse watchlist:', e);
-      }
-    }
-  }, []);
-
-  const fetchData = async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const [trendRes, newRes, gainRes, loseRes] = await Promise.all([
-        fetch('/api/trending').then((r) => r.json()),
-        fetch('/api/new-pools').then((r) => r.json()),
-        fetch('/api/gainers').then((r) => r.json()),
-        fetch('/api/losers').then((r) => r.json()),
-      ]);
-
-      if (trendRes.error) {
-        setError(trendRes.message || trendRes.error);
-        return;
-      }
-
-      setTrendingPools(trendRes.data?.slice(0, 20) || []);
-      setNewPools(newRes.data?.slice(0, 20) || []);
-      setGainers(gainRes.data?.slice(0, 10) || []);
-      setLosers(loseRes.data?.slice(0, 10) || []);
-      setLastUpdated(Date.now());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch data');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const refreshData = useCallback(() => {
+    setRefreshing(true);
+    void fetchData();
+  }, [fetchData]);
 
   useEffect(() => {
-    fetchData();
-    const interval = setInterval(fetchData, 60000);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- polling fetch: all setState calls happen after the awaited network response, not synchronously.
+    void fetchData();
+    const interval = setInterval(() => void fetchData(), 60000);
     return () => clearInterval(interval);
+  }, [fetchData]);
+
+  const handleStarClick = useCallback((pool: NormalizedPool) => {
+    setWatchlist((prev) => toggleEntry(prev, entryFromPool(pool)));
   }, []);
+  const isStarred = useCallback((addr: string) => isInWatchlist(watchlist, addr), [watchlist]);
 
-  const handleStarClick = (address: string) => {
-    const newWatchlist = new Set(watchlist);
-    if (newWatchlist.has(address)) {
-      newWatchlist.delete(address);
-    } else {
-      newWatchlist.add(address);
-    }
-    setWatchlist(newWatchlist);
-    localStorage.setItem('tailscope_watchlist', JSON.stringify(Array.from(newWatchlist)));
-  };
-
-  const isStarred = (address: string) => watchlist.has(address);
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-[#0B0F14] text-[#F3F4F6]">
-        <Header onRefresh={fetchData} lastUpdated={lastUpdated} />
-        <div className="max-w-7xl mx-auto px-6 py-12">
-          <div className="bg-red-900/20 border border-red-800 rounded-lg p-6">
-            <h2 className="font-bold text-lg mb-2">Configuration Error</h2>
-            <p className="text-[#D1D5DB]">{error}</p>
-            <button
-              onClick={fetchData}
-              className="mt-4 px-4 py-2 bg-[#10B981] text-[#0B0F14] rounded font-semibold hover:bg-[#059669]"
-            >
-              Retry
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const totalVolume = useMemo(
+    () => trending.reduce((sum, p) => sum + (p.volume_usd_24h || 0), 0),
+    [trending],
+  );
+  const topGainer = gainers[0];
 
   return (
-    <div className="min-h-screen bg-[#0B0F14] text-[#F3F4F6]">
-      <Header onRefresh={fetchData} lastUpdated={lastUpdated} />
+    <div className="min-h-screen text-[#F3F4F6]">
+      <Header onRefresh={refreshData} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
+        <Hero
+          trendingCount={trending.length}
+          totalVolume24h={totalVolume}
+          topGainerSymbol={topGainer?.base_token.symbol}
+          topGainerChange={topGainer?.price_change_percentage_24h}
+        />
 
-      <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-        {/* Trending Pools */}
+        {errors.length > 0 && (
+          <div className="animate-fade-up rounded-xl border border-red-800/60 bg-red-900/20 p-4" role="alert">
+            <p className="font-semibold text-[#FCA5A5]">Some sections failed to load</p>
+            <ul className="mt-1 list-disc pl-5 text-sm text-[#D1D5DB]">
+              {errors.map((e) => (<li key={e}>{e}</li>))}
+            </ul>
+            <button type="button" onClick={() => void fetchData()} className="btn-primary mt-3">Retry</button>
+          </div>
+        )}
+
+        {refreshing && !loading && (
+          <p className="text-xs text-[#9CA3AF]" aria-live="polite">Refreshing live data...</p>
+        )}
+
         <section>
-          <h2 className="section-title mb-4">Trending Pools</h2>
-          {loading ? (
-            <SkeletonTable />
-          ) : (
-            <TokenTable
-              pools={trendingPools}
-              columns={['token', 'price', 'change24h', 'volume24h', 'liquidity', 'fdv']}
-              onStarClick={handleStarClick}
-              isStarred={isStarred}
-            />
+          <div className="mb-4 flex items-baseline justify-between">
+            <h2 className="section-title">Trending Pools</h2>
+            <span className="text-xs text-[#9CA3AF]">Top 20 · Solana</span>
+          </div>
+          {loading ? <SkeletonTable /> : (
+            <TokenTable pools={trending} columns={['token', 'price', 'change24h', 'volume24h', 'liquidity', 'fdv']} onStarClick={handleStarClick} isStarred={isStarred} />
           )}
         </section>
 
-        {/* Two Column Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* New Pools */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <section>
-            <h2 className="section-title mb-4">New Pools</h2>
-            {loading ? (
-              <SkeletonTable />
-            ) : (
-              <TokenTable
-                pools={newPools}
-                columns={['token', 'price', 'liquidity', 'fdv', 'age']}
-                onStarClick={handleStarClick}
-                isStarred={isStarred}
-                showAge={true}
-              />
+            <div className="mb-4 flex items-baseline justify-between">
+              <h2 className="section-title">New Pools</h2>
+              <span className="text-xs text-[#9CA3AF]">Fresh launches</span>
+            </div>
+            {loading ? <SkeletonTable /> : (
+              <TokenTable pools={newPools} columns={['token', 'price', 'liquidity', 'fdv', 'age']} onStarClick={handleStarClick} isStarred={isStarred} showAge />
             )}
           </section>
-
-          {/* Gainers/Losers Tabs */}
-          <section>
-            <div className="flex gap-2 mb-4">
-              <h2 className="section-title">Top Gainers & Losers</h2>
+          <section className="space-y-6">
+            <div>
+              <h3 className="mb-4 text-sm font-semibold text-[#10B981]">Top Gainers</h3>
+              {loading ? <SkeletonTable /> : (
+                <TokenTable pools={gainers} columns={['token', 'price', 'change24h', 'volume24h']} onStarClick={handleStarClick} isStarred={isStarred} />
+              )}
             </div>
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-sm font-semibold text-[#10B981] mb-2">Top Gainers</h3>
-                {loading ? (
-                  <SkeletonTable />
-                ) : (
-                  <TokenTable
-                    pools={gainers}
-                    columns={['token', 'price', 'change24h', 'volume24h']}
-                    onStarClick={handleStarClick}
-                    isStarred={isStarred}
-                  />
-                )}
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-[#EF4444] mb-2">Top Losers</h3>
-                {loading ? (
-                  <SkeletonTable />
-                ) : (
-                  <TokenTable
-                    pools={losers}
-                    columns={['token', 'price', 'change24h', 'volume24h']}
-                    onStarClick={handleStarClick}
-                    isStarred={isStarred}
-                  />
-                )}
-              </div>
+            <div>
+              <h3 className="mb-4 text-sm font-semibold text-[#EF4444]">Top Losers</h3>
+              {loading ? <SkeletonTable /> : (
+                <TokenTable pools={losers} columns={['token', 'price', 'change24h', 'volume24h']} onStarClick={handleStarClick} isStarred={isStarred} />
+              )}
             </div>
           </section>
         </div>
       </main>
-
-      <footer className="border-t border-[#1F2937] mt-12 py-6 text-center text-[#9CA3AF] text-sm">
+      <footer className="mt-12 border-t border-white/10 py-6 text-center text-sm text-[#9CA3AF]">
         <p>
-          Powered by{' '}
-          <a
-            href="https://www.coingecko.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[#10B981] hover:underline"
-          >
-            CoinGecko
-          </a>
-          {' - Built for the Superteam Earn Long Tail Hackathon'}
+          Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-[#10B981] hover:underline">CoinGecko</a>
+          {' · Built for the Superteam Earn Long Tail Hackathon'}
         </p>
       </footer>
     </div>

@@ -1,23 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getTokenPrices } from '@/lib/coingecko';
+import { getTokenPrices, isValidSolanaAddress } from '@/lib/coingecko';
+import { apiError, requireApiKey } from '@/lib/api-helpers';
 
+export const dynamic = 'force-dynamic';
+
+/**
+ * POST { addresses: string[] } where addresses are TOKEN MINT addresses
+ * (from watchlist entries), NOT pool addresses. Returns TokenPrice[].
+ */
 export async function POST(request: NextRequest) {
+  const missing = requireApiKey();
+  if (missing) return missing;
+  let body: unknown;
   try {
-    const body = await request.json();
-    const addresses = body.addresses as string[];
-
-    if (!Array.isArray(addresses) || addresses.length === 0) {
-      return NextResponse.json({ data: {} });
-    }
-
-    const prices = await getTokenPrices(addresses);
-    return NextResponse.json({ data: prices });
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ data: [] });
+  }
+  const addresses =
+    typeof body === 'object' && body !== null && Array.isArray((body as { addresses?: unknown }).addresses)
+      ? ((body as { addresses: unknown[] }).addresses.filter(
+          (a): a is string => typeof a === 'string' && isValidSolanaAddress(a),
+        ).slice(0, 30))
+      : [];
+  if (addresses.length === 0) return NextResponse.json({ data: [] });
+  try {
+    const data = await getTokenPrices(addresses);
+    return NextResponse.json({ data });
   } catch (error) {
-    console.error('[API] /prices error:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json(
-      { error: 'Failed to fetch prices', message, data: {} },
-      { status: 200 }
-    );
+    return apiError('/prices', error, 'Failed to fetch prices');
   }
 }

@@ -1,10 +1,10 @@
-# TailScope Demo Video Script (60-90 seconds)
+# WatchThis Demo Video Script (60-90 seconds)
 
 ## Hook (0-3s)
 
 **On camera or screen:**
 
-> "Solana's long tail moves in minutes. Here's every new pool the second it appears—plus the fastest movers and smart-money flows. Meet TailScope."
+> "Solana's long tail moves in minutes. Here's every new pool the second it appears—plus the fastest movers and smart-money flows. Meet WatchThis."
 
 ---
 
@@ -85,7 +85,7 @@
    > "Powered by CoinGecko—the data you trust for crypto markets."
 
 3. **Final Hook** (5s)
-   > "Long-tail Solana in real-time. Try TailScope today."
+   > "Long-tail Solana in real-time. Try WatchThis today."
 
 ---
 
@@ -101,10 +101,10 @@
 
 ## Example Recording Sequence
 
-1. Open TailScope at localhost:3000 (or live Vercel URL)
+1. Open WatchThis at localhost:3000 (or live Vercel URL)
 2. Screen record
 3. Narrate the script above in real-time or add voiceover in post
-4. Include title card: "TailScope – Live Solana Intelligence"
+4. Include title card: "WatchThis – Live Solana Intelligence"
 5. Show credits: "Powered by CoinGecko" and repo link
 6. Export as MP4, verify length is 60-90 seconds
 7. Upload to YouTube, Loom, or submit as requested

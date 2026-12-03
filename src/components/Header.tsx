@@ -1,58 +1,98 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
+import { useState } from 'react';
 import { SearchBox } from './SearchBox';
 import { LastUpdated } from './LastUpdated';
 
 interface HeaderProps {
   onRefresh: () => void;
   lastUpdated: number;
+  watchlistCount?: number;
 }
 
-export function Header({ onRefresh, lastUpdated }: HeaderProps) {
+function StarIcon({ filled }: { filled: boolean }) {
   return (
-    <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#0B0F14]/80 border-b border-[#10B981]/20">
-      <div className="max-w-7xl mx-auto px-6 py-4">
-        <div className="flex items-center justify-between gap-6 flex-wrap">
-          {/* Logo with eye icon */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-14 h-14 bg-gradient-to-br from-[#10B981] to-[#059669] rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-[#10B981]/30 group-hover:shadow-[#10B981]/60 group-hover:shadow-2xl overflow-hidden">
-              <img 
-                src="/watchthis.png"
-                alt="WatchThis"
-                className="w-10 h-10 group-hover:animate-pulse"
-              />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#10B981] to-[#06D6A0] group-hover:scale-110 transition-transform duration-300 origin-left">
-                WatchThis
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path strokeLinejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
+    </svg>
+  );
+}
+
+/**
+ * Header with the real WatchThis logo (public/watch.png, the eye + arrow
+ * artwork Axell sent) and a subtle 3D tilt on the logo on mouse move.
+ */
+export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderProps) {
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B0F14]/85 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+        <Link
+          href="/"
+          className="group flex items-center gap-3"
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const px = (e.clientX - rect.left) / rect.width - 0.5;
+            const py = (e.clientY - rect.top) / rect.height - 0.5;
+            setTilt({ x: -py * 10, y: px * 14 });
+          }}
+          onMouseLeave={() => setTilt({ x: 0, y: 0 })}
+          aria-label="WatchThis home"
+        >
+          <span
+            className="logo-3d block transition-transform duration-200 ease-out will-change-transform"
+            style={{ transform: `perspective(600px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}
+          >
+            <Image
+              src="/watch.png"
+              alt="WatchThis — eye and rising arrow logo"
+              width={176}
+              height={88}
+              priority
+              className="h-11 w-auto drop-shadow-[0_0_18px_rgba(16,185,129,0.45)]"
+            />
+          </span>
+          <span className="flex flex-col leading-none">
+            <span className="bg-gradient-to-r from-[#34D399] via-[#10B981] to-[#06D6A0] bg-clip-text text-[22px] font-extrabold tracking-tight text-transparent">
+              WatchThis
+            </span>
+            <span className="mt-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#9CA3AF]">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
               </span>
-              <span className="text-xs text-[#9CA3AF]">Live Solana Intel</span>
-            </div>
+              Live Solana Intel
+            </span>
+          </span>
+        </Link>
+
+        <div className="min-w-[220px] flex-1 sm:max-w-md">
+          <SearchBox />
+        </div>
+
+        <div className="flex items-center gap-3">
+          <LastUpdated lastUpdated={lastUpdated} />
+          <button
+            onClick={onRefresh}
+            type="button"
+            className="btn-ghost group"
+            aria-label="Refresh data"
+          >
+            <span className="inline-block transition-transform duration-500 group-hover:rotate-180" aria-hidden="true">↻</span>
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+          <Link href="/watchlist" className="btn-primary relative">
+            <StarIcon filled={watchlistCount > 0} />
+            Watchlist
+            {watchlistCount > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[11px] font-bold text-white">
+                {watchlistCount}
+              </span>
+            )}
           </Link>
-
-          {/* Search box */}
-          <div className="flex-1 min-w-sm max-w-md fade-in">
-            <SearchBox />
-          </div>
-
-          {/* Right side controls */}
-          <div className="flex items-center gap-4 fade-in">
-            <LastUpdated lastUpdated={lastUpdated} />
-            <button
-              onClick={onRefresh}
-              className="px-4 py-2 rounded-lg border border-[#1F2937] text-[#F3F4F6] hover:border-[#10B981] transition-all duration-300 text-sm font-medium group hover:shadow-lg hover:shadow-[#10B981]/20"
-              aria-label="Refresh data"
-            >
-              <span className="group-hover:rotate-180 inline-block transition-transform duration-500">↻</span> Refresh
-            </button>
-            <Link
-              href="/watchlist"
-              className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#10B981]/20 to-[#059669]/20 text-[#10B981] hover:from-[#10B981]/30 hover:to-[#059669]/30 transition-all duration-300 text-sm font-medium border border-[#10B981]/30 hover:shadow-lg hover:shadow-[#10B981]/20"
-            >
-              ⭐ Watchlist
-            </Link>
-          </div>
         </div>
       </div>
     </header>

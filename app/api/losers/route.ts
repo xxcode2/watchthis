@@ -1,16 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getTopLosers } from '@/lib/coingecko';
+import { apiError, requireApiKey } from '@/lib/api-helpers';
 
-export async function GET(request: NextRequest) {
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  const missing = requireApiKey();
+  if (missing) return missing;
   try {
-    const losers = await getTopLosers();
-    return NextResponse.json({ data: losers, cached: false });
+    const data = await getTopLosers();
+    return NextResponse.json({ data });
   } catch (error) {
-    console.error('[API] /losers error:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json(
-      { error: 'Failed to fetch top losers', message },
-      { status: 500 }
-    );
+    return apiError('/losers', error, 'Failed to fetch top losers');
   }
 }

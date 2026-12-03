@@ -1,46 +1,71 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
-import { useState, useMemo } from 'react';
-import { formatPrice, formatLargeNumber, formatPercent, formatRelativeTime, getPoolAgeMinutes } from '@/lib/format';
+import { useMemo, useState } from 'react';
+import type { NormalizedPool } from '@/lib/types';
+import { formatAge, formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
 
-interface Pool {
-  id: string;
-  address: string;
-  base_token: {
-    id: string;
-    symbol: string;
-    name: string;
-    image?: string;
-  };
-  price_usd: number;
-  price_change_percentage_24h: number;
-  volume_usd_24h: number;
-  liquidity_usd: number;
-  fdv_usd: number;
-  created_at?: string;
-}
+type Pool = NormalizedPool;
 
 interface TokenTableProps {
   pools: Pool[];
   columns: ('token' | 'price' | 'change24h' | 'volume24h' | 'liquidity' | 'fdv' | 'age')[];
-  sortable?: boolean;
-  onStarClick?: (address: string) => void;
-  isStarred?: (address: string) => boolean;
+  onStarClick?: (pool: Pool) => void;
+  isStarred?: (poolAddress: string) => boolean;
   showAge?: boolean;
 }
 
-type SortKey = 'token' | 'price' | 'change24h' | 'volume24h' | 'liquidity' | 'fdv';
+type SortKey = 'price' | 'change24h' | 'volume24h' | 'liquidity' | 'fdv';
 type SortDir = 'asc' | 'desc';
 
-export function TokenTable({
-  pools,
-  columns,
-  sortable = true,
-  onStarClick,
-  isStarred,
-  showAge = false,
-}: TokenTableProps) {
+function StarButton({ filled, onClick, label }: { filled: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={filled}
+      className={`rounded-md p-1.5 transition-all duration-200 hover:scale-125 ${
+        filled ? 'text-amber-400' : 'text-[#4B5563] hover:text-amber-300'
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <path strokeLinejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
+      </svg>
+    </button>
+  );
+}
+
+function TokenAvatar({ pool }: { pool: Pool }) {
+  const token = pool.base_token;
+  const [failed, setFailed] = useState(false);
+  if (token?.image && !failed) {
+    return (
+      <Image
+        src={token.image}
+        alt=""
+        width={32}
+        height={32}
+        unoptimized
+        onError={() => setFailed(true)}
+        className="h-8 w-8 shrink-0 rounded-full bg-[#1F2937] object-cover ring-1 ring-white/10"
+      />
+    );
+  }
+  const initial = (token?.symbol?.[0] ?? token?.name?.[0] ?? '?').toUpperCase();
+  return (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#10B981]/30 to-[#06D6A0]/10 text-sm font-bold text-[#34D399] ring-1 ring-[#10B981]/30">
+      {initial}
+    </span>
+  );
+}
+
+function num(value: number | null | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = false }: TokenTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>('price');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
 
@@ -54,192 +79,129 @@ export function TokenTable({
   };
 
   const sortedPools = useMemo(() => {
-    const sorted = [...pools];
-    sorted.sort((a, b) => {
-      let aVal: number, bVal: number;
-
-      switch (sortKey) {
-        case 'price':
-          aVal = a.price_usd;
-          bVal = b.price_usd;
-          break;
-        case 'change24h':
-          aVal = a.price_change_percentage_24h;
-          bVal = b.price_change_percentage_24h;
-          break;
-        case 'volume24h':
-          aVal = a.volume_usd_24h;
-          bVal = b.volume_usd_24h;
-          break;
-        case 'liquidity':
-          aVal = a.liquidity_usd;
-          bVal = b.liquidity_usd;
-          break;
-        case 'fdv':
-          aVal = a.fdv_usd;
-          bVal = b.fdv_usd;
-          break;
-        default:
-          return 0;
+    const sorted = [...(pools ?? [])];
+    const valueFor = (p: Pool, key: SortKey): number => {
+      switch (key) {
+        case 'price': return num(p.price_usd);
+        case 'change24h': return num(p.price_change_percentage_24h);
+        case 'volume24h': return num(p.volume_usd_24h);
+        case 'liquidity': return num(p.liquidity_usd);
+        case 'fdv': return num(p.fdv_usd);
       }
-
-      return sortDir === 'asc' ? aVal - bVal : bVal - aVal;
+    };
+    sorted.sort((a, b) => {
+      const diff = valueFor(a, sortKey) - valueFor(b, sortKey);
+      return sortDir === 'asc' ? diff : -diff;
     });
-
     return sorted;
   }, [pools, sortKey, sortDir]);
 
   const renderHeader = (label: string, key: SortKey) => {
     const isActive = sortKey === key;
     return (
-      <button
-        onClick={() => handleSort(key)}
-        className="flex items-center gap-1 hover:text-[#F3F4F6] transition-colors"
-      >
+      <button type="button" onClick={() => handleSort(key)} className="ml-auto flex items-center gap-1 transition-colors hover:text-[#F3F4F6]">
         {label}
-        {sortable && isActive && (
-          <span className="text-[#10B981]">{sortDir === 'asc' ? '▲' : '▼'}</span>
-        )}
+        {isActive && <span className="text-[#10B981]">{sortDir === 'asc' ? '▲' : '▼'}</span>}
       </button>
     );
   };
 
   if (sortedPools.length === 0) {
     return (
-      <div className="glass-card bg-gradient-to-br from-[#111827]/50 to-[#0F1419]/50 p-8 text-center">
-        <p className="text-[#9CA3AF]">No pools available</p>
+      <div className="glass-card p-10 text-center">
+        <p className="font-medium text-[#F3F4F6]">No pools available</p>
+        <p className="mt-1 text-sm text-[#9CA3AF]">Try refreshing, or check back in a minute.</p>
       </div>
     );
   }
 
   return (
-    <div className="glass-card overflow-hidden fade-in">
+    <div className="glass-card animate-fade-up overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className="w-full border-collapse">
           <thead>
-            <tr className="border-b border-[#1F2937] bg-gradient-to-r from-[#0F1419]/50 to-[#111827]/50">
-              {onStarClick && <th className="w-10 px-4 py-3" />}
+            <tr className="border-b border-white/10 bg-white/[0.02]">
+              {onStarClick && <th className="w-12 px-3 py-3" aria-label="Watchlist" />}
               {columns.includes('token') && (
-                <th className="text-left px-4 py-3 text-[#9CA3AF] text-sm font-semibold uppercase tracking-wider">
-                  Token
-                </th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">Token</th>
               )}
               {columns.includes('price') && (
-                <th className="text-right px-4 py-3 text-[#9CA3AF] text-sm font-semibold uppercase tracking-wider">
-                  {renderHeader('Price', 'price')}
-                </th>
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">{renderHeader('Price', 'price')}</th>
               )}
               {columns.includes('change24h') && (
-                <th className="text-right px-4 py-3 text-[#9CA3AF] text-sm font-semibold uppercase tracking-wider">
-                  {renderHeader('24h Change', 'change24h')}
-                </th>
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">{renderHeader('24h Change', 'change24h')}</th>
               )}
               {columns.includes('volume24h') && (
-                <th className="text-right px-4 py-3 text-[#9CA3AF] text-sm font-semibold uppercase tracking-wider">
-                  {renderHeader('Volume 24h', 'volume24h')}
-                </th>
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">{renderHeader('Volume 24h', 'volume24h')}</th>
               )}
               {columns.includes('liquidity') && (
-                <th className="text-right px-4 py-3 text-[#9CA3AF] text-sm font-semibold uppercase tracking-wider">
-                  {renderHeader('Liquidity', 'liquidity')}
-                </th>
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">{renderHeader('Liquidity', 'liquidity')}</th>
               )}
               {columns.includes('fdv') && (
-                <th className="text-right px-4 py-3 text-[#9CA3AF] text-sm font-semibold uppercase tracking-wider">
-                  {renderHeader('FDV', 'fdv')}
-                </th>
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">{renderHeader('FDV', 'fdv')}</th>
               )}
               {columns.includes('age') && showAge && (
-                <th className="text-right px-4 py-3 text-[#9CA3AF] text-sm font-semibold uppercase tracking-wider">
-                  Age
-                </th>
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">Age</th>
               )}
             </tr>
           </thead>
           <tbody>
             {sortedPools.map((pool, idx) => {
-              const ageMinutes = getPoolAgeMinutes(pool.created_at);
-              const { text: changeText, color: changeColor } = formatPercent(
-                pool.price_change_percentage_24h
-              );
-
+              const token = pool.base_token;
+              const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
+              const starred = isStarred?.(pool.address) ?? false;
               return (
                 <tr
                   key={pool.id}
-                  className="border-b border-[#1F2937]/50 hover:bg-gradient-to-r hover:from-[#10B981]/5 hover:to-[#059669]/5 transition-all duration-300 hover:shadow-md hover:shadow-[#10B981]/10 group"
-                  style={{ animationDelay: `${idx * 50}ms` }}
+                  className="animate-fade-up border-b border-white/5 transition-colors last:border-0 hover:bg-[#10B981]/[0.06]"
+                  style={{ animationDelay: `${Math.min(idx, 12) * 35}ms` }}
                 >
                   {onStarClick && (
-                    <td className="px-4 py-3 text-center">
-                      <button
-                        onClick={() => onStarClick(pool.address)}
-                        className="text-lg hover:scale-125 transition-transform duration-300 group-hover:animate-bounce"
-                      >
-                        {isStarred?.(pool.address) ? '⭐' : '☆'}
-                      </button>
+                    <td className="px-3 py-3 text-center">
+                      <StarButton
+                        filled={starred}
+                        onClick={() => onStarClick(pool)}
+                        label={starred ? `Remove ${token?.symbol ?? 'token'} from watchlist` : `Add ${token?.symbol ?? 'token'} to watchlist`}
+                      />
                     </td>
                   )}
                   {columns.includes('token') && (
                     <td className="px-4 py-3">
-                      <Link
-                        href={`/token/${pool.address}`}
-                        className="flex items-center gap-2 hover:underline group/token"
-                      >
-                        {pool.base_token.image && (
-                          <img
-                            src={pool.base_token.image}
-                            alt={pool.base_token.name}
-                            className="w-6 h-6 rounded-full group-hover/token:scale-110 transition-transform duration-300"
-                          />
-                        )}
-                        <div>
-                          <div className="font-semibold text-[#F3F4F6] group-hover/token:text-[#10B981] transition-colors">
-                            {pool.base_token.name}
-                          </div>
-                          <div className="text-xs text-[#9CA3AF]">
-                            {pool.base_token.symbol?.toUpperCase()}
-                          </div>
-                        </div>
+                      <Link href={`/token/${pool.address}`} className="group flex items-center gap-3">
+                        <TokenAvatar pool={pool} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold text-[#F3F4F6] transition-colors group-hover:text-[#34D399]">
+                            {token?.name ?? 'Unknown Token'}
+                          </span>
+                          <span className="block text-xs text-[#9CA3AF]">
+                            {(token?.symbol ?? 'UNKNOWN').toUpperCase()}
+                            {pool.dex ? ` · ${pool.dex}` : ''}
+                          </span>
+                        </span>
                       </Link>
                     </td>
                   )}
                   {columns.includes('price') && (
-                    <td className="text-right px-4 py-3 text-[#F3F4F6] font-mono tabular-nums group-hover:text-[#10B981] transition-colors">
-                      {formatPrice(pool.price_usd)}
-                    </td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#F3F4F6]">{formatPrice(pool.price_usd)}</td>
                   )}
                   {columns.includes('change24h') && (
-                    <td
-                      className={`text-right px-4 py-3 font-mono tabular-nums font-semibold transition-all duration-300 ${
-                        changeColor === 'green'
-                          ? 'text-[#10B981]'
-                          : changeColor === 'red'
-                            ? 'text-[#EF4444]'
-                            : 'text-[#9CA3AF]'
-                      }`}
-                    >
+                    <td className={`px-4 py-3 text-right font-mono tabular-nums font-semibold ${
+                      changeColor === 'green' ? 'text-[#10B981]' : changeColor === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'
+                    }`}>
                       {changeText}
                     </td>
                   )}
                   {columns.includes('volume24h') && (
-                    <td className="text-right px-4 py-3 text-[#F3F4F6] font-mono tabular-nums group-hover:text-[#10B981] transition-colors">
-                      {formatLargeNumber(pool.volume_usd_24h)}
-                    </td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#D1D5DB]">{formatLargeNumber(pool.volume_usd_24h)}</td>
                   )}
                   {columns.includes('liquidity') && (
-                    <td className="text-right px-4 py-3 text-[#F3F4F6] font-mono tabular-nums group-hover:text-[#10B981] transition-colors">
-                      {formatLargeNumber(pool.liquidity_usd)}
-                    </td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#D1D5DB]">{formatLargeNumber(pool.liquidity_usd)}</td>
                   )}
                   {columns.includes('fdv') && (
-                    <td className="text-right px-4 py-3 text-[#F3F4F6] font-mono tabular-nums group-hover:text-[#10B981] transition-colors">
-                      {formatLargeNumber(pool.fdv_usd)}
-                    </td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#D1D5DB]">{formatLargeNumber(pool.fdv_usd)}</td>
                   )}
                   {columns.includes('age') && showAge && (
-                    <td className="text-right px-4 py-3 text-[#9CA3AF] text-sm">
-                      {ageMinutes ? `${ageMinutes}m ago` : 'N/A'}
-                    </td>
+                    <td className="px-4 py-3 text-right text-sm text-[#9CA3AF]">{formatAge(pool.created_at)}</td>
                   )}
                 </tr>
               );

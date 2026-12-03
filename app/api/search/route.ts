@@ -1,22 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { searchPools } from '@/lib/coingecko';
+import { apiError, requireApiKey } from '@/lib/api-helpers';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
+  const missing = requireApiKey();
+  if (missing) return missing;
+  const query = request.nextUrl.searchParams.get('q')?.trim() ?? '';
+  if (query.length === 0 || query.length > 100) {
+    return NextResponse.json({ data: [] });
+  }
   try {
-    const query = request.nextUrl.searchParams.get('q');
-
-    if (!query || query.trim().length === 0) {
-      return NextResponse.json({ data: [] });
-    }
-
-    const results = await searchPools(query);
-    return NextResponse.json({ data: results });
+    const data = await searchPools(query);
+    return NextResponse.json({ data });
   } catch (error) {
-    console.error('[API] /search error:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json(
-      { error: 'Failed to search pools', message, data: [] },
-      { status: 200 }
-    );
+    return apiError('/search', error, 'Failed to search pools');
   }
 }

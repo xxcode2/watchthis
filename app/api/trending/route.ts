@@ -1,16 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getTrendingPools } from '@/lib/coingecko';
+import { apiError, requireApiKey } from '@/lib/api-helpers';
 
-export async function GET(request: NextRequest) {
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  const missing = requireApiKey();
+  if (missing) return missing;
   try {
-    const pools = await getTrendingPools();
-    return NextResponse.json({ data: pools, cached: false });
+    const data = await getTrendingPools();
+    return NextResponse.json({ data });
   } catch (error) {
-    console.error('[API] /trending error:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json(
-      { error: 'Failed to fetch trending pools', message },
-      { status: 500 }
-    );
+    return apiError('/trending', error, 'Failed to fetch trending pools');
   }
 }

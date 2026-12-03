@@ -1,123 +1,68 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
-import { useParams } from 'next/navigation';
+import Image from 'next/image';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
 import { PriceChart } from '@/components/PriceChart';
 import { SkeletonChart } from '@/components/Skeleton';
-import { formatPrice, formatLargeNumber, formatPercent, getPoolAgeMinutes } from '@/lib/format';
-
-interface PoolDetail {
-  id: string;
-  address: string;
-  base_token: {
-    id: string;
-    symbol: string;
-    name: string;
-    image?: string;
-    address: string;
-  };
-  price_usd: number;
-  price_change_percentage_24h: number;
-  volume_usd_24h: number;
-  liquidity_usd: number;
-  fdv_usd: number;
-  market_cap_usd?: number;
-  created_at?: string;
-}
+import type { NormalizedPool, WatchlistEntry } from '@/lib/types';
+import { formatAge, formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
+import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
 
 function TokenDetailContent() {
   const params = useParams();
   const address = Array.isArray(params.address) ? params.address[0] : (params.address as string);
-
-  const [pool, setPool] = useState<PoolDetail | null>(null);
+  const [pool, setPool] = useState<NormalizedPool | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [lastUpdated, setLastUpdated] = useState<number>(0);
-  const [isWatchlisted, setIsWatchlisted] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(() => Date.now());
+  const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(() => loadWatchlist());
 
-  useEffect(() => {
-    setLastUpdated(Date.now());
-  }, []);
-
-  useEffect(() => {
-    const stored = localStorage.getItem('tailscope_watchlist');
-    if (stored && address) {
-      try {
-        const watchlist = new Set(JSON.parse(stored));
-        setIsWatchlisted(watchlist.has(address));
-      } catch {
-        // ignore
-      }
-    }
-  }, [address]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!address) return;
-    setLoading(true);
-    setError(null);
-
     try {
-      const response = await fetch(`/api/token/${address}`);
-      const data = await response.json();
-      if (data.error) {
-        setError(data.message || 'Failed to fetch token details');
+      const response = await fetch(`/api/token/${encodeURIComponent(address)}`);
+      const data = (await response.json()) as { data?: NormalizedPool; error?: string; message?: string };
+      setError(null);
+      if (data.error || !data.data) {
+        setError(data.message || data.error || 'Failed to fetch token details');
         return;
       }
-      setPool(data.data || null);
+      setPool(data.data);
       setLastUpdated(Date.now());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch token details');
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchData();
-    const interval = setInterval(fetchData, 60000);
-    return () => clearInterval(interval);
   }, [address]);
 
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- polling fetch: all setState calls happen after the awaited network response, not synchronously.
+    void fetchData();
+    const interval = setInterval(() => void fetchData(), 60000);
+    return () => clearInterval(interval);
+  }, [fetchData]);
+
+  const starred = pool ? isInWatchlist(watchlist, pool.address) : false;
   const handleStarClick = () => {
-    if (!address) return;
-    const stored = localStorage.getItem('tailscope_watchlist');
-    let watchlist: string[] = [];
-    if (stored) {
-      try {
-        watchlist = JSON.parse(stored);
-      } catch {
-        // ignore
-      }
-    }
-    if (isWatchlisted) {
-      watchlist = watchlist.filter((a) => a !== address);
-    } else {
-      watchlist.push(address);
-    }
-    localStorage.setItem('tailscope_watchlist', JSON.stringify(watchlist));
-    setIsWatchlisted(!isWatchlisted);
+    if (!pool) return;
+    setWatchlist((prev) => toggleEntry(prev, entryFromPool(pool)));
   };
 
   if (error && !pool) {
     return (
-      <div className="min-h-screen bg-[#0B0F14] text-[#F3F4F6]">
-        <Header onRefresh={fetchData} lastUpdated={lastUpdated} />
-        <div className="max-w-7xl mx-auto px-6 py-12">
-          <div className="bg-red-900/20 border border-red-800 rounded-lg p-6">
-            <h2 className="font-bold text-lg mb-2">Error</h2>
-            <p className="text-[#D1D5DB] mb-4">{error}</p>
-            <div className="flex gap-4">
-              <button
-                onClick={fetchData}
-                className="px-4 py-2 bg-[#10B981] text-[#0B0F14] rounded font-semibold hover:bg-[#059669]"
-              >
-                Retry
-              </button>
-              <Link href="/" className="px-4 py-2 border border-[#1F2937] text-[#F3F4F6] rounded">
-                Back to Dashboard
-              </Link>
+      <div className="min-h-screen text-[#F3F4F6]">
+        <Header onRefresh={() => void fetchData()} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
+        <div className="mx-auto max-w-7xl px-6 py-12">
+          <div className="rounded-xl border border-red-800/60 bg-red-900/20 p-6" role="alert">
+            <h2 className="text-lg font-bold">Could not load this token</h2>
+            <p className="mt-2 text-[#D1D5DB]">{error}</p>
+            <div className="mt-4 flex gap-3">
+              <button type="button" onClick={() => void fetchData()} className="btn-primary">Retry</button>
+              <Link href="/" className="btn-ghost">Back to Dashboard</Link>
             </div>
           </div>
         </div>
@@ -127,99 +72,86 @@ function TokenDetailContent() {
 
   if (loading || !pool) {
     return (
-      <div className="min-h-screen bg-[#0B0F14] text-[#F3F4F6]">
-        <Header onRefresh={fetchData} lastUpdated={lastUpdated} />
-        <div className="max-w-7xl mx-auto px-6 py-12">
-          <SkeletonChart />
-        </div>
+      <div className="min-h-screen text-[#F3F4F6]">
+        <Header onRefresh={() => void fetchData()} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
+        <div className="mx-auto max-w-7xl px-6 py-12"><SkeletonChart /></div>
       </div>
     );
   }
 
+  const token = pool.base_token;
   const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
-  const ageMinutes = getPoolAgeMinutes(pool.created_at);
+  const stats: { label: string; value: string }[] = [
+    { label: 'Liquidity', value: formatLargeNumber(pool.liquidity_usd) },
+    { label: 'FDV', value: formatLargeNumber(pool.fdv_usd) },
+    { label: 'Market Cap', value: formatLargeNumber(pool.market_cap_usd ?? pool.fdv_usd) },
+    { label: '24h Volume', value: formatLargeNumber(pool.volume_usd_24h) },
+    { label: 'Pool Age', value: formatAge(pool.created_at) },
+    { label: '24h Trades', value: pool.tx_buys_24h !== undefined ? `${pool.tx_buys_24h + (pool.tx_sells_24h ?? 0)}` : 'N/A' },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#0B0F14] text-[#F3F4F6]">
-      <Header onRefresh={fetchData} lastUpdated={lastUpdated} />
-      <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-        <div className="flex items-start gap-6">
-          <div className="flex-1">
-            <div className="flex items-center gap-4 mb-4">
-              {pool.base_token.image && (
-                <img
-                  src={pool.base_token.image}
-                  alt={pool.base_token.name}
-                  className="w-12 h-12 rounded-full"
-                />
+    <div className="min-h-screen text-[#F3F4F6]">
+      <Header onRefresh={() => void fetchData()} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
+        <div className="animate-fade-up flex flex-wrap items-start justify-between gap-6">
+          <div>
+            <div className="flex items-center gap-4">
+              {token.image ? (
+                <Image src={token.image} alt="" width={56} height={56} unoptimized className="h-14 w-14 rounded-full bg-[#1F2937] object-cover ring-2 ring-[#10B981]/30" />
+              ) : (
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#10B981]/30 to-[#06D6A0]/10 text-2xl font-bold text-[#34D399] ring-2 ring-[#10B981]/30">
+                  {(token.symbol?.[0] ?? '?').toUpperCase()}
+                </span>
               )}
               <div>
-                <h1 className="text-3xl font-bold">{pool.base_token.name}</h1>
-                <p className="text-[#9CA3AF]">{pool.base_token.symbol?.toUpperCase()}</p>
+                <h1 className="text-3xl font-extrabold tracking-tight">{token.name}</h1>
+                <p className="text-[#9CA3AF]">{token.symbol.toUpperCase()}{pool.dex ? ` · ${pool.dex}` : ''}</p>
               </div>
             </div>
-            <div className="flex items-baseline gap-4 mt-4">
-              <span className="text-4xl font-bold">{formatPrice(pool.price_usd)}</span>
-              <span
-                className={`text-xl font-semibold ${
-                  changeColor === 'green' ? 'text-[#10B981]' : changeColor === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'
-                }`}
-              >
-                {changeText}
-              </span>
+            <div className="mt-5 flex flex-wrap items-baseline gap-4">
+              <span className="font-mono text-4xl font-bold">{formatPrice(pool.price_usd)}</span>
+              <span className={`text-xl font-semibold ${changeColor === 'green' ? 'text-[#10B981]' : changeColor === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'}`}>{changeText}</span>
             </div>
           </div>
-          <button onClick={handleStarClick} className="text-4xl hover:scale-110 transition-transform">
-            {isWatchlisted ? '⭐' : '☆'}
+          <button
+            type="button"
+            onClick={handleStarClick}
+            aria-pressed={starred}
+            className={`btn-ghost ${starred ? 'border-amber-400/50 text-amber-300' : ''}`}
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill={starred ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path strokeLinejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
+            </svg>
+            {starred ? 'In Watchlist' : 'Add to Watchlist'}
           </button>
         </div>
+
         <section>
           <h2 className="section-title mb-4">Price Chart</h2>
           <PriceChart poolAddress={pool.address} />
         </section>
+
         <section>
           <h2 className="section-title mb-4">Statistics</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="stat-card">
-              <p className="text-[#9CA3AF] text-sm">Liquidity</p>
-              <p className="text-2xl font-bold mt-2">{formatLargeNumber(pool.liquidity_usd)}</p>
-            </div>
-            <div className="stat-card">
-              <p className="text-[#9CA3AF] text-sm">FDV</p>
-              <p className="text-2xl font-bold mt-2">{formatLargeNumber(pool.fdv_usd)}</p>
-            </div>
-            <div className="stat-card">
-              <p className="text-[#9CA3AF] text-sm">Market Cap</p>
-              <p className="text-2xl font-bold mt-2">{formatLargeNumber(pool.market_cap_usd || pool.fdv_usd)}</p>
-            </div>
-            <div className="stat-card">
-              <p className="text-[#9CA3AF] text-sm">24h Volume</p>
-              <p className="text-2xl font-bold mt-2">{formatLargeNumber(pool.volume_usd_24h)}</p>
-            </div>
-            <div className="stat-card">
-              <p className="text-[#9CA3AF] text-sm">Pool Age</p>
-              <p className="text-2xl font-bold mt-2">{ageMinutes ? `${ageMinutes} minutes ago` : 'N/A'}</p>
-            </div>
-            <div className="stat-card">
-              <p className="text-[#9CA3AF] text-sm">Pool Address</p>
-              <p className="text-xs font-mono mt-2 text-[#10B981] break-all">{pool.address}</p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {stats.map((s) => (
+              <div key={s.label} className="stat-card">
+                <p className="text-sm text-[#9CA3AF]">{s.label}</p>
+                <p className="mt-2 font-mono text-2xl font-bold">{s.value}</p>
+              </div>
+            ))}
+            <div className="stat-card sm:col-span-2 lg:col-span-3">
+              <p className="text-sm text-[#9CA3AF]">Pool Address</p>
+              <p className="mt-2 break-all font-mono text-sm text-[#34D399]">{pool.address}</p>
+              <p className="mt-1 break-all font-mono text-xs text-[#9CA3AF]">Token mint: {token.address}</p>
             </div>
           </div>
         </section>
-        <div>
-          <Link href="/" className="inline-block px-4 py-2 border border-[#1F2937] text-[#F3F4F6] rounded hover:bg-[#111827] transition-colors">
-            ← Back to Dashboard
-          </Link>
-        </div>
+        <Link href="/" className="btn-ghost inline-flex">← Back to Dashboard</Link>
       </main>
-      <footer className="border-t border-[#1F2937] mt-12 py-6 text-center text-[#9CA3AF] text-sm">
-        <p>
-          Powered by{' '}
-          <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-[#10B981] hover:underline">
-            CoinGecko
-          </a>
-          {' - Built for the Superteam Earn Long Tail Hackathon'}
-        </p>
+      <footer className="mt-12 border-t border-white/10 py-6 text-center text-sm text-[#9CA3AF]">
+        <p>Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-[#10B981] hover:underline">CoinGecko</a> · Built for the Superteam Earn Long Tail Hackathon</p>
       </footer>
     </div>
   );

@@ -1,16 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getCategories } from '@/lib/coingecko';
+import { apiError, requireApiKey } from '@/lib/api-helpers';
 
-export async function GET(request: NextRequest) {
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  const missing = requireApiKey();
+  if (missing) return missing;
   try {
-    const categories = await getCategories();
-    return NextResponse.json({ data: categories });
+    const data = await getCategories();
+    return NextResponse.json({ data });
   } catch (error) {
-    console.error('[API] /categories error:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json(
-      { error: 'Failed to fetch categories', message, data: [] },
-      { status: 200 }
-    );
+    return apiError('/categories', error, 'Failed to fetch categories');
   }
 }

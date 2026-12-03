@@ -1,6 +1,6 @@
-# TailScope Submission Guide
+# WatchThis Submission Guide
 
-This guide walks you through the final steps to submit TailScope to the Superteam Earn hackathon.
+This guide walks you through the final steps to submit WatchThis to the Superteam Earn hackathon.
 
 ## Status: Ready to Ship ✅
 
@@ -19,22 +19,22 @@ The complete, production-ready application has been built and verified. All code
 # Option A: Create a new repo on GitHub and push this code
 git init
 git add .
-git commit -m "Initial commit: TailScope hackathon entry"
+git commit -m "Initial commit: WatchThis hackathon entry"
 git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/tailscope.git
+git remote add origin https://github.com/xxcode2/watchthis
 git push -u origin main
 ```
 
 **Or:**
 1. Go to https://github.com/new
-2. Create a new repo called `tailscope`
+2. Create a new repo called `watchthis`
 3. Click "Create repository"
 4. Run the commands shown (push existing repo)
 
 ### Step 2: Vercel Deployment
 
 **What you need:**
-- A live demo URL (e.g., `https://tailscope-xyz.vercel.app`)
+- A live demo URL (e.g., `https://watchthis-xyz.vercel.app`)
 - CoinGecko API key (free Demo key or Analyst key)
 
 **How to do it:**
@@ -95,12 +95,12 @@ vercel --env COINGECKO_API_KEY=<your_key> --env COINGECKO_API_KEY_TYPE=demo
 
 | Field | Value |
 |-------|-------|
-| **Title** | TailScope |
+| **Title** | WatchThis |
 | **One-liner** | Live intelligence for Solana's long tail — new pools, top movers, and smart-money flows, powered by CoinGecko. |
-| **Live Demo URL** | Your Vercel deployment link (e.g., `https://tailscope-xyz.vercel.app`) |
-| **GitHub Repo URL** | Your public GitHub repo URL (e.g., `https://github.com/YOUR_USERNAME/tailscope`) |
+| **Live Demo URL** | Your Vercel deployment link (e.g., `https://watchthis-xyz.vercel.app`) |
+| **GitHub Repo URL** | Your public GitHub repo URL (e.g., `https://github.com/xxcode2/watchthis`) |
 | **Video Demo URL** | YouTube or Loom video link |
-| **Project Description** | Copy from README intro, or use: "TailScope is a real-time dashboard for Solana long-tail tokens powered by CoinGecko. It shows trending pools, new launches, top gainers & losers, and lets you build a custom watchlist. All data refreshes live every 60 seconds with zero mock data." |
+| **Project Description** | Copy from README intro, or use: "WatchThis is a real-time dashboard for Solana long-tail tokens powered by CoinGecko. It shows trending pools, new launches, top gainers & losers, and lets you build a custom watchlist. All data refreshes live every 60 seconds with zero mock data." |
 | **Category** | Analytics, Data & Media |
 
 **Submit the form!**

@@ -1,4 +1,4 @@
-# TailScope - Live Solana Intelligence
+# WatchThis - Live Solana Intelligence
 
 **One-liner:** Live intelligence for Solana's long tail — new pools, top movers, and smart-money flows, powered by CoinGecko.
 
@@ -39,8 +39,8 @@ A real-time dashboard for Solana long-tail tokens powered by CoinGecko data. See
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/tailscope.git
-   cd tailscope
+   git clone https://github.com/xxcode2/watchthis
+   cd watchthis
    ```
 
 2. Install dependencies:
@@ -68,7 +68,7 @@ A real-time dashboard for Solana long-tail tokens powered by CoinGecko data. See
 
 ### Getting a CoinGecko API Key
 
-TailScope requires a CoinGecko API key because Onchain endpoints return 401 without authentication.
+WatchThis requires a CoinGecko API key because Onchain endpoints return 401 without authentication.
 
 **Option A: Free Demo Key**
 - Go to https://www.coingecko.com/en/api/pricing
@@ -86,7 +86,7 @@ TailScope requires a CoinGecko API key because Onchain endpoints return 401 with
 
 The easiest way to deploy is with Vercel. Click the button below:
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYOUR_USERNAME%2Ftailscope&env=COINGECKO_API_KEY,COINGECKO_API_KEY_TYPE&envDescription=CoinGecko%20API%20credentials&envLink=https%3A%2F%2Fwww.coingecko.com%2Fen%2Fapi%2Fpricing)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fxxcode2%2Fwatchthis&env=COINGECKO_API_KEY,COINGECKO_API_KEY_TYPE&envDescription=CoinGecko%20API%20credentials&envLink=https%3A%2F%2Fwww.coingecko.com%2Fen%2Fapi%2Fpricing)
 
 ### Manual Deployment
 
@@ -134,7 +134,7 @@ All API calls are proxied through Next.js Route Handlers (`/api/*`) with server-
 ## Project Structure
 
 ```
-tailscope/
+watchthis/
 ├── README.md                        # This file
 ├── DEMO_SCRIPT.md                   # Demo video script
 ├── .env.example                     # Environment variables template
@@ -227,7 +227,7 @@ This project is provided as-is for hackathon purposes. No pre-existing code was 
 
 ## Support
 
-If you have questions about TailScope or CoinGecko API integration:
+If you have questions about WatchThis or CoinGecko API integration:
 - Read the [CoinGecko API Docs](https://docs.coingecko.com/reference/introduction)
 - Check CoinGecko [API Status](https://status.coingecko.com)
 - Review the app's error messages for configuration issues

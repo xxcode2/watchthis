@@ -1,22 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getPoolOhlcv } from '@/lib/coingecko';
+import { getPoolOhlcv, isValidSolanaAddress } from '@/lib/coingecko';
+import { apiError, requireApiKey } from '@/lib/api-helpers';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ pool: string }> }
+  { params }: { params: Promise<{ pool: string }> },
 ) {
-  try {
-    const { pool } = await params;
-    const timeframe = (request.nextUrl.searchParams.get('timeframe') || 'day') as 'day' | 'week';
-
-    const candles = await getPoolOhlcv(pool, timeframe);
-    return NextResponse.json({ data: candles, timeframe });
-  } catch (error) {
-    console.error('[API] /chart/[pool] error:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
+  const missing = requireApiKey();
+  if (missing) return missing;
+  const { pool } = await params;
+  if (!isValidSolanaAddress(pool)) {
     return NextResponse.json(
-      { error: 'Failed to fetch chart data', message },
-      { status: 500 }
+      { error: 'Invalid pool address', message: 'Pool must be a valid Solana address.' },
+      { status: 400 },
     );
+  }
+  const raw = request.nextUrl.searchParams.get('timeframe') ?? 'day';
+  const timeframe = raw === 'week' ? 'week' : 'day';
+  try {
+    const data = await getPoolOhlcv(pool, timeframe);
+    return NextResponse.json({ data, timeframe });
+  } catch (error) {
+    return apiError('/chart/[pool]', error, 'Failed to fetch chart data');
   }
 }

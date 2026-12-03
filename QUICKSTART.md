@@ -1,4 +1,4 @@
-# TailScope QuickStart
+# WatchThis QuickStart
 
 Get the app running in 5 minutes.
 
@@ -99,7 +99,7 @@ Your live URL will be printed.
 ## File Structure
 
 ```
-tailscope/
+watchthis/
 ├── app/                          # Next.js app directory (pages + API routes)
 ├── src/lib/                      # CoinGecko client + formatting utilities
 ├── src/components/               # React components (Header, TokenTable, etc.)
