@@ -1,0 +1,274 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Header } from '@/components/Header';
+import { MoverPanel } from '@/components/MoverPanel';
+import { PriceChart } from '@/components/PriceChart';
+import { SafetyPanel } from '@/components/SafetyPanel';
+import { SkeletonChart } from '@/components/Skeleton';
+import { SmartMoneyPanel } from '@/components/SmartMoneyPanel';
+import type { MoverInsight, NormalizedPool, SmartMoney, TokenSafety, WatchlistEntry } from '@/lib/types';
+import { formatAge, formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
+import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
+
+function TokenDetailContent() {
+  const params = useParams();
+  const address = Array.isArray(params.address) ? params.address[0] : (params.address as string);
+  const [pool, setPool] = useState<NormalizedPool | null>(null);
+  const [safety, setSafety] = useState<TokenSafety | null>(null);
+  const [safetyLoading, setSafetyLoading] = useState(true);
+  const [mover, setMover] = useState<MoverInsight | null>(null);
+  const [moverLoading, setMoverLoading] = useState(true);
+  const [smartMoney, setSmartMoney] = useState<SmartMoney | null>(null);
+  const [smartMoneyLoading, setSmartMoneyLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState(() => Date.now());
+  const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(() => loadWatchlist());
+
+  const fetchData = useCallback(async () => {
+    if (!address) return;
+    try {
+      const response = await fetch(`/api/token/${encodeURIComponent(address)}`);
+      const data = (await response.json()) as { data?: NormalizedPool; error?: string; message?: string };
+      setError(null);
+      if (data.error || !data.data) {
+        setError(data.message || data.error || 'Failed to fetch token details');
+        return;
+      }
+      setPool(data.data);
+      setLastUpdated(Date.now());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch token details');
+    } finally {
+      setLoading(false);
+    }
+  }, [address]);
+
+  // Safety check runs independently of the pool fetch: if it fails, the
+  // panel simply stays hidden instead of breaking the page.
+  const fetchSafety = useCallback(async () => {
+    if (!address) return;
+    try {
+      const response = await fetch(`/api/token/${encodeURIComponent(address)}/safety`);
+      const data = (await response.json()) as { data?: TokenSafety; error?: string };
+      if (data.error || !data.data) {
+        setSafety(null);
+        return;
+      }
+      setSafety(data.data);
+    } catch {
+      setSafety(null);
+    } finally {
+      setSafetyLoading(false);
+    }
+  }, [address]);
+
+  // "Why did it move?" runs independently like the safety check: if it
+  // fails, its panel simply stays hidden instead of breaking the page.
+  const fetchMover = useCallback(async () => {
+    if (!address) return;
+    try {
+      const response = await fetch(`/api/token/${encodeURIComponent(address)}/mover`);
+      const data = (await response.json()) as { data?: MoverInsight; error?: string };
+      if (data.error || !data.data) {
+        setMover(null);
+        return;
+      }
+      setMover(data.data);
+    } catch {
+      setMover(null);
+    } finally {
+      setMoverLoading(false);
+    }
+  }, [address]);
+
+  // Smart money runs independently like the other panels: if it fails
+  // (e.g. the token is a stablecoin, unsupported by the endpoint), its
+  // panel simply stays hidden instead of breaking the page.
+  const fetchSmartMoney = useCallback(async () => {
+    if (!address) return;
+    try {
+      const response = await fetch(`/api/token/${encodeURIComponent(address)}/traders`);
+      const data = (await response.json()) as { data?: SmartMoney; error?: string };
+      if (data.error || !data.data) {
+        setSmartMoney(null);
+        return;
+      }
+      setSmartMoney(data.data);
+    } catch {
+      setSmartMoney(null);
+    } finally {
+      setSmartMoneyLoading(false);
+    }
+  }, [address]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- polling fetch: all setState calls happen after the awaited network response, not synchronously.
+    void fetchData();
+    void fetchSafety();
+    void fetchMover();
+    void fetchSmartMoney();
+    const interval = setInterval(() => {
+      void fetchData();
+      void fetchSafety();
+      void fetchMover();
+      void fetchSmartMoney();
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [fetchData, fetchSafety, fetchMover, fetchSmartMoney]);
+
+  const starred = pool ? isInWatchlist(watchlist, pool.address) : false;
+  const handleStarClick = () => {
+    if (!pool) return;
+    setWatchlist((prev) => toggleEntry(prev, entryFromPool(pool)));
+  };
+  const [blinkCopied, setBlinkCopied] = useState(false);
+  // This page's URL IS the Blink: actions.json maps /token/* to the
+  // trade Action, so pasting this link on X unfurls the trade card.
+  const handleCopyBlink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+    } catch {
+      const input = document.createElement('input');
+      input.value = window.location.href;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+    }
+    setBlinkCopied(true);
+    globalThis.setTimeout(() => setBlinkCopied(false), 2000);
+  };
+
+  if (error && !pool) {
+    return (
+      <div className="min-h-screen text-[#F3F4F6]">
+        <Header onRefresh={() => void fetchData()} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
+        <div className="mx-auto max-w-7xl px-6 py-12">
+          <div className="rounded-xl border border-red-800/60 bg-red-900/20 p-6" role="alert">
+            <h2 className="text-lg font-bold">Could not load this token</h2>
+            <p className="mt-2 text-[#D1D5DB]">{error}</p>
+            <div className="mt-4 flex gap-3">
+              <button type="button" onClick={() => void fetchData()} className="btn-primary">Retry</button>
+              <Link href="/" className="btn-ghost">Back to Dashboard</Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading || !pool) {
+    return (
+      <div className="min-h-screen text-[#F3F4F6]">
+        <Header onRefresh={() => void fetchData()} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
+        <div className="mx-auto max-w-7xl px-6 py-12"><SkeletonChart /></div>
+      </div>
+    );
+  }
+
+  const token = pool.base_token;
+  const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
+  const stats: { label: string; value: string }[] = [
+    { label: 'Liquidity', value: formatLargeNumber(pool.liquidity_usd) },
+    { label: 'FDV', value: formatLargeNumber(pool.fdv_usd) },
+    { label: 'Market Cap', value: formatLargeNumber(pool.market_cap_usd ?? pool.fdv_usd) },
+    { label: '24h Volume', value: formatLargeNumber(pool.volume_usd_24h) },
+    { label: 'Pool Age', value: formatAge(pool.created_at) },
+    { label: '24h Trades', value: pool.tx_buys_24h !== undefined ? `${pool.tx_buys_24h + (pool.tx_sells_24h ?? 0)}` : 'N/A' },
+  ];
+
+  return (
+    <div className="min-h-screen text-[#F3F4F6]">
+      <Header onRefresh={() => void fetchData()} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
+        <div className="animate-fade-up flex flex-wrap items-start justify-between gap-6">
+          <div>
+            <div className="flex items-center gap-4">
+              {token.image ? (
+                <Image src={token.image} alt="" width={56} height={56} unoptimized className="h-14 w-14 rounded-full bg-[#1F2937] object-cover ring-2 ring-[#10B981]/30" />
+              ) : (
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#10B981]/30 to-[#06D6A0]/10 text-2xl font-bold text-[#34D399] ring-2 ring-[#10B981]/30">
+                  {(token.symbol?.[0] ?? '?').toUpperCase()}
+                </span>
+              )}
+              <div>
+                <h1 className="text-3xl font-extrabold tracking-tight">{token.name}</h1>
+                <p className="text-[#9CA3AF]">{token.symbol.toUpperCase()}{pool.dex ? ` · ${pool.dex}` : ''}</p>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-wrap items-baseline gap-4">
+              <span className="font-mono text-4xl font-bold">{formatPrice(pool.price_usd)}</span>
+              <span className={`text-xl font-semibold ${changeColor === 'green' ? 'text-[#10B981]' : changeColor === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'}`}>{changeText}</span>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleCopyBlink}
+              className="btn-ghost"
+              title="Copy this page's link — pasted on X it unfurls as a trade Blink"
+            >
+              {blinkCopied ? 'Blink link copied!' : 'Copy Blink link'}
+            </button>
+            <button
+              type="button"
+              onClick={handleStarClick}
+              aria-pressed={starred}
+              className={`btn-ghost ${starred ? 'border-amber-400/50 text-amber-300' : ''}`}
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill={starred ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path strokeLinejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
+              </svg>
+              {starred ? 'In Watchlist' : 'Add to Watchlist'}
+            </button>
+          </div>
+        </div>
+
+        <section>
+          <h2 className="section-title mb-4">Price Chart</h2>
+          <PriceChart poolAddress={pool.address} />
+        </section>
+
+        <MoverPanel insight={mover} loading={moverLoading} />
+
+        <SafetyPanel safety={safety} loading={safetyLoading} />
+
+        <SmartMoneyPanel data={smartMoney} loading={smartMoneyLoading} />
+
+        <section>
+          <h2 className="section-title mb-4">Statistics</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {stats.map((s) => (
+              <div key={s.label} className="stat-card">
+                <p className="text-sm text-[#9CA3AF]">{s.label}</p>
+                <p className="mt-2 font-mono text-2xl font-bold">{s.value}</p>
+              </div>
+            ))}
+            <div className="stat-card sm:col-span-2 lg:col-span-3">
+              <p className="text-sm text-[#9CA3AF]">Pool Address</p>
+              <p className="mt-2 break-all font-mono text-sm text-[#34D399]">{pool.address}</p>
+              <p className="mt-1 break-all font-mono text-xs text-[#9CA3AF]">Token mint: {token.address}</p>
+            </div>
+          </div>
+        </section>
+        <Link href="/" className="btn-ghost inline-flex">← Back to Dashboard</Link>
+      </main>
+      <footer className="mt-12 border-t border-white/10 py-6 text-center text-sm text-[#9CA3AF]">
+        <p>Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-[#10B981] hover:underline">CoinGecko</a> · Built for the Superteam Earn Long Tail Hackathon</p>
+      </footer>
+    </div>
+  );
+}
+
+export default function TokenDetailClient() {
+  return (
+    <Suspense fallback={<div className="bg-[#0B0F14]" />}>
+      <TokenDetailContent />
+    </Suspense>
+  );
+}
