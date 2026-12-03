@@ -1,8 +1,10 @@
 import type {
   CacheEntry,
   Category,
+  Narratives,
   NormalizedPool,
   OhlcvCandle,
+  SectorRotation,
   TokenPrice,
   TokenRef,
 } from './types';
@@ -539,4 +541,118 @@ export async function getCategories(): Promise<Category[]> {
       market_cap: toNumOrNull(item.market_cap) ?? undefined,
     }))
     .filter((c) => c.id.length > 0);
+}
+
+// ---------------------------------------------------------------------------
+// Narrative rotation: which Solana-relevant sectors are gaining share?
+// ---------------------------------------------------------------------------
+
+/** Curated Solana-relevant sectors. IDs verified against live /coins/categories. */
+const NARRATIVE_SECTORS: { id: string; name: string }[] = [
+  { id: 'artificial-intelligence', name: 'AI' },
+  { id: 'ai-agents', name: 'AI Agents' },
+  { id: 'depin', name: 'DePIN' },
+  { id: 'decentralized-finance-defi', name: 'DeFi' },
+  { id: 'real-world-assets-rwa', name: 'RWA' },
+  { id: 'solana-meme-coins', name: 'Solana Meme' },
+  { id: 'gaming', name: 'Gaming' },
+  { id: 'payment-solutions', name: 'Payments' },
+];
+
+const NARRATIVES_TTL_MS = 5 * 60 * 1000; // Sector rotation moves slowly: refresh every 5 min.
+let narrativesCache: { data: Narratives; at: number } | null = null;
+
+interface CoinMarketRow {
+  symbol: string;
+  marketCap: number;
+  change24h: number | null;
+}
+
+function parseMarketRows(response: unknown): CoinMarketRow[] {
+  if (!Array.isArray(response)) return [];
+  const rows: CoinMarketRow[] = [];
+  for (const item of response) {
+    if (!isRecord(item)) continue;
+    const marketCap = toNum(item.market_cap);
+    if (!Number.isFinite(marketCap) || marketCap <= 0) continue;
+    rows.push({
+      symbol: toStr(item.symbol).toUpperCase(),
+      marketCap,
+      change24h: toNumOrNull(item.price_change_percentage_24h),
+    });
+  }
+  return rows;
+}
+
+/**
+ * Narrative rotation tracker. /coins/categories' own 24h change field is
+ * unusable (nearly every category reports ~0.00%), so each sector's 24h
+ * move is computed honestly from its top 10 coins via /coins/markets:
+ * market-cap-weighted average 24h change. Per-sector failures are
+ * skipped instead of failing the whole tracker.
+ */
+export async function getNarratives(): Promise<Narratives> {
+  if (narrativesCache && Date.now() - narrativesCache.at < NARRATIVES_TTL_MS) {
+    return narrativesCache.data;
+  }
+
+  const categories = await getCategories();
+  const marketCapById = new Map<string, number>();
+  for (const c of categories) {
+    if (c.market_cap && Number.isFinite(c.market_cap)) marketCapById.set(c.id, c.market_cap);
+  }
+
+  const results = await Promise.allSettled(
+    NARRATIVE_SECTORS.map(async (sector) => {
+      const rows = parseMarketRows(
+        await fetchCoinGecko<unknown>('/coins/markets', {
+          vs_currency: 'usd',
+          category: sector.id,
+          order: 'market_cap_desc',
+          per_page: 10,
+          price_change_percentage: '24h',
+        }),
+      );
+      return { sector, rows };
+    }),
+  );
+
+  const sectors: SectorRotation[] = [];
+  for (const result of results) {
+    if (result.status !== 'fulfilled') continue;
+    const { sector, rows } = result.value;
+    const marketCap = marketCapById.get(sector.id) ?? rows.reduce((s, r) => s + r.marketCap, 0);
+    let weightedSum = 0;
+    let weightTotal = 0;
+    for (const row of rows) {
+      if (row.change24h === null || !Number.isFinite(row.change24h)) continue;
+      weightedSum += row.marketCap * row.change24h;
+      weightTotal += row.marketCap;
+    }
+    sectors.push({
+      id: sector.id,
+      name: sector.name,
+      marketCap,
+      sharePct: 0, // filled below once the total is known
+      change24h: weightTotal > 0 ? weightedSum / weightTotal : null,
+      topCoin:
+        rows[0] !== undefined
+          ? { symbol: rows[0].symbol, change24h: rows[0].change24h }
+          : null,
+    });
+  }
+
+  if (sectors.length === 0) {
+    throw new Error('No sector data available from CoinGecko.');
+  }
+
+  const totalMarketCap = sectors.reduce((sum, s) => sum + s.marketCap, 0);
+  for (const s of sectors) {
+    s.sharePct = totalMarketCap > 0 ? (s.marketCap / totalMarketCap) * 100 : 0;
+  }
+  sectors.sort((a, b) => (b.change24h ?? Number.NEGATIVE_INFINITY) - (a.change24h ?? Number.NEGATIVE_INFINITY));
+
+  const data: Narratives = { generatedAt: new Date().toISOString(), sectors, totalMarketCap };
+  narrativesCache = { data, at: Date.now() };
+  return data;
 }

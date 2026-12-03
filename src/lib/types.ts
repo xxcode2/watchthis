@@ -56,6 +56,26 @@ export interface Category {
   market_cap?: number;
 }
 
+/** One sector in the narrative rotation tracker. */
+export interface SectorRotation {
+  id: string;
+  name: string;
+  /** Sector market cap from /coins/categories (USD). */
+  marketCap: number;
+  /** Share of the tracked sectors' combined market cap (0-100). */
+  sharePct: number;
+  /** Market-cap-weighted 24h change of the sector's top 10 coins, or null. */
+  change24h: number | null;
+  topCoin: { symbol: string; change24h: number | null } | null;
+}
+
+export interface Narratives {
+  generatedAt: string;
+  sectors: SectorRotation[];
+  /** Combined market cap of the tracked sectors (USD). */
+  totalMarketCap: number;
+}
+
 /**
  * Daily Brief: a data-grounded market recap, computed server-side from
  * the same pool lists the dashboard already fetches. Every sentence in
