@@ -6,8 +6,9 @@ import { useParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
 import { PriceChart } from '@/components/PriceChart';
+import { SafetyPanel } from '@/components/SafetyPanel';
 import { SkeletonChart } from '@/components/Skeleton';
-import type { NormalizedPool, WatchlistEntry } from '@/lib/types';
+import type { NormalizedPool, TokenSafety, WatchlistEntry } from '@/lib/types';
 import { formatAge, formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
 import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
 
@@ -15,6 +16,8 @@ function TokenDetailContent() {
   const params = useParams();
   const address = Array.isArray(params.address) ? params.address[0] : (params.address as string);
   const [pool, setPool] = useState<NormalizedPool | null>(null);
+  const [safety, setSafety] = useState<TokenSafety | null>(null);
+  const [safetyLoading, setSafetyLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState(() => Date.now());
@@ -39,12 +42,35 @@ function TokenDetailContent() {
     }
   }, [address]);
 
+  // Safety check runs independently of the pool fetch: if it fails, the
+  // panel simply stays hidden instead of breaking the page.
+  const fetchSafety = useCallback(async () => {
+    if (!address) return;
+    try {
+      const response = await fetch(`/api/token/${encodeURIComponent(address)}/safety`);
+      const data = (await response.json()) as { data?: TokenSafety; error?: string };
+      if (data.error || !data.data) {
+        setSafety(null);
+        return;
+      }
+      setSafety(data.data);
+    } catch {
+      setSafety(null);
+    } finally {
+      setSafetyLoading(false);
+    }
+  }, [address]);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- polling fetch: all setState calls happen after the awaited network response, not synchronously.
     void fetchData();
-    const interval = setInterval(() => void fetchData(), 60000);
+    void fetchSafety();
+    const interval = setInterval(() => {
+      void fetchData();
+      void fetchSafety();
+    }, 60000);
     return () => clearInterval(interval);
-  }, [fetchData]);
+  }, [fetchData, fetchSafety]);
 
   const starred = pool ? isInWatchlist(watchlist, pool.address) : false;
   const handleStarClick = () => {
@@ -131,6 +157,8 @@ function TokenDetailContent() {
           <h2 className="section-title mb-4">Price Chart</h2>
           <PriceChart poolAddress={pool.address} />
         </section>
+
+        <SafetyPanel safety={safety} loading={safetyLoading} />
 
         <section>
           <h2 className="section-title mb-4">Statistics</h2>

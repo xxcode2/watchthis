@@ -76,6 +76,42 @@ export interface Narratives {
   totalMarketCap: number;
 }
 
+export type SafetyStatus = 'pass' | 'warn' | 'fail' | 'unknown';
+
+export interface SafetyCheck {
+  id: string;
+  label: string;
+  status: SafetyStatus;
+  detail: string;
+}
+
+export interface TopHolder {
+  rank: number;
+  address: string;
+  percentage: number;
+}
+
+/**
+ * Token safety check, in plain language. Score starts at 100 and loses
+ * points for live mint/freeze authority, concentrated holders, thin
+ * liquidity and a very young pool. A check that could not be verified
+ * (RPC down, Analyst-only endpoint on a Demo key) scores 0 and is
+ * marked 'unknown' instead of failing the token.
+ */
+export interface TokenSafety {
+  tokenAddress: string;
+  score: number;
+  verdict: 'healthy' | 'caution' | 'risk';
+  checks: SafetyCheck[];
+  top10Share: number | null;
+  holderCount: number | null;
+  topHolders: TopHolder[];
+  /** Mint authority address, null = renounced, undefined = could not verify. */
+  mintAuthority: string | null | undefined;
+  /** Freeze authority address, null = renounced, undefined = could not verify. */
+  freezeAuthority: string | null | undefined;
+}
+
 /**
  * Daily Brief: a data-grounded market recap, computed server-side from
  * the same pool lists the dashboard already fetches. Every sentence in

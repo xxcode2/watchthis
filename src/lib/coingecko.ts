@@ -656,3 +656,71 @@ export async function getNarratives(): Promise<Narratives> {
   narrativesCache = { data, at: Date.now() };
   return data;
 }
+
+// ---------------------------------------------------------------------------
+// Token holder data (safety check)
+// ---------------------------------------------------------------------------
+
+export interface TokenHolderInfo {
+  /** Total holder count, from the free Token Info endpoint. */
+  holderCount: number | null;
+  /** Top-10 share of supply (%), from Token Info distribution. */
+  top10Share: number | null;
+}
+
+/**
+ * Token Info is free on every plan and carries holder count plus the
+ * top-10 / 11-30 / 31-50 / rest distribution — the primary source for
+ * the concentration check, so safety works even on a Demo key.
+ */
+export async function getTokenHolderInfo(tokenAddress: string): Promise<TokenHolderInfo> {
+  const response = await fetchCoinGecko<unknown>(
+    `/onchain/networks/solana/tokens/${tokenAddress}/info`,
+  );
+  if (!isRecord(response) || !isRecord(response.data) || !isRecord(response.data.attributes)) {
+    return { holderCount: null, top10Share: null };
+  }
+  const attrs = response.data.attributes;
+  const holders = isRecord(attrs.holders) ? attrs.holders : {};
+  const distribution = isRecord(holders.distribution_percentage)
+    ? holders.distribution_percentage
+    : {};
+  return {
+    holderCount: toNumOrNull(holders.count),
+    top10Share: toNumOrNull(distribution.top_10),
+  };
+}
+
+export interface TopHolderRow {
+  rank: number;
+  address: string;
+  percentage: number;
+}
+
+/**
+ * Top holders list. Analyst plan and above only — callers must treat
+ * failure as "unknown", never as a failed token.
+ */
+export async function getTopHolders(tokenAddress: string): Promise<TopHolderRow[]> {
+  const response = await fetchCoinGecko<unknown>(
+    `/onchain/networks/solana/tokens/${tokenAddress}/top_holders`,
+    { holders: 10 },
+  );
+  if (!isRecord(response) || !isRecord(response.data) || !isRecord(response.data.attributes)) {
+    return [];
+  }
+  const holders = response.data.attributes.holders;
+  if (!Array.isArray(holders)) return [];
+  const rows: TopHolderRow[] = [];
+  for (const item of holders) {
+    if (!isRecord(item)) continue;
+    const percentage = toNumOrNull(item.percentage);
+    if (percentage === null) continue;
+    rows.push({
+      rank: toNum(item.rank),
+      address: toStr(item.address),
+      percentage,
+    });
+  }
+  return rows.sort((a, b) => a.rank - b.rank).slice(0, 5);
+}
