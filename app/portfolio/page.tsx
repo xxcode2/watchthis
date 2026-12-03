@@ -5,8 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
-import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
-import { createWorkingConnection } from '@/lib/rpc';
+import type { WalletBalances } from '@/lib/wallet';
 import { Header } from '@/components/Header';
 import { SkeletonTable } from '@/components/Skeleton';
 import { formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
@@ -63,26 +62,20 @@ export default function PortfolioPage() {
     setLoading(true);
     setError(null);
     try {
-      // The wallet adapter's connection points at the official public
-      // RPC, which 403s for some browsers — probe the endpoint list
-      // (PublicNode first) and use the first one that answers.
-      const connection = await createWorkingConnection();
-      const [lamports, tokenAccounts] = await Promise.all([
-        connection.getBalance(publicKey),
-        connection.getParsedTokenAccountsByOwner(publicKey, { programId: TOKEN_PROGRAM_ID }),
-      ]);
-
-      const parsed: { mint: string; balance: number }[] = [];
-      for (const { account } of tokenAccounts.value) {
-        const info = account.data.parsed?.info as
-          | { mint?: string; tokenAmount?: { uiAmount?: number } }
-          | undefined;
-        const mint = info?.mint;
-        const balance = info?.tokenAmount?.uiAmount;
-        if (typeof mint === 'string' && typeof balance === 'number' && balance > 0) {
-          parsed.push({ mint, balance });
-        }
+      // Balances are read SERVER-side (/api/wallet/.../balances): public
+      // RPCs 403 some browsers, and web3.js turns those 403s into
+      // uncaught TypeErrors — the browser must never call the RPC.
+      const balancesRes = await fetch(`/api/wallet/${publicKey.toBase58()}/balances`);
+      const balancesJson = (await balancesRes.json()) as {
+        data?: WalletBalances;
+        error?: string;
+        message?: string;
+      };
+      if (balancesJson.error || !balancesJson.data) {
+        throw new Error(balancesJson.message || balancesJson.error || 'Failed to load wallet balances');
       }
+      const parsed = balancesJson.data.tokens;
+      const solBalance = balancesJson.data.solBalance;
 
       const mints = [WRAPPED_SOL, ...parsed.map((p) => p.mint)];
       const chunks = chunk(mints, 30);
@@ -92,7 +85,6 @@ export default function PortfolioPage() {
       const metaByMint = new Map(metaLists.flat().map((m) => [m.address, m]));
 
       const rows: Holding[] = [];
-      const solBalance = lamports / 1_000_000_000;
       if (solBalance > 0) {
         const price = priceByMint.get(WRAPPED_SOL);
         rows.push({
