@@ -1,0 +1,110 @@
+'use client';
+
+import { formatLargeNumber } from '@/lib/format';
+import type { SmartMoney } from '@/lib/types';
+
+function shortAddress(address: string): string {
+  return address.length > 12 ? `${address.slice(0, 6)}…${address.slice(-4)}` : address;
+}
+
+export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; loading: boolean }) {
+  if (loading) {
+    return (
+      <section aria-label="Smart money loading" className="glass-card animate-pulse p-5 sm:p-6">
+        <div className="h-5 w-44 rounded bg-white/10" />
+        <div className="mt-3 h-7 w-1/2 rounded bg-white/10" />
+        <div className="mt-4 space-y-2">
+          <div className="h-4 w-full rounded bg-white/5" />
+          <div className="h-4 w-5/6 rounded bg-white/5" />
+          <div className="h-4 w-2/3 rounded bg-white/5" />
+        </div>
+      </section>
+    );
+  }
+
+  if (!data || data.traders.length === 0) return null;
+
+  return (
+    <section aria-label="Smart money" className="glass-card animate-fade-up p-5 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="section-title">Smart Money</p>
+          <h2 className="mt-1 text-xl font-bold sm:text-2xl">Who made the most on this token</h2>
+        </div>
+        <span className="text-xs text-[#9CA3AF]">
+          Top {data.traders.length} by realized PnL · {data.stillHolding} still holding
+        </span>
+      </div>
+
+      <p className="mt-2 text-sm text-[#D1D5DB]">
+        These wallets realized a combined{' '}
+        <span className={`font-bold ${data.totalRealizedPnl >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+          {formatLargeNumber(data.totalRealizedPnl)}
+        </span>{' '}
+        on this token.
+        {data.stillHolding > 0
+          ? ` ${data.stillHolding} of them still hold it — the winners have not all sold.`
+          : ' None of them still hold it — the winners have sold.'}
+      </p>
+
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[560px] text-left text-sm">
+          <thead>
+            <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-[#9CA3AF]">
+              <th className="py-2 pr-2 font-medium">Wallet</th>
+              <th className="px-2 py-2 text-right font-medium">Realized PnL</th>
+              <th className="px-2 py-2 text-right font-medium">Unrealized PnL</th>
+              <th className="px-2 py-2 text-right font-medium">Buys / Sells</th>
+              <th className="py-2 pl-2 text-right font-medium">Still holds</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.traders.map((t) => (
+              <tr key={t.address} className="border-b border-white/5 last:border-0">
+                <td className="py-3 pr-2">
+                  {t.explorerUrl ? (
+                    <a
+                      href={t.explorerUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-[#34D399] hover:underline"
+                    >
+                      {shortAddress(t.address)}
+                    </a>
+                  ) : (
+                    <span className="font-mono">{shortAddress(t.address)}</span>
+                  )}
+                </td>
+                <td
+                  className={`px-2 py-3 text-right font-bold ${
+                    t.realizedPnlUsd >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'
+                  }`}
+                >
+                  {formatLargeNumber(t.realizedPnlUsd)}
+                </td>
+                <td className="px-2 py-3 text-right">
+                  {t.unrealizedPnlUsd !== null ? formatLargeNumber(t.unrealizedPnlUsd) : '—'}
+                </td>
+                <td className="px-2 py-3 text-right">
+                  {t.buyCount} / {t.sellCount}
+                </td>
+                <td className="py-3 pl-2 text-right">
+                  {t.tokenBalance !== null && t.tokenBalance > 0 ? (
+                    <span className="text-[#10B981]">Yes</span>
+                  ) : (
+                    <span className="text-[#9CA3AF]">No</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="mt-3 text-xs text-[#9CA3AF]">
+        Source: CoinGecko top traders (Beta). Only tokens created after 1 September 2023 are supported;
+        stablecoins and wrapped natives are excluded. Past winners are not a signal to buy.
+      </p>
+    </section>
+  );
+}

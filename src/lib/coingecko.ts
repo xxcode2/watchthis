@@ -9,6 +9,7 @@ import type {
   SurvivalStudy,
   TokenPrice,
   TokenRef,
+  TopTrader,
 } from './types';
 
 // Demo keys only work on api.coingecko.com, Pro keys only on
@@ -858,7 +859,10 @@ export async function getSurvivalStudy(): Promise<SurvivalStudy> {
   for (const dex of SURVIVAL_DEXES) {
     const pools7d = map7d.get(dex.id) ?? [];
     const pools30d = map30d.get(dex.id) ?? [];
-    if (pools7d.length < 5 && pools30d.length < 5) continue; // sample too small to rank
+    // A launchpad needs at least 5 sampled pools in total to rank;
+    // per-cohort rates need at least 3 in that cohort (the sample size
+    // is shown next to every number so the noise stays visible).
+    if (pools7d.length + pools30d.length < 5) continue;
     const survivors7d = pools7d.filter((p) => p.liquidity_usd >= SURVIVAL_LIQUIDITY_USD);
     const survivors30d = pools30d.filter((p) => p.liquidity_usd >= SURVIVAL_LIQUIDITY_USD);
     const traded7d = pools7d.filter((p) => p.volume_usd_24h > 0);
@@ -867,10 +871,10 @@ export async function getSurvivalStudy(): Promise<SurvivalStudy> {
       label: dex.label,
       sample7d: pools7d.length,
       sample30d: pools30d.length,
-      survived7d: pools7d.length >= 5 ? (survivors7d.length / pools7d.length) * 100 : null,
-      survived30d: pools30d.length >= 5 ? (survivors30d.length / pools30d.length) * 100 : null,
+      survived7d: pools7d.length >= 3 ? (survivors7d.length / pools7d.length) * 100 : null,
+      survived30d: pools30d.length >= 3 ? (survivors30d.length / pools30d.length) * 100 : null,
       medianFdv7d: median(survivors7d.map((p) => p.fdv_usd)),
-      traded7d: pools7d.length >= 5 ? (traded7d.length / pools7d.length) * 100 : null,
+      traded7d: pools7d.length >= 3 ? (traded7d.length / pools7d.length) * 100 : null,
     });
   }
 
@@ -884,4 +888,44 @@ export async function getSurvivalStudy(): Promise<SurvivalStudy> {
   };
   survivalCache = { data, at: Date.now() };
   return data;
+}
+
+// ---------------------------------------------------------------------------
+// Top traders (smart money, Analyst plan and above)
+// ---------------------------------------------------------------------------
+
+/**
+ * Top traders by realized PnL. Analyst+ only, Beta, and unsupported for
+ * stablecoins / wrapped natives / tokens created before Sep 2023 —
+ * callers must treat failure as "no data", never as a broken page.
+ */
+export async function getTopTraders(tokenAddress: string): Promise<TopTrader[]> {
+  const response = await fetchCoinGecko<unknown>(
+    `/onchain/networks/solana/tokens/${tokenAddress}/top_traders`,
+    { traders: 10, sort: 'realized_pnl_usd_desc' },
+  );
+  if (!isRecord(response) || !isRecord(response.data) || !isRecord(response.data.attributes)) {
+    return [];
+  }
+  const traders = response.data.attributes.traders;
+  if (!Array.isArray(traders)) return [];
+  const rows: TopTrader[] = [];
+  for (const item of traders) {
+    if (!isRecord(item)) continue;
+    const address = toStr(item.address);
+    const realized = toNumOrNull(item.realized_pnl_usd);
+    if (!address || realized === null) continue;
+    rows.push({
+      address,
+      realizedPnlUsd: realized,
+      unrealizedPnlUsd: toNumOrNull(item.unrealized_pnl_usd),
+      tokenBalance: toNumOrNull(item.token_balance),
+      totalBuyUsd: toNum(item.total_buy_usd),
+      totalSellUsd: toNum(item.total_sell_usd),
+      buyCount: toNum(item.total_buy_count),
+      sellCount: toNum(item.total_sell_count),
+      explorerUrl: toStr(item.explorer_url),
+    });
+  }
+  return rows.slice(0, 5);
 }

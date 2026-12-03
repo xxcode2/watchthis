@@ -1,4 +1,5 @@
-import { Connection } from '@solana/web3.js';
+import { Connection, PublicKey } from '@solana/web3.js';
+import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
 
 /**
  * Solana RPC endpoints, in priority order.
@@ -9,7 +10,14 @@ import { Connection } from '@solana/web3.js';
  * solana-rpc.publicnode.com is a free, keyless public RPC that answered
  * getVersion + getBalance from this VM while mainnet-beta was blocking
  * the user.
+ *
+ * NOTE: endpoints differ per METHOD, not just per client. PublicNode
+ * answers getVersion/getBalance but blocks getTokenAccountsByOwner
+ * (-32602 "Request blocked", verified 2026-12-04), while mainnet-beta
+ * serves it. The probe below therefore checks the token-accounts
+ * method too, so the chosen endpoint can actually serve the portfolio.
  */
+const PROBE_ADDRESS = new PublicKey('So11111111111111111111111111111111111111112');
 export const PUBLIC_RPC_ENDPOINTS = [
   'https://solana-rpc.publicnode.com',
   'https://api.mainnet-beta.solana.com',
@@ -30,15 +38,25 @@ export function getRpcEndpoints(): string[] {
   return [...PUBLIC_RPC_ENDPOINTS];
 }
 
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_resolve, reject) =>
+      globalThis.setTimeout(() => reject(new Error('RPC probe timeout')), timeoutMs),
+    ),
+  ]);
+}
+
 async function probe(endpoint: string, timeoutMs: number): Promise<boolean> {
   try {
     const conn = new Connection(endpoint, 'confirmed');
-    await Promise.race([
-      conn.getVersion(),
-      new Promise<never>((_resolve, reject) =>
-        globalThis.setTimeout(() => reject(new Error('RPC probe timeout')), timeoutMs),
-      ),
-    ]);
+    await withTimeout(conn.getVersion(), timeoutMs);
+    // The portfolio needs token accounts, not just a version number:
+    // PublicNode passes getVersion but blocks getTokenAccountsByOwner.
+    await withTimeout(
+      conn.getTokenAccountsByOwner(PROBE_ADDRESS, { programId: TOKEN_PROGRAM_ID }, 'confirmed'),
+      timeoutMs,
+    );
     return true;
   } catch {
     return false;

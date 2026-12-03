@@ -118,6 +118,28 @@ export interface MoverInsight {
   lines: string[];
 }
 
+export interface TopTrader {
+  address: string;
+  realizedPnlUsd: number;
+  unrealizedPnlUsd: number | null;
+  tokenBalance: number | null;
+  totalBuyUsd: number;
+  totalSellUsd: number;
+  buyCount: number;
+  sellCount: number;
+  explorerUrl: string;
+}
+
+/** Smart money: the wallets that made the most on this token. */
+export interface SmartMoney {
+  tokenAddress: string;
+  traders: TopTrader[];
+  /** Combined realized PnL of the listed traders (USD). */
+  totalRealizedPnl: number;
+  /** How many of the listed traders still hold the token. */
+  stillHolding: number;
+}
+
 export type SafetyStatus = 'pass' | 'warn' | 'fail' | 'unknown';
 
 export interface SafetyCheck {

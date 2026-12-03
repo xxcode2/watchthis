@@ -9,7 +9,8 @@ import { MoverPanel } from '@/components/MoverPanel';
 import { PriceChart } from '@/components/PriceChart';
 import { SafetyPanel } from '@/components/SafetyPanel';
 import { SkeletonChart } from '@/components/Skeleton';
-import type { MoverInsight, NormalizedPool, TokenSafety, WatchlistEntry } from '@/lib/types';
+import { SmartMoneyPanel } from '@/components/SmartMoneyPanel';
+import type { MoverInsight, NormalizedPool, SmartMoney, TokenSafety, WatchlistEntry } from '@/lib/types';
 import { formatAge, formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
 import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
 
@@ -21,6 +22,8 @@ function TokenDetailContent() {
   const [safetyLoading, setSafetyLoading] = useState(true);
   const [mover, setMover] = useState<MoverInsight | null>(null);
   const [moverLoading, setMoverLoading] = useState(true);
+  const [smartMoney, setSmartMoney] = useState<SmartMoney | null>(null);
+  const [smartMoneyLoading, setSmartMoneyLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState(() => Date.now());
@@ -83,18 +86,40 @@ function TokenDetailContent() {
     }
   }, [address]);
 
+  // Smart money runs independently like the other panels: if it fails
+  // (e.g. the token is a stablecoin, unsupported by the endpoint), its
+  // panel simply stays hidden instead of breaking the page.
+  const fetchSmartMoney = useCallback(async () => {
+    if (!address) return;
+    try {
+      const response = await fetch(`/api/token/${encodeURIComponent(address)}/traders`);
+      const data = (await response.json()) as { data?: SmartMoney; error?: string };
+      if (data.error || !data.data) {
+        setSmartMoney(null);
+        return;
+      }
+      setSmartMoney(data.data);
+    } catch {
+      setSmartMoney(null);
+    } finally {
+      setSmartMoneyLoading(false);
+    }
+  }, [address]);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- polling fetch: all setState calls happen after the awaited network response, not synchronously.
     void fetchData();
     void fetchSafety();
     void fetchMover();
+    void fetchSmartMoney();
     const interval = setInterval(() => {
       void fetchData();
       void fetchSafety();
       void fetchMover();
+      void fetchSmartMoney();
     }, 60000);
     return () => clearInterval(interval);
-  }, [fetchData, fetchSafety, fetchMover]);
+  }, [fetchData, fetchSafety, fetchMover, fetchSmartMoney]);
 
   const starred = pool ? isInWatchlist(watchlist, pool.address) : false;
   const handleStarClick = () => {
@@ -185,6 +210,8 @@ function TokenDetailContent() {
         <MoverPanel insight={mover} loading={moverLoading} />
 
         <SafetyPanel safety={safety} loading={safetyLoading} />
+
+        <SmartMoneyPanel data={smartMoney} loading={smartMoneyLoading} />
 
         <section>
           <h2 className="section-title mb-4">Statistics</h2>
