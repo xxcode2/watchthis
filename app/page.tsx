@@ -4,7 +4,6 @@ import { useEffect, useState, Suspense } from 'react';
 import { Header } from '@/components/Header';
 import { TokenTable } from '@/components/TokenTable';
 import { SkeletonTable } from '@/components/Skeleton';
-import { getKeyStatus } from '@/lib/coingecko';
 
 interface Pool {
   id: string;
@@ -55,14 +54,6 @@ function DashboardContent() {
     setError(null);
 
     try {
-      const keyStatus = getKeyStatus();
-      if (!keyStatus.present) {
-        setError(
-          'COINGECKO_API_KEY not configured. Please set the environment variable.'
-        );
-        return;
-      }
-
       const [trendRes, newRes, gainRes, loseRes] = await Promise.all([
         fetch('/api/trending').then((r) => r.json()),
         fetch('/api/new-pools').then((r) => r.json()),
