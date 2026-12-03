@@ -90,6 +90,9 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
             <span className="inline-block transition-transform duration-500 group-hover:rotate-180" aria-hidden="true">↻</span>
             <span className="hidden sm:inline">Refresh</span>
           </button>
+          <Link href="/screener" className="btn-ghost">
+            Screener
+          </Link>
           <Link href="/watchlist" className="btn-primary relative">
             <StarIcon filled={watchlistCount > 0} />
             Watchlist

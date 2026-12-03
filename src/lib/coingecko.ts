@@ -190,7 +190,7 @@ function normalizePool(raw: unknown, tokenMap: Map<string, TokenRef>): Normalize
 }
 
 /** Normalize a list response `{ data: [...], included: [...] }`. */
-function normalizePoolList(response: unknown): NormalizedPool[] {
+export function normalizePoolList(response: unknown): NormalizedPool[] {
   if (!isRecord(response) || !Array.isArray(response.data)) return [];
   const tokenMap = buildTokenMap(response.included);
   const pools: NormalizedPool[] = [];
