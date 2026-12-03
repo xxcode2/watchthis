@@ -1,18 +1,35 @@
 /**
- * Jupiter Swap API (v6) client — the trade engine behind the WatchThis
- * Solana Action / Blink. No API key needed; the free public endpoints
- * are enough for quote + swap.
+ * Jupiter Swap API client — the trade engine behind the WatchThis
+ * Solana Action / Blink and the on-site swap.
  *
- * Flow: GET /v6/quote (inputMint/outputMint/amount/slippage) →
- * POST /v6/swap { quoteResponse, userPublicKey, wrapAndUnwrapSol: true }
+ * Jupiter retired the old V6 host (quote-api.jup.ag) in 2025 — it no
+ * longer resolves. The current surface is the Swap API v1:
+ * keyless at lite-api.jup.ag/swap/v1, or api.jup.ag/swap/v1 with a
+ * free key from developers.jup.ag (higher rate limits). Request and
+ * response shapes are unchanged from v6 (drop-in).
+ *
+ * Flow: GET /quote (inputMint/outputMint/amount/slippage) →
+ * POST /swap { quoteResponse, userPublicKey, wrapAndUnwrapSol: true }
  * → { swapTransaction } — a base64 versioned transaction the user's
  * wallet signs. This server never signs, never sends, never holds funds.
  */
 
 export const WSOL_MINT = 'So11111111111111111111111111111111111111112';
-export const JUPITER_QUOTE_URL = 'https://quote-api.jup.ag/v6/quote';
-export const JUPITER_SWAP_URL = 'https://quote-api.jup.ag/v6/swap';
 export const DEFAULT_SLIPPAGE_BPS = 200; // 2% — Blink trades are signed seconds later.
+
+function swapApiBase(): string {
+  return process.env.JUPITER_API_KEY
+    ? 'https://api.jup.ag/swap/v1'
+    : 'https://lite-api.jup.ag/swap/v1';
+}
+
+function apiHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (process.env.JUPITER_API_KEY) {
+    headers['x-api-key'] = process.env.JUPITER_API_KEY;
+  }
+  return headers;
+}
 
 export interface JupiterQuoteResponse {
   inputMint: string;
@@ -22,6 +39,7 @@ export interface JupiterQuoteResponse {
   otherAmountThreshold: string;
   swapMode: string;
   slippageBps: number;
+  priceImpactPct?: string;
   [key: string]: unknown;
 }
 
@@ -36,6 +54,7 @@ const FETCH_TIMEOUT_MS = 15000;
 async function jupiterFetch(url: string, init?: RequestInit): Promise<unknown> {
   const response = await globalThis.fetch(url, {
     ...init,
+    headers: { ...apiHeaders(), ...(init?.headers as Record<string, string> | undefined) },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   const text = await response.text();
@@ -62,7 +81,7 @@ export async function getJupiterQuote(args: {
   amount: string;
   slippageBps?: number;
 }): Promise<JupiterQuoteResponse> {
-  const url = new URL(JUPITER_QUOTE_URL);
+  const url = new URL(`${swapApiBase()}/quote`);
   url.searchParams.set('inputMint', args.inputMint);
   url.searchParams.set('outputMint', args.outputMint);
   url.searchParams.set('amount', args.amount);
@@ -82,9 +101,8 @@ export async function buildJupiterSwap(args: {
   quote: JupiterQuoteResponse;
   userPublicKey: string;
 }): Promise<string> {
-  const payload = (await jupiterFetch(JUPITER_SWAP_URL, {
+  const payload = (await jupiterFetch(`${swapApiBase()}/swap`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       quoteResponse: args.quote,
       userPublicKey: args.userPublicKey,
