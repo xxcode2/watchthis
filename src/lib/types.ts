@@ -102,6 +102,22 @@ export interface SurvivalStudy {
   launchpads: LaunchpadStats[];
 }
 
+/** "Why did it move?" — every line is computed from the pool + its 7d candles. */
+export interface MoverInsight {
+  tokenAddress: string;
+  symbol: string;
+  change24h: number | null;
+  change7d: number | null;
+  /** Last-24h volume vs the average daily volume of the prior 6 days. */
+  volRatio: number | null;
+  /** Share of 24h trades that were buys (0-100), or null. */
+  buyShare: number | null;
+  /** Where the current price sits between the 7d low and high (0-100). */
+  positionInRange: number | null;
+  verdict: 'momentum' | 'thin-rally' | 'heavy-selling' | 'cooling' | 'flat';
+  lines: string[];
+}
+
 export type SafetyStatus = 'pass' | 'warn' | 'fail' | 'unknown';
 
 export interface SafetyCheck {
