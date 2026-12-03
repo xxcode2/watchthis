@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { WalletProvider } from '@/components/WalletProvider';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -25,7 +26,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className="bg-[#0B0F14] text-[#F3F4F6] antialiased">
-        <div className="flex min-h-screen flex-col">{children}</div>
+        <WalletProvider>
+          <div className="flex min-h-screen flex-col">{children}</div>
+        </WalletProvider>
       </body>
     </html>
   );

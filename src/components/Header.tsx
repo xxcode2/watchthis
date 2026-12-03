@@ -1,10 +1,16 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { SearchBox } from './SearchBox';
 import { LastUpdated } from './LastUpdated';
+
+const ConnectWalletButton = dynamic(
+  () => import('./ConnectWalletButton').then((m) => m.ConnectWalletButton),
+  { ssr: false },
+);
 
 interface HeaderProps {
   onRefresh: () => void;
@@ -93,6 +99,10 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
               </span>
             )}
           </Link>
+          <Link href="/portfolio" className="btn-ghost">
+            Portfolio
+          </Link>
+          <ConnectWalletButton />
         </div>
       </div>
     </header>

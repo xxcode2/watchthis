@@ -724,3 +724,42 @@ export async function getTopHolders(tokenAddress: string): Promise<TopHolderRow[
   }
   return rows.sort((a, b) => a.rank - b.rank).slice(0, 5);
 }
+
+// ---------------------------------------------------------------------------
+// Token metadata (portfolio page)
+// ---------------------------------------------------------------------------
+
+export interface TokenMeta {
+  address: string;
+  name: string;
+  symbol: string;
+  image: string;
+}
+
+/**
+ * Batch token metadata via the multi-token endpoint (up to 30 mints per
+ * call). Returns only the tokens CoinGecko knows; unknown mints are
+ * skipped, never fatal.
+ */
+export async function getTokenMeta(addresses: string[]): Promise<TokenMeta[]> {
+  const clean = [...new Set(addresses)].filter((a) => isValidSolanaAddress(a)).slice(0, 30);
+  if (clean.length === 0) return [];
+  const response = await fetchCoinGecko<unknown>(
+    `/onchain/networks/solana/tokens/multi/${clean.join(',')}`,
+  );
+  if (!isRecord(response) || !Array.isArray(response.data)) return [];
+  const metas: TokenMeta[] = [];
+  for (const item of response.data) {
+    if (!isRecord(item) || !isRecord(item.attributes)) continue;
+    const attrs = item.attributes;
+    const address = toStr(attrs.address);
+    if (!address) continue;
+    metas.push({
+      address,
+      name: toStr(attrs.name) || toStr(attrs.symbol) || address.slice(0, 8),
+      symbol: toStr(attrs.symbol).toUpperCase(),
+      image: toStr(attrs.image_url),
+    });
+  }
+  return metas;
+}

@@ -96,3 +96,23 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #059669;
 }
+
+/* Solana wallet adapter button, themed to match WatchThis. */
+.wallet-adapter-button {
+  background: #10b981 !important;
+  border-radius: 0.75rem !important;
+  font-family: inherit !important;
+  font-weight: 600 !important;
+  height: 40px !important;
+  padding: 0 16px !important;
+  color: #ffffff !important;
+}
+.wallet-adapter-button:hover {
+  background: #059669 !important;
+}
+.wallet-adapter-button:not([disabled]):hover {
+  background: #059669 !important;
+}
+.wallet-adapter-modal-wrapper {
+  background: #111827 !important;
+}
