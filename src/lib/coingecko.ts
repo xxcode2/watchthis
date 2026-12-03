@@ -7,9 +7,18 @@ import type {
   TokenRef,
 } from './types';
 
-const BASE_URL = 'https://api.coingecko.com/api/v3';
+// Demo keys only work on api.coingecko.com, Pro keys only on
+// pro-api.coingecko.com. Sending a Pro key to the Demo domain returns
+// HTTP 400 error_code 10010 ("change your root URL to pro-api..."),
+// which is exactly what the live Vercel site hit.
+const DEMO_BASE_URL = 'https://api.coingecko.com/api/v3';
+const PRO_BASE_URL = 'https://pro-api.coingecko.com/api/v3';
 const CACHE_DURATION = 60000; // 60 seconds
 const MAX_CACHE_ENTRIES = 200;
+
+function baseUrlFor(type: 'demo' | 'pro'): string {
+  return type === 'pro' ? PRO_BASE_URL : DEMO_BASE_URL;
+}
 
 // In-memory cache (per server instance). Entries are pruned on write.
 const cache = new Map<string, CacheEntry<unknown>>();
@@ -24,11 +33,10 @@ function getApiKeyType(): 'demo' | 'pro' {
   return type === 'pro' ? 'pro' : 'demo';
 }
 
-function getAuthHeaders(): Record<string, string> {
+function getAuthHeaders(type: 'demo' | 'pro' = getApiKeyType()): Record<string, string> {
   const key = getApiKey();
   if (!key) return {};
-  const headerName =
-    getApiKeyType() === 'pro' ? 'x-cg-pro-api-key' : 'x-cg-demo-api-key';
+  const headerName = type === 'pro' ? 'x-cg-pro-api-key' : 'x-cg-demo-api-key';
   return { [headerName]: key };
 }
 
@@ -226,36 +234,75 @@ export async function fetchCoinGecko<T>(
     return cached.data as T;
   }
 
-  const url = new URL(`${BASE_URL}${endpoint}`);
-  if (params) {
-    for (const [key, value] of Object.entries(params)) {
-      url.searchParams.append(key, String(value));
+  const buildUrl = (baseUrl: string): URL => {
+    const url = new URL(`${baseUrl}${endpoint}`);
+    if (params) {
+      for (const [key, value] of Object.entries(params)) {
+        url.searchParams.append(key, String(value));
+      }
     }
-  }
+    return url;
+  };
 
-  try {
-    const response = await fetch(url.toString(), {
-      headers: { Accept: 'application/json', ...getAuthHeaders() },
+  const request = (type: 'demo' | 'pro'): Promise<Response> =>
+    fetch(buildUrl(baseUrlFor(type)).toString(), {
+      headers: { Accept: 'application/json', ...getAuthHeaders(type) },
       signal: AbortSignal.timeout(12000),
     });
 
-    if (response.status === 401) {
-      throw new Error(
-        'API key missing or invalid. Set COINGECKO_API_KEY environment variable.',
-      );
+  // CoinGecko returns errors as JSON: { status: { error_code, error_message } }.
+  // Surface the real message instead of just the status code, so a
+  // misconfigured key is diagnosable from the UI instead of "error: 400".
+  const parseError = (bodyText: string, status: number): { message: string; code?: number } => {
+    try {
+      const parsed: unknown = JSON.parse(bodyText);
+      if (isRecord(parsed)) {
+        const statusObj = isRecord(parsed.status) ? parsed.status : parsed;
+        const msg = toStr(statusObj.error_message);
+        const code = typeof statusObj.error_code === 'number' ? statusObj.error_code : undefined;
+        if (msg) return { message: `CoinGecko API error: ${status} — ${msg}`, code };
+      }
+    } catch {
+      // Not JSON; fall through to the generic message.
     }
+    return { message: `CoinGecko API error: ${status}` };
+  };
+
+  const isDomainMismatch = (code: number | undefined, message: string): boolean =>
+    code === 10010 || /pro-api\.coingecko\.com/i.test(message);
+
+  try {
+    const primaryType = getApiKeyType();
+    let response = await request(primaryType);
+
+    if (!response.ok && response.status !== 429) {
+      const bodyText = await response.text();
+      const { message, code } = parseError(bodyText, response.status);
+      // Pro key on the Demo domain (or vice versa): retry once on the
+      // other domain with the matching header. Covers a wrong
+      // COINGECKO_API_KEY_TYPE in Vercel either way.
+      if (isDomainMismatch(code, message)) {
+        const fallbackType = primaryType === 'pro' ? 'demo' : 'pro';
+        const retry = await request(fallbackType);
+        if (retry.ok) {
+          response = retry;
+        } else {
+          const retryText = await retry.text();
+          throw new Error(parseError(retryText, retry.status).message);
+        }
+      } else if (response.status === 404) {
+        throw new Error('Not found on CoinGecko (404).');
+      } else {
+        throw new Error(message);
+      }
+    }
+
     if (response.status === 429) {
       if (cached) {
         cached.stale = true;
         return cached.data as T;
       }
       throw new Error('Rate limited by CoinGecko API. Please wait a minute and retry.');
-    }
-    if (response.status === 404) {
-      throw new Error('Not found on CoinGecko (404).');
-    }
-    if (!response.ok) {
-      throw new Error(`CoinGecko API error: ${response.status}`);
     }
 
     const data = (await response.json()) as T;
