@@ -10,6 +10,8 @@ export interface TokenRef {
   name: string;
   image?: string;
   address: string;
+  /** Token decimals from CoinGecko (null when CoinGecko omits them). */
+  decimals?: number | null;
 }
 
 export interface NormalizedPool {

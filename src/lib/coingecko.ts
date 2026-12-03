@@ -116,6 +116,7 @@ function buildTokenMap(included: unknown): Map<string, TokenRef> {
       name: toStr(attrs.name, 'Unknown Token'),
       image: toStr(attrs.image_url) || undefined,
       address,
+      decimals: toNumOrNull(attrs.decimals),
     });
   }
   return map;

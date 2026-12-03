@@ -65,7 +65,10 @@ export async function getSwapQuote(args: {
       outputMint: token.address,
       amount: lamports,
     });
-    const decimals = await getMintDecimals(token.address);
+    // Decimals from CoinGecko first — the RPC decimals lookup can fail
+    // from Vercel (public RPCs 403 some IPs), which would leave the
+    // panel showing no expected amount. RPC stays as the fallback.
+    const decimals = token.decimals ?? (await getMintDecimals(token.address));
     return {
       side: 'buy',
       symbol: token.symbol,
