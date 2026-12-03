@@ -1,3 +1,4 @@
+import { formatPrice } from './format';
 import type { NormalizedPool } from './types';
 
 export type AlertRule = 'pump' | 'dump' | 'volume' | 'new-hot';
@@ -96,7 +97,7 @@ export function detectAlerts(input: {
       const a = baseAlert(pool, 'pump');
       a.text = [
         `🚀 ${pool.base_token.symbol} is pumping: +${change.toFixed(0)}% in 24h`,
-        `Price: $${pool.price_usd} · 24h volume: ${usd(pool.volume_usd_24h)} · Liquidity: ${usd(pool.liquidity_usd)}`,
+        `Price: ${formatPrice(pool.price_usd)} · 24h volume: ${usd(pool.volume_usd_24h)} · Liquidity: ${usd(pool.liquidity_usd)}`,
         `WatchThis: https://watch-this-five-lac.vercel.app/token/${pool.address}`,
       ].join('\n');
       add(a);
@@ -104,7 +105,7 @@ export function detectAlerts(input: {
       const a = baseAlert(pool, 'dump');
       a.text = [
         `📉 ${pool.base_token.symbol} is dumping: ${change.toFixed(0)}% in 24h`,
-        `Price: $${pool.price_usd} · 24h volume: ${usd(pool.volume_usd_24h)} · Liquidity: ${usd(pool.liquidity_usd)}`,
+        `Price: ${formatPrice(pool.price_usd)} · 24h volume: ${usd(pool.volume_usd_24h)} · Liquidity: ${usd(pool.liquidity_usd)}`,
         `WatchThis: https://watch-this-five-lac.vercel.app/token/${pool.address}`,
       ].join('\n');
       add(a);
@@ -119,7 +120,7 @@ export function detectAlerts(input: {
     const change = pool.price_change_percentage_24h;
     a.text = [
       `🔥 ${pool.base_token.symbol} is heating up: ${usd(pool.volume_usd_24h)} traded in 24h${change !== null ? ` (${change >= 0 ? '+' : ''}${change.toFixed(0)}%)` : ''}`,
-      `Price: $${pool.price_usd} · Liquidity: ${usd(pool.liquidity_usd)}`,
+      `Price: ${formatPrice(pool.price_usd)} · Liquidity: ${usd(pool.liquidity_usd)}`,
       `WatchThis: https://watch-this-five-lac.vercel.app/token/${pool.address}`,
     ].join('\n');
     add(a);
