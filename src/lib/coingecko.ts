@@ -1,10 +1,12 @@
 import type {
   CacheEntry,
   Category,
+  LaunchpadStats,
   Narratives,
   NormalizedPool,
   OhlcvCandle,
   SectorRotation,
+  SurvivalStudy,
   TokenPrice,
   TokenRef,
 } from './types';
@@ -762,4 +764,124 @@ export async function getTokenMeta(addresses: string[]): Promise<TokenMeta[]> {
     });
   }
   return metas;
+}
+
+// ---------------------------------------------------------------------------
+// Launchpad survival study (megafilter, Analyst plan and above)
+// ---------------------------------------------------------------------------
+
+const SURVIVAL_DEXES: { id: string; label: string }[] = [
+  { id: 'pump-fun', label: 'Pump.fun' },
+  { id: 'raydium', label: 'Raydium' },
+  { id: 'moonshot', label: 'Moonshot' },
+  { id: 'orca', label: 'Orca' },
+  { id: 'meteora', label: 'Meteora' },
+];
+
+/** A pool counts as "still alive" if it holds at least this much liquidity. */
+const SURVIVAL_LIQUIDITY_USD = 1000;
+/** Pages of megafilter results sampled per cohort (page size is ~20). */
+const SURVIVAL_PAGES = 5;
+/** Survival stats move slowly: refresh at most once an hour. */
+const SURVIVAL_TTL_MS = 60 * 60 * 1000;
+let survivalCache: { data: SurvivalStudy; at: number } | null = null;
+
+function median(values: number[]): number | null {
+  const sorted = values.filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => a - b);
+  if (sorted.length === 0) return null;
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+}
+
+async function fetchCohort(hourMin: number, hourMax: number): Promise<NormalizedPool[]> {
+  const pages = await Promise.allSettled(
+    Array.from({ length: SURVIVAL_PAGES }, (_, i) =>
+      fetchCoinGecko<unknown>('/onchain/pools/megafilter', {
+        networks: 'solana',
+        dexes: SURVIVAL_DEXES.map((d) => d.id).join(','),
+        pool_created_hour_min: hourMin,
+        pool_created_hour_max: hourMax,
+        sort: 'pool_created_at_desc',
+        include: 'base_token,dex',
+        page: i + 1,
+      }),
+    ),
+  );
+  const pools: NormalizedPool[] = [];
+  for (const result of pages) {
+    if (result.status !== 'fulfilled') continue;
+    pools.push(...normalizePoolList(result.value));
+  }
+  return pools;
+}
+
+/**
+ * Launchpad survival study. Two cohorts — pools created 7 days ago and
+ * 30 days ago (each a 24h window) — sampled from the megafilter and
+ * grouped by launchpad/DEX. A pool "survived" if it still holds at
+ * least $1,000 of liquidity now. Everything is computed from real
+ * pools; the sample size is reported so the numbers stay honest.
+ * Throws if the megafilter is unavailable (it needs an Analyst+ key).
+ */
+export async function getSurvivalStudy(): Promise<SurvivalStudy> {
+  if (survivalCache && Date.now() - survivalCache.at < SURVIVAL_TTL_MS) {
+    return survivalCache.data;
+  }
+
+  const [cohort7d, cohort30d] = await Promise.all([
+    fetchCohort(168, 192),
+    fetchCohort(720, 744),
+  ]);
+
+  if (cohort7d.length === 0 && cohort30d.length === 0) {
+    throw new Error('No pool data returned by the CoinGecko megafilter.');
+  }
+
+  const byDex = (pools: NormalizedPool[]): Map<string, NormalizedPool[]> => {
+    const map = new Map<string, NormalizedPool[]>();
+    for (const pool of pools) {
+      const dex = SURVIVAL_DEXES.find(
+        (d) => pool.dex === d.id || (pool.dex !== undefined && pool.dex.includes(d.id)),
+      );
+      if (!dex) continue;
+      const list = map.get(dex.id) ?? [];
+      list.push(pool);
+      map.set(dex.id, list);
+    }
+    return map;
+  };
+
+  const map7d = byDex(cohort7d);
+  const map30d = byDex(cohort30d);
+
+  const launchpads: LaunchpadStats[] = [];
+  for (const dex of SURVIVAL_DEXES) {
+    const pools7d = map7d.get(dex.id) ?? [];
+    const pools30d = map30d.get(dex.id) ?? [];
+    if (pools7d.length < 5 && pools30d.length < 5) continue; // sample too small to rank
+    const survivors7d = pools7d.filter((p) => p.liquidity_usd >= SURVIVAL_LIQUIDITY_USD);
+    const survivors30d = pools30d.filter((p) => p.liquidity_usd >= SURVIVAL_LIQUIDITY_USD);
+    const traded7d = pools7d.filter((p) => p.volume_usd_24h > 0);
+    launchpads.push({
+      dex: dex.id,
+      label: dex.label,
+      sample7d: pools7d.length,
+      sample30d: pools30d.length,
+      survived7d: pools7d.length >= 5 ? (survivors7d.length / pools7d.length) * 100 : null,
+      survived30d: pools30d.length >= 5 ? (survivors30d.length / pools30d.length) * 100 : null,
+      medianFdv7d: median(survivors7d.map((p) => p.fdv_usd)),
+      traded7d: pools7d.length >= 5 ? (traded7d.length / pools7d.length) * 100 : null,
+    });
+  }
+
+  launchpads.sort((a, b) => (b.survived7d ?? -1) - (a.survived7d ?? -1));
+
+  const data: SurvivalStudy = {
+    generatedAt: new Date().toISOString(),
+    sample7d: cohort7d.length,
+    sample30d: cohort30d.length,
+    launchpads,
+  };
+  survivalCache = { data, at: Date.now() };
+  return data;
 }

@@ -76,6 +76,32 @@ export interface Narratives {
   totalMarketCap: number;
 }
 
+/** One launchpad in the survival study. Percentages are 0-100, or null when the sample was too small. */
+export interface LaunchpadStats {
+  dex: string;
+  label: string;
+  /** Pools sampled in the 7-day cohort for this launchpad. */
+  sample7d: number;
+  /** Pools sampled in the 30-day cohort for this launchpad. */
+  sample30d: number;
+  /** % of the 7-day cohort still liquid (reserve >= $1,000). */
+  survived7d: number | null;
+  /** % of the 30-day cohort still liquid (reserve >= $1,000). */
+  survived30d: number | null;
+  /** Median FDV of the 7-day survivors (USD), or null. */
+  medianFdv7d: number | null;
+  /** % of the 7-day cohort with any 24h volume. */
+  traded7d: number | null;
+}
+
+export interface SurvivalStudy {
+  generatedAt: string;
+  /** How many pools were sampled in each cohort (all launchpads). */
+  sample7d: number;
+  sample30d: number;
+  launchpads: LaunchpadStats[];
+}
+
 export type SafetyStatus = 'pass' | 'warn' | 'fail' | 'unknown';
 
 export interface SafetyCheck {

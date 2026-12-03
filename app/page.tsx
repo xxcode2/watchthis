@@ -5,9 +5,10 @@ import { DailyBriefCard } from '@/components/DailyBrief';
 import { Header } from '@/components/Header';
 import { Hero } from '@/components/Hero';
 import { NarrativesCard } from '@/components/Narratives';
+import { SurvivalCard } from '@/components/SurvivalCard';
 import { TokenTable } from '@/components/TokenTable';
 import { SkeletonTable } from '@/components/Skeleton';
-import type { DailyBrief, Narratives, NormalizedPool, WatchlistEntry } from '@/lib/types';
+import type { DailyBrief, Narratives, NormalizedPool, SurvivalStudy, WatchlistEntry } from '@/lib/types';
 import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
 
 type ApiResult = { data?: NormalizedPool[]; error?: string; message?: string };
@@ -33,6 +34,13 @@ async function fetchNarratives(): Promise<Narratives> {
   return json.data;
 }
 
+async function fetchSurvival(): Promise<SurvivalStudy> {
+  const res = await fetch('/api/survival');
+  const json = (await res.json()) as { data?: SurvivalStudy; error?: string; message?: string };
+  if (json.error || !json.data) throw new Error(json.message || json.error || 'No survival data');
+  return json.data;
+}
+
 function DashboardContent() {
   const [trending, setTrending] = useState<NormalizedPool[]>([]);
   const [newPools, setNewPools] = useState<NormalizedPool[]>([]);
@@ -40,6 +48,7 @@ function DashboardContent() {
   const [losers, setLosers] = useState<NormalizedPool[]>([]);
   const [brief, setBrief] = useState<DailyBrief | null>(null);
   const [narratives, setNarratives] = useState<Narratives | null>(null);
+  const [survival, setSurvival] = useState<SurvivalStudy | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
@@ -56,9 +65,10 @@ function DashboardContent() {
       fetchList('/api/losers'),
       fetchBrief(),
       fetchNarratives(),
+      fetchSurvival(),
     ]);
     const failed: string[] = [];
-    const [t, n, g, l, b, nr] = results;
+    const [t, n, g, l, b, nr, sv] = results;
     if (t.status === 'fulfilled') setTrending(t.value.slice(0, 20));
     else failed.push(`Trending: ${t.reason instanceof Error ? t.reason.message : 'failed'}`);
     if (n.status === 'fulfilled') setNewPools(n.value.slice(0, 20));
@@ -71,8 +81,10 @@ function DashboardContent() {
     else failed.push(`Daily Brief: ${b.reason instanceof Error ? b.reason.message : 'failed'}`);
     if (nr.status === 'fulfilled') setNarratives(nr.value);
     else failed.push(`Narratives: ${nr.reason instanceof Error ? nr.reason.message : 'failed'}`);
+    if (sv.status === 'fulfilled') setSurvival(sv.value);
+    else failed.push(`Survival: ${sv.reason instanceof Error ? sv.reason.message : 'failed'}`);
     setErrors(failed);
-    if (failed.length < 6) setLastUpdated(Date.now());
+    if (failed.length < 7) setLastUpdated(Date.now());
     setLoading(false);
     setRefreshing(false);
   }, []);
@@ -114,6 +126,8 @@ function DashboardContent() {
         <DailyBriefCard brief={brief} loading={loading} />
 
         <NarrativesCard data={narratives} loading={loading} />
+
+        <SurvivalCard data={survival} loading={loading} />
 
         {errors.length > 0 && (
           <div className="animate-fade-up rounded-xl border border-red-800/60 bg-red-900/20 p-4" role="alert">
