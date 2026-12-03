@@ -340,19 +340,42 @@ export async function getNewPools(): Promise<NormalizedPool[]> {
 }
 
 export async function getTopGainers(): Promise<NormalizedPool[]> {
-  const response = await fetchCoinGecko<unknown>('/onchain/networks/solana/top_gainers', {
-    include: 'base_token',
-    page: 1,
-  });
-  return normalizePoolList(response);
+  // There is NO /onchain/networks/{network}/top_gainers endpoint in
+  // CoinGecko's API — it 404s (the original repo author invented the
+  // path). CoinGecko's own endpoint showcase lists trending_pools as
+  // "Top gainers by price change", so derive gainers from it, sorted
+  // by 24h change. Same cache key as getTrendingPools, so this costs
+  // no extra API call.
+  const trending = await getTrendingPools();
+  return [...trending]
+    .sort(
+      (a, b) =>
+        (b.price_change_percentage_24h ?? Number.NEGATIVE_INFINITY) -
+        (a.price_change_percentage_24h ?? Number.NEGATIVE_INFINITY),
+    )
+    .slice(0, 20);
 }
 
 export async function getTopLosers(): Promise<NormalizedPool[]> {
-  const response = await fetchCoinGecko<unknown>('/onchain/networks/solana/top_losers', {
-    include: 'base_token',
-    page: 1,
-  });
-  return normalizePoolList(response);
+  // Same story for /top_losers: it does not exist. Use the documented
+  // top-pools-by-network endpoint (2 pages = 40 most active pools)
+  // and take the biggest 24h drops from those.
+  const pages = await Promise.all(
+    [1, 2].map((page) =>
+      fetchCoinGecko<unknown>('/onchain/networks/solana/pools', {
+        include: 'base_token',
+        page,
+      }),
+    ),
+  );
+  const pools = pages.flatMap((response) => normalizePoolList(response));
+  return pools
+    .filter((pool) => pool.price_change_percentage_24h !== null)
+    .sort(
+      (a, b) =>
+        (a.price_change_percentage_24h ?? 0) - (b.price_change_percentage_24h ?? 0),
+    )
+    .slice(0, 20);
 }
 
 export async function searchPools(query: string): Promise<NormalizedPool[]> {
