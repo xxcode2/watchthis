@@ -11,38 +11,40 @@ interface HeaderProps {
 
 export function Header({ onRefresh, lastUpdated }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-40 bg-[#0B0F14] border-b border-[#1F2937] backdrop-blur-sm">
+    <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#0B0F14]/80 border-b border-[#10B981]/20">
       <div className="max-w-7xl mx-auto px-6 py-4">
         <div className="flex items-center justify-between gap-6 flex-wrap">
-          {/* Logo and Solana badge */}
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-10 h-10 bg-[#10B981] rounded flex items-center justify-center font-bold text-[#0B0F14]">
-              T
+          {/* Logo with animation */}
+          <Link href="/" className="flex items-center gap-3 group">
+            <div className="w-12 h-12 bg-gradient-to-br from-[#10B981] to-[#059669] rounded-lg flex items-center justify-center font-bold text-[#0B0F14] group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-[#10B981]/30 group-hover:shadow-[#10B981]/50">
+              W
             </div>
-            <span className="text-xl font-bold text-[#F3F4F6]">TailScope</span>
-            <span className="inline-block ml-2 px-2 py-1 bg-[#1F2937] text-xs text-[#10B981] border border-[#10B981] rounded font-semibold">
-              Solana
-            </span>
+            <div className="flex flex-col">
+              <span className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#10B981] to-[#059669] group-hover:scale-110 transition-transform duration-300 origin-left">
+                WatchThis
+              </span>
+              <span className="text-xs text-[#9CA3AF]">Live Solana Intel</span>
+            </div>
           </Link>
 
           {/* Search box */}
-          <div className="flex-1 min-w-sm max-w-md">
+          <div className="flex-1 min-w-sm max-w-md fade-in">
             <SearchBox />
           </div>
 
           {/* Right side controls */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 fade-in">
             <LastUpdated lastUpdated={lastUpdated} />
             <button
               onClick={onRefresh}
-              className="px-4 py-2 rounded border border-[#1F2937] text-[#F3F4F6] hover:bg-[#111827] transition-colors text-sm font-medium"
+              className="px-4 py-2 rounded-lg border border-[#1F2937] text-[#F3F4F6] hover:border-[#10B981] transition-all duration-300 text-sm font-medium group hover:shadow-lg hover:shadow-[#10B981]/20"
               aria-label="Refresh data"
             >
-              ↻ Refresh
+              <span className="group-hover:rotate-180 inline-block transition-transform duration-500">↻</span> Refresh
             </button>
             <Link
               href="/watchlist"
-              className="px-4 py-2 rounded bg-[#1F2937] text-[#F3F4F6] hover:bg-[#374151] transition-colors text-sm font-medium"
+              className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#10B981]/20 to-[#059669]/20 text-[#10B981] hover:from-[#10B981]/30 hover:to-[#059669]/30 transition-all duration-300 text-sm font-medium border border-[#10B981]/30 hover:shadow-lg hover:shadow-[#10B981]/20"
             >
               ⭐ Watchlist
             </Link>
