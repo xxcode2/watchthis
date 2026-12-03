@@ -126,6 +126,23 @@ function TokenDetailContent() {
     if (!pool) return;
     setWatchlist((prev) => toggleEntry(prev, entryFromPool(pool)));
   };
+  const [blinkCopied, setBlinkCopied] = useState(false);
+  // This page's URL IS the Blink: actions.json maps /token/* to the
+  // trade Action, so pasting this link on X unfurls the trade card.
+  const handleCopyBlink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+    } catch {
+      const input = document.createElement('input');
+      input.value = window.location.href;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+    }
+    setBlinkCopied(true);
+    globalThis.setTimeout(() => setBlinkCopied(false), 2000);
+  };
 
   if (error && !pool) {
     return (
@@ -189,17 +206,27 @@ function TokenDetailContent() {
               <span className={`text-xl font-semibold ${changeColor === 'green' ? 'text-[#10B981]' : changeColor === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'}`}>{changeText}</span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleStarClick}
-            aria-pressed={starred}
-            className={`btn-ghost ${starred ? 'border-amber-400/50 text-amber-300' : ''}`}
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill={starred ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <path strokeLinejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
-            </svg>
-            {starred ? 'In Watchlist' : 'Add to Watchlist'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleCopyBlink}
+              className="btn-ghost"
+              title="Copy this page's link — pasted on X it unfurls as a trade Blink"
+            >
+              {blinkCopied ? 'Blink link copied!' : 'Copy Blink link'}
+            </button>
+            <button
+              type="button"
+              onClick={handleStarClick}
+              aria-pressed={starred}
+              className={`btn-ghost ${starred ? 'border-amber-400/50 text-amber-300' : ''}`}
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill={starred ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path strokeLinejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
+              </svg>
+              {starred ? 'In Watchlist' : 'Add to Watchlist'}
+            </button>
+          </div>
         </div>
 
         <section>

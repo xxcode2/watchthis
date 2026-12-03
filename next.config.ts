@@ -17,6 +17,23 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // The Solana Actions manifest must be CORS-accessible: Blink clients
+  // on other origins fetch it to discover which API backs a shared link.
+  async headers() {
+    return [
+      {
+        source: '/.well-known/actions.json',
+        headers: [
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Access-Control-Allow-Methods', value: 'GET,POST,PUT,OPTIONS' },
+          {
+            key: 'Access-Control-Allow-Headers',
+            value: 'Content-Type, Authorization, Content-Encoding, Accept-Encoding',
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
