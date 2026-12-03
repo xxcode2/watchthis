@@ -4,8 +4,9 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import { useWallet } from '@solana/wallet-adapter-react';
 import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { createWorkingConnection } from '@/lib/rpc';
 import { Header } from '@/components/Header';
 import { SkeletonTable } from '@/components/Skeleton';
 import { formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
@@ -50,7 +51,6 @@ function chunk<T>(arr: T[], size: number): T[][] {
 }
 
 export default function PortfolioPage() {
-  const { connection } = useConnection();
   const { publicKey, connected } = useWallet();
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [loading, setLoading] = useState(false);
@@ -63,6 +63,10 @@ export default function PortfolioPage() {
     setLoading(true);
     setError(null);
     try {
+      // The wallet adapter's connection points at the official public
+      // RPC, which 403s for some browsers — probe the endpoint list
+      // (PublicNode first) and use the first one that answers.
+      const connection = await createWorkingConnection();
       const [lamports, tokenAccounts] = await Promise.all([
         connection.getBalance(publicKey),
         connection.getParsedTokenAccountsByOwner(publicKey, { programId: TOKEN_PROGRAM_ID }),
@@ -124,7 +128,7 @@ export default function PortfolioPage() {
     } finally {
       setLoading(false);
     }
-  }, [publicKey, connection]);
+  }, [publicKey]);
 
   useEffect(() => {
     if (!connected) return;

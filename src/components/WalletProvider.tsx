@@ -5,9 +5,9 @@ import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import { PhantomWalletAdapter, SolflareWalletAdapter } from '@solana/wallet-adapter-wallets';
 import { useMemo, type ReactNode } from 'react';
 import '@solana/wallet-adapter-react-ui/styles.css';
+import { getRpcEndpoints } from '@/lib/rpc';
 
-const RPC_URL =
-  process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com';
+const RPC_URL = getRpcEndpoints()[0];
 
 /**
  * Solana wallet context for the whole app. Read-only by default:

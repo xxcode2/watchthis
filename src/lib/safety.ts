@@ -1,9 +1,9 @@
-import { Connection, PublicKey } from '@solana/web3.js';
+import { PublicKey } from '@solana/web3.js';
 import { getMint } from '@solana/spl-token';
 import { getPoolForAddress, getTokenHolderInfo, getTopHolders } from './coingecko';
+import { createWorkingConnection } from './rpc';
 import type { SafetyCheck, TokenSafety } from './types';
 
-const RPC_URL = process.env.SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com';
 const RPC_TIMEOUT_MS = 8000;
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -20,7 +20,7 @@ async function getMintAuthorities(
   mintAddress: string,
 ): Promise<{ mintAuthority: string | null | undefined; freezeAuthority: string | null | undefined }> {
   try {
-    const connection = new Connection(RPC_URL, 'confirmed');
+    const connection = await createWorkingConnection();
     const mint = await withTimeout(
       getMint(connection, new PublicKey(mintAddress)),
       RPC_TIMEOUT_MS,
