@@ -101,7 +101,7 @@ export function computeSellAmount(total: bigint, percent: number): bigint {
   return (total * BigInt(percent)) / BigInt(100);
 }
 
-async function getMintDecimals(mintAddress: string): Promise<number | null> {
+export async function getMintDecimals(mintAddress: string): Promise<number | null> {
   try {
     const connection = await createWorkingConnection();
     const mint = await withTimeout(getMint(connection, new PublicKey(mintAddress)), RPC_TIMEOUT_MS);
@@ -111,7 +111,7 @@ async function getMintDecimals(mintAddress: string): Promise<number | null> {
   }
 }
 
-async function getWalletTokenBalance(owner: string, mintAddress: string): Promise<bigint> {
+export async function getWalletTokenBalance(owner: string, mintAddress: string): Promise<bigint> {
   const connection = await createWorkingConnection();
   const accounts = await withTimeout(
     connection.getParsedTokenAccountsByOwner(new PublicKey(owner), {

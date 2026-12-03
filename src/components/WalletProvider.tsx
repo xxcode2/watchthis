@@ -10,9 +10,10 @@ import { getRpcEndpoints } from '@/lib/rpc';
 const RPC_URL = getRpcEndpoints()[0];
 
 /**
- * Solana wallet context for the whole app. Read-only by default:
- * connecting a wallet only lets WatchThis read public balances.
- * Nothing here ever asks for a signature to move funds.
+ * Solana wallet context for the whole app. Connecting a wallet lets
+ * WatchThis read public balances and, on the token page, sign swaps:
+ * the user reviews and signs every transaction in their own wallet,
+ * and WatchThis never holds funds or moves them without a signature.
  */
 export function WalletProvider({ children }: { children: ReactNode }) {
   // Phantom + Solflare explicitly; other Wallet Standard wallets

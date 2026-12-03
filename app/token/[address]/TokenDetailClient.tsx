@@ -8,6 +8,7 @@ import { Header } from '@/components/Header';
 import { MoverPanel } from '@/components/MoverPanel';
 import { PriceChart } from '@/components/PriceChart';
 import { SafetyPanel } from '@/components/SafetyPanel';
+import { SwapPanel } from '@/components/SwapPanel';
 import { SkeletonChart } from '@/components/Skeleton';
 import { SmartMoneyPanel } from '@/components/SmartMoneyPanel';
 import type { MoverInsight, NormalizedPool, SmartMoney, TokenSafety, WatchlistEntry } from '@/lib/types';
@@ -237,6 +238,8 @@ function TokenDetailContent() {
         <MoverPanel insight={mover} loading={moverLoading} />
 
         <SafetyPanel safety={safety} loading={safetyLoading} />
+
+        <SwapPanel pool={pool} />
 
         <SmartMoneyPanel data={smartMoney} loading={smartMoneyLoading} />
 
