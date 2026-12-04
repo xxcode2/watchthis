@@ -204,8 +204,8 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
                 setSide('buy');
                 reset();
               }}
-              className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold ${
-                side === 'buy' ? 'bg-[#10B981] text-black' : 'bg-white/5 text-[#9CA3AF]'
+              className={`min-h-11 flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                side === 'buy' ? 'bg-[#10B981] text-black' : 'bg-white/5 text-[#9CA3AF] hover:text-white'
               }`}
             >
               Buy
@@ -216,8 +216,8 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
                 setSide('sell');
                 reset();
               }}
-              className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold ${
-                side === 'sell' ? 'bg-[#EF4444] text-white' : 'bg-white/5 text-[#9CA3AF]'
+              className={`min-h-11 flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                side === 'sell' ? 'bg-[#EF4444] text-white' : 'bg-white/5 text-[#9CA3AF] hover:text-white'
               }`}
             >
               Sell
@@ -232,6 +232,7 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
               <input
                 id="swap-buy-amount"
                 type="number"
+                inputMode="decimal"
                 min="0.001"
                 max="50"
                 step="0.01"
@@ -245,7 +246,7 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
                     key={chip}
                     type="button"
                     onClick={() => setBuyAmount(chip)}
-                    className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#9CA3AF] hover:border-[#10B981] hover:text-white"
+                    className="min-h-9 rounded-full border border-white/10 px-3.5 py-1.5 text-xs text-[#9CA3AF] transition-colors hover:border-[#10B981] hover:text-white"
                   >
                     {chip} SOL
                   </button>
@@ -266,7 +267,7 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
                     key={pct}
                     type="button"
                     onClick={() => setSellPercent(pct)}
-                    className={`rounded-full border px-3 py-1 text-xs ${
+                    className={`min-h-9 rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
                       sellPercent === pct
                         ? 'border-[#EF4444] text-white'
                         : 'border-white/10 text-[#9CA3AF] hover:border-[#EF4444] hover:text-white'

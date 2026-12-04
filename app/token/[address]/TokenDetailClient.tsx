@@ -128,6 +128,21 @@ function TokenDetailContent() {
     setWatchlist((prev) => toggleEntry(prev, entryFromPool(pool)));
   };
   const [blinkCopied, setBlinkCopied] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const copyText = useCallback(async (text: string, field: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const input = document.createElement('input');
+      input.value = text;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+    }
+    setCopiedField(field);
+    globalThis.setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 2000);
+  }, []);
   // This page's URL IS the Blink: actions.json maps /token/* to the
   // trade Action, so pasting this link on X unfurls the trade card.
   const handleCopyBlink = async () => {
@@ -205,13 +220,20 @@ function TokenDetailContent() {
             <div className="mt-5 flex flex-wrap items-baseline gap-4">
               <span className="font-mono text-4xl font-bold">{formatPrice(pool.price_usd)}</span>
               <span className={`text-xl font-semibold ${changeColor === 'green' ? 'text-[#10B981]' : changeColor === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'}`}>{changeText}</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981]/40 bg-[#10B981]/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#34D399]">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-60" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                </span>
+                Live
+              </span>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={handleCopyBlink}
-              className="btn-ghost"
+              className="btn-ghost min-h-11"
               title="Copy this page's link — pasted on X it unfurls as a trade Blink"
             >
               {blinkCopied ? 'Blink link copied!' : 'Copy Blink link'}
@@ -220,7 +242,7 @@ function TokenDetailContent() {
               type="button"
               onClick={handleStarClick}
               aria-pressed={starred}
-              className={`btn-ghost ${starred ? 'border-amber-400/50 text-amber-300' : ''}`}
+              className={`btn-ghost min-h-11 ${starred ? 'border-amber-400/50 text-amber-300' : ''}`}
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill={starred ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <path strokeLinejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
@@ -255,7 +277,23 @@ function TokenDetailContent() {
             <div className="stat-card sm:col-span-2 lg:col-span-3">
               <p className="text-sm text-[#9CA3AF]">Pool Address</p>
               <p className="mt-2 break-all font-mono text-sm text-[#34D399]">{pool.address}</p>
-              <p className="mt-1 break-all font-mono text-xs text-[#9CA3AF]">Token mint: {token.address}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void copyText(pool.address, 'pool')}
+                  className="btn-ghost min-h-9 px-3 py-1.5 text-xs"
+                >
+                  {copiedField === 'pool' ? 'Copied!' : 'Copy pool address'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void copyText(token.address, 'mint')}
+                  className="btn-ghost min-h-9 px-3 py-1.5 text-xs"
+                >
+                  {copiedField === 'mint' ? 'Copied!' : 'Copy token mint'}
+                </button>
+              </div>
+              <p className="mt-3 break-all font-mono text-xs text-[#9CA3AF]">Token mint: {token.address}</p>
             </div>
           </div>
         </section>

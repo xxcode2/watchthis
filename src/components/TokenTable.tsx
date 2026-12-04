@@ -26,7 +26,7 @@ function StarButton({ filled, onClick, label }: { filled: boolean; onClick: () =
       onClick={onClick}
       aria-label={label}
       aria-pressed={filled}
-      className={`rounded-md p-1.5 transition-all duration-200 hover:scale-125 ${
+      className={`flex min-h-10 min-w-10 items-center justify-center rounded-md p-2 transition-all duration-200 hover:scale-110 active:scale-95 ${
         filled ? 'text-amber-400' : 'text-[#4B5563] hover:text-amber-300'
       }`}
     >
@@ -153,7 +153,7 @@ export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = f
               return (
                 <tr
                   key={pool.id}
-                  className="animate-fade-up border-b border-white/5 transition-colors last:border-0 hover:bg-[#10B981]/[0.06]"
+                  className="animate-fade-up border-b border-white/5 transition-colors last:border-0 hover:bg-[#10B981]/[0.06] active:bg-white/5"
                   style={{ animationDelay: `${Math.min(idx, 12) * 35}ms` }}
                 >
                   {onStarClick && (

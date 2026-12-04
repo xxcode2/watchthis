@@ -30,14 +30,36 @@
   ::selection {
     background: rgba(16, 185, 129, 0.35);
   }
+  /* Keyboard focus must always be visible; mouse users get the cleaner look. */
+  :focus-visible {
+    outline: 2px solid rgba(52, 211, 153, 0.8);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  /* Slim, theme-matched scrollbars so overflow areas feel intentional. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(16, 185, 129, 0.35) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(16, 185, 129, 0.35);
+    border-radius: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] px-4 py-2 text-sm font-semibold text-[#0B0F14] transition-all duration-300 hover:scale-[1.03] hover:shadow-lg hover:shadow-[#10B981]/30 active:scale-100;
+    @apply inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] px-4 py-2 text-sm font-semibold text-[#0B0F14] transition-all duration-300 hover:scale-[1.03] hover:shadow-lg hover:shadow-[#10B981]/30 active:scale-[0.98];
   }
   .btn-ghost {
-    @apply inline-flex items-center gap-2 rounded-xl border border-white/10 px-3.5 py-2 text-sm font-medium text-[#F3F4F6] transition-all duration-300 hover:border-[#10B981]/50 hover:bg-white/5;
+    @apply inline-flex items-center gap-2 rounded-xl border border-white/10 px-3.5 py-2 text-sm font-medium text-[#F3F4F6] transition-all duration-300 hover:border-[#10B981]/50 hover:bg-white/5 active:scale-[0.98];
   }
   .stat-card {
     @apply rounded-xl border border-white/10 bg-gradient-to-br from-[#111827] to-[#0F1419] p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#10B981]/40 hover:shadow-lg hover:shadow-[#10B981]/10;

@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
 import { SkeletonTable } from '@/components/Skeleton';
@@ -12,6 +14,7 @@ import {
   type ScreenerFilters,
   type ScreenerSort,
 } from '@/lib/screener';
+import { formatAge, formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
 import type { NormalizedPool, WatchlistEntry } from '@/lib/types';
 import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
 
@@ -36,7 +39,7 @@ function money(value: number): string {
 }
 
 const selectClass =
-  'w-full rounded-lg border border-white/10 bg-[#12181F] px-3 py-2 text-sm text-white focus:border-[#10B981] focus:outline-none';
+  'w-full rounded-lg border border-white/10 bg-[#12181F] px-3 py-2.5 text-base text-white focus:border-[#10B981] focus:outline-none sm:py-2 sm:text-sm';
 
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -47,6 +50,49 @@ function FilterField({ label, children }: { label: string; children: React.React
   );
 }
 
+/** Token avatar for the mobile card list (same fallback as TokenTable). */
+function CardAvatar({ pool }: { pool: NormalizedPool }) {
+  const [failed, setFailed] = useState(false);
+  const token = pool.base_token;
+  if (token?.image && !failed) {
+    return (
+      <Image
+        src={token.image}
+        alt=""
+        width={40}
+        height={40}
+        unoptimized
+        onError={() => setFailed(true)}
+        className="h-10 w-10 shrink-0 rounded-full bg-[#1F2937] object-cover ring-1 ring-white/10"
+      />
+    );
+  }
+  const initial = (token?.symbol?.[0] ?? token?.name?.[0] ?? '?').toUpperCase();
+  return (
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#10B981]/30 to-[#06D6A0]/10 text-base font-bold text-[#34D399] ring-1 ring-[#10B981]/30">
+      {initial}
+    </span>
+  );
+}
+
+function StarButton({ filled, onClick, label }: { filled: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={filled}
+      className={`flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 transition-colors ${
+        filled ? 'text-amber-400' : 'text-[#4B5563] hover:text-amber-300'
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className="h-6 w-6" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <path strokeLinejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
+      </svg>
+    </button>
+  );
+}
+
 export default function ScreenerPage() {
   const [filters, setFilters] = useState<ScreenerFilters>(DEFAULT_SCREENER_FILTERS);
   const [pools, setPools] = useState<NormalizedPool[]>([]);
@@ -54,6 +100,13 @@ export default function ScreenerPage() {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState(0);
   const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(() => loadWatchlist());
+  // Filters start open on desktop, collapsed on phones so the results
+  // are visible without scrolling past six selects.
+  const [filtersOpen, setFiltersOpen] = useState(true);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time viewport check on mount: collapse the filter panel on phones.
+    if (window.matchMedia('(max-width: 639px)').matches) setFiltersOpen(false);
+  }, []);
 
   const fetchPools = useCallback(async (f: ScreenerFilters) => {
     setLoading(true);
@@ -109,6 +162,24 @@ export default function ScreenerPage() {
 
   const hasMore = pools.length >= PAGE_SIZE;
 
+  // Filters that differ from the defaults, for the collapsed summary.
+  const activeFilters: string[] = [];
+  if ((filters.minLiquidity ?? 0) > 0 && filters.minLiquidity !== DEFAULT_SCREENER_FILTERS.minLiquidity) {
+    activeFilters.push(`Liq ${money(filters.minLiquidity ?? 0)}`);
+  }
+  if ((filters.minVolume24h ?? 0) > 0 && filters.minVolume24h !== DEFAULT_SCREENER_FILTERS.minVolume24h) {
+    activeFilters.push(`Vol ${money(filters.minVolume24h ?? 0)}`);
+  }
+  if ((filters.minFdv ?? 0) > 0) activeFilters.push(`FDV ${money(filters.minFdv ?? 0)}`);
+  if ((filters.maxAgeHours ?? 0) > 0) {
+    activeFilters.push(AGE_OPTIONS.find((o) => o.value === filters.maxAgeHours)?.label ?? 'Age');
+  }
+  if (filters.dex) activeFilters.push(SCREENER_DEXES.find((d) => d.value === filters.dex)?.label ?? filters.dex);
+  if (filters.sort && filters.sort !== DEFAULT_SCREENER_FILTERS.sort) {
+    activeFilters.push(SCREENER_SORTS.find((s) => s.value === filters.sort)?.label ?? filters.sort);
+  }
+  if ((filters.checks ?? []).length > 0) activeFilters.push(`${filters.checks?.length} check${(filters.checks?.length ?? 0) > 1 ? 's' : ''}`);
+
   return (
     <div className="min-h-screen">
       <Header
@@ -116,7 +187,7 @@ export default function ScreenerPage() {
         lastUpdated={lastUpdated}
         watchlistCount={watchlist.length}
       />
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-7xl space-y-6 overflow-x-hidden px-4 py-6 sm:px-6">
         <section aria-label="Screener" className="glass-card animate-fade-up p-5 sm:p-6">
           <p className="section-title">Screener</p>
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Find pools that match your rules</h1>
@@ -125,7 +196,32 @@ export default function ScreenerPage() {
             megafilter. Results update as you change a filter.
           </p>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            aria-controls="screener-filters"
+            className="mt-5 flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2.5 text-left text-sm font-semibold text-[#F3F4F6] hover:border-[#10B981]/50"
+          >
+            <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <span>Filters</span>
+              {activeFilters.length > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#10B981] px-1.5 text-[11px] font-bold text-black">
+                  {activeFilters.length}
+                </span>
+              )}
+              {!filtersOpen && activeFilters.length > 0 && (
+                <span className="truncate text-xs font-normal text-[#9CA3AF]">{activeFilters.join(' · ')}</span>
+              )}
+              {!filtersOpen && activeFilters.length === 0 && (
+                <span className="truncate text-xs font-normal text-[#9CA3AF]">Liq $10k+ · Vol $10k+ · 24h volume</span>
+              )}
+            </span>
+            <span aria-hidden="true" className="shrink-0 text-[#9CA3AF]">{filtersOpen ? '▲' : '▼'}</span>
+          </button>
+
+          <div id="screener-filters" hidden={!filtersOpen}>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <FilterField label="Min liquidity">
               <select
                 className={selectClass}
@@ -212,32 +308,33 @@ export default function ScreenerPage() {
             </FilterField>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-4">
-            <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <div className="mt-4 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
               <input
                 type="checkbox"
                 checked={(filters.checks ?? []).includes('no_honeypot')}
                 onChange={() => toggleCheck('no_honeypot')}
-                className="h-4 w-4 accent-[#10B981]"
+                className="h-5 w-5 shrink-0 accent-[#10B981]"
               />
               No honeypot
             </label>
-            <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
               <input
                 type="checkbox"
                 checked={(filters.checks ?? []).includes('good_gt_score')}
                 onChange={() => toggleCheck('good_gt_score')}
-                className="h-4 w-4 accent-[#10B981]"
+                className="h-5 w-5 shrink-0 accent-[#10B981]"
               />
               Good GT score
             </label>
             <button
               type="button"
               onClick={() => setFilters(DEFAULT_SCREENER_FILTERS)}
-              className="btn-ghost ml-auto"
+              className="btn-ghost mt-2 min-h-11 justify-center sm:ml-auto sm:mt-0"
             >
               Reset filters
             </button>
+          </div>
           </div>
         </section>
 
@@ -259,20 +356,81 @@ export default function ScreenerPage() {
           </section>
         ) : (
           <section aria-label="Screener results" className="glass-card animate-fade-up p-5 sm:p-6">
-            <TokenTable
-              pools={pools}
-              columns={['token', 'price', 'change24h', 'volume24h', 'liquidity', 'fdv', 'age']}
-              onStarClick={onStarClick}
-              isStarred={isStarred}
-            />
-            <div className="mt-4 flex items-center justify-between">
-              <span className="text-xs text-[#9CA3AF]">
+            {/* Desktop: the full sortable table. */}
+            <div className="hidden sm:block">
+              <TokenTable
+                pools={pools}
+                columns={['token', 'price', 'change24h', 'volume24h', 'liquidity', 'fdv', 'age']}
+                onStarClick={onStarClick}
+                isStarred={isStarred}
+              />
+            </div>
+            {/* Mobile: one card per pool — a wide table is unreadable on a phone. */}
+            <ul className="space-y-3 sm:hidden">
+              {pools.map((pool, idx) => {
+                const token = pool.base_token;
+                const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
+                const starred = isStarred(pool.address);
+                return (
+                  <li key={pool.id} className="animate-fade-up rounded-xl border border-white/10 bg-white/[0.03] p-4" style={{ animationDelay: `${Math.min(idx, 8) * 40}ms` }}>
+                    <div className="flex items-center gap-3">
+                      <CardAvatar pool={pool} />
+                      <Link href={`/token/${pool.address}`} className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold text-[#F3F4F6]">{token?.name ?? 'Unknown Token'}</span>
+                        <span className="block text-xs text-[#9CA3AF]">
+                          {(token?.symbol ?? 'UNKNOWN').toUpperCase()}
+                          {pool.dex ? ` · ${pool.dex}` : ''}
+                        </span>
+                      </Link>
+                      <StarButton
+                        filled={starred}
+                        onClick={() => onStarClick(pool)}
+                        label={starred ? `Remove ${token?.symbol ?? 'token'} from watchlist` : `Add ${token?.symbol ?? 'token'} to watchlist`}
+                      />
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                      <div>
+                        <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">Price</p>
+                        <p className="font-mono tabular-nums text-[#F3F4F6]">{formatPrice(pool.price_usd)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">24h change</p>
+                        <p className={`font-mono tabular-nums font-semibold ${changeColor === 'green' ? 'text-[#10B981]' : changeColor === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'}`}>
+                          {changeText}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">Volume 24h</p>
+                        <p className="font-mono tabular-nums text-[#D1D5DB]">{formatLargeNumber(pool.volume_usd_24h)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">Liquidity</p>
+                        <p className="font-mono tabular-nums text-[#D1D5DB]">{formatLargeNumber(pool.liquidity_usd)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">FDV</p>
+                        <p className="font-mono tabular-nums text-[#D1D5DB]">{formatLargeNumber(pool.fdv_usd)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">Age</p>
+                        <p className="text-[#D1D5DB]">{formatAge(pool.created_at)}</p>
+                      </div>
+                    </div>
+                    <Link href={`/token/${pool.address}`} className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-white/10 text-sm font-semibold text-[#34D399] hover:border-[#10B981]/50">
+                      View token →
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-center text-xs text-[#9CA3AF] sm:text-left">
                 Page {filters.page ?? 1} · {pools.length} pools
               </span>
               <div className="flex gap-2">
                 <button
                   type="button"
-                  className="btn-ghost"
+                  className="btn-ghost min-h-11 flex-1 justify-center px-5 sm:flex-none"
                   disabled={(filters.page ?? 1) <= 1}
                   onClick={() => setFilters((prev) => ({ ...prev, page: (prev.page ?? 1) - 1 }))}
                 >
@@ -280,7 +438,7 @@ export default function ScreenerPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn-ghost"
+                  className="btn-ghost min-h-11 flex-1 justify-center px-5 sm:flex-none"
                   disabled={!hasMore}
                   onClick={() => setFilters((prev) => ({ ...prev, page: (prev.page ?? 1) + 1 }))}
                 >

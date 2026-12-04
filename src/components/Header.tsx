@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { SearchBox } from './SearchBox';
 import { LastUpdated } from './LastUpdated';
@@ -32,6 +33,11 @@ function StarIcon({ filled }: { filled: boolean }) {
  */
 export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderProps) {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const pathname = usePathname();
+  const navClass = (href: string) =>
+    `btn-ghost ${pathname === href || (href !== '/' && pathname.startsWith(href)) ? 'border-[#10B981]/60 bg-[#10B981]/10 text-white' : ''}`;
+  const navClassPrimary = (href: string) =>
+    `btn-primary relative ${pathname === href || pathname.startsWith(href) ? 'ring-2 ring-[#34D399]/60' : ''}`;
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B0F14]/85 backdrop-blur-xl">
@@ -79,8 +85,12 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
           <SearchBox />
         </div>
 
-        <div className="flex items-center gap-3">
-          <LastUpdated lastUpdated={lastUpdated} />
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          {lastUpdated > 0 && (
+            <span className="hidden md:block">
+              <LastUpdated lastUpdated={lastUpdated} />
+            </span>
+          )}
           <button
             onClick={onRefresh}
             type="button"
@@ -90,10 +100,10 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
             <span className="inline-block transition-transform duration-500 group-hover:rotate-180" aria-hidden="true">↻</span>
             <span className="hidden sm:inline">Refresh</span>
           </button>
-          <Link href="/screener" className="btn-ghost">
+          <Link href="/screener" className={navClass('/screener')}>
             Screener
           </Link>
-          <Link href="/watchlist" className="btn-primary relative">
+          <Link href="/watchlist" className={navClassPrimary('/watchlist')}>
             <StarIcon filled={watchlistCount > 0} />
             Watchlist
             {watchlistCount > 0 && (
@@ -102,8 +112,12 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
               </span>
             )}
           </Link>
-          <Link href="/portfolio" className="btn-ghost">
+          <Link href="/portfolio" className={navClass('/portfolio')}>
             Portfolio
+          </Link>
+          <Link href="/swap" className={navClass('/swap')} aria-label="Swap tokens">
+            <span aria-hidden="true">⇄</span>
+            Swap
           </Link>
           <ConnectWalletButton />
         </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { DailyBriefCard } from '@/components/DailyBrief';
 import { Header } from '@/components/Header';
@@ -144,9 +145,11 @@ function DashboardContent() {
         )}
 
         <section>
-          <div className="mb-4 flex items-baseline justify-between">
+          <div className="mb-4 flex items-baseline justify-between gap-3">
             <h2 className="section-title">Trending Pools</h2>
-            <span className="text-xs text-[#9CA3AF]">Top 20 · Solana</span>
+            <Link href="/screener" className="shrink-0 text-xs font-semibold text-[#34D399] hover:underline">
+              Open Screener →
+            </Link>
           </div>
           {loading ? <SkeletonTable /> : (
             <TokenTable pools={trending} columns={['token', 'price', 'change24h', 'volume24h', 'liquidity', 'fdv']} onStarClick={handleStarClick} isStarred={isStarred} />
@@ -154,7 +157,7 @@ function DashboardContent() {
         </section>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <section>
+          <section className="animate-fade-up" style={{ animationDelay: '80ms' }}>
             <div className="mb-4 flex items-baseline justify-between">
               <h2 className="section-title">New Pools</h2>
               <span className="text-xs text-[#9CA3AF]">Fresh launches</span>
@@ -163,7 +166,7 @@ function DashboardContent() {
               <TokenTable pools={newPools} columns={['token', 'price', 'liquidity', 'fdv', 'age']} onStarClick={handleStarClick} isStarred={isStarred} showAge />
             )}
           </section>
-          <section className="space-y-6">
+          <section className="animate-fade-up space-y-6" style={{ animationDelay: '160ms' }}>
             <div>
               <h3 className="mb-4 text-sm font-semibold text-[#10B981]">Top Gainers</h3>
               {loading ? <SkeletonTable /> : (
