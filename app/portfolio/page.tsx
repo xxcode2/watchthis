@@ -137,13 +137,13 @@ export default function PortfolioPage() {
   const change = formatPercent(changePct);
 
   return (
-    <div className="min-h-screen text-[#F3F4F6]">
+    <div className="min-h-screen text-text">
       <Header onRefresh={() => void fetchHoldings()} lastUpdated={lastUpdated} watchlistCount={watchlistCount} />
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
         <div className="animate-fade-up">
           <p className="section-title">Portfolio</p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight">My Wallet</h1>
-          <p className="mt-1 text-sm text-[#9CA3AF]">
+          <p className="mt-1 text-sm text-muted">
             Your holdings, priced live from CoinGecko. Connecting only reads public balances — WatchThis never
             asks for a signature to move funds.
           </p>
@@ -151,14 +151,14 @@ export default function PortfolioPage() {
 
         {!connected ? (
           <div className="glass-card animate-fade-up p-6 text-center sm:p-10">
-            <span aria-hidden="true" className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#10B981]/10 ring-1 ring-[#10B981]/30">
-              <svg viewBox="0 0 24 24" className="h-6 w-6 text-[#34D399]" fill="none" stroke="currentColor" strokeWidth="2">
+            <span aria-hidden="true" className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 ring-1 ring-brand/30">
+              <svg viewBox="0 0 24 24" className="h-6 w-6 text-brand-soft" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="3" y="6" width="18" height="14" rx="3" />
                 <path d="M3 10h18" />
               </svg>
             </span>
             <h2 className="text-xl font-bold">Connect your Solana wallet</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-[#D1D5DB]">
+            <p className="mx-auto mt-2 max-w-md text-sm text-body">
               Connect Phantom, Solflare or Backpack to see your token balances, live prices and total portfolio
               value. Balances are read from the public Solana RPC; your keys never leave your wallet.
             </p>
@@ -170,36 +170,36 @@ export default function PortfolioPage() {
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="stat-card">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">Total value</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Total value</p>
                 <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight">{formatLargeNumber(totalValue)}</p>
               </div>
               <div className="stat-card">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">24h change</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">24h change</p>
                 <p
                   className={`mt-2 text-2xl font-bold tabular-nums tracking-tight ${
-                    change.color === 'green' ? 'text-[#10B981]' : change.color === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'
+                    change.color === 'green' ? 'text-brand' : change.color === 'red' ? 'text-down' : 'text-muted'
                   }`}
                 >
                   {change.text}
                 </p>
               </div>
               <div className="stat-card">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">Wallet</p>
-                <p className="mt-2 break-all font-mono text-sm font-bold text-[#34D399]">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Wallet</p>
+                <p className="mt-2 break-all font-mono text-sm font-bold text-brand-soft">
                   {publicKey ? `${publicKey.toBase58().slice(0, 6)}…${publicKey.toBase58().slice(-4)}` : '—'}
                 </p>
-                <p className="mt-1 text-sm text-[#9CA3AF]">{holdings.length} holding{holdings.length === 1 ? '' : 's'}</p>
+                <p className="mt-1 text-sm text-muted">{holdings.length} holding{holdings.length === 1 ? '' : 's'}</p>
               </div>
             </div>
 
             {loading && holdings.length === 0 ? (
               <SkeletonTable />
             ) : error ? (
-              <div className="flex items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-5" role="alert">
-                <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-sm font-bold text-[#FCA5A5]">!</span>
+              <div className="flex items-start gap-3 rounded-2xl border border-down/20 bg-down/[0.06] p-5" role="alert">
+                <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-down/15 text-sm font-bold text-down-soft">!</span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-bold text-[#F3F4F6]">Could not load your portfolio</h2>
-                  <p className="mt-1 text-sm text-[#D1D5DB]">{error}</p>
+                  <h2 className="font-bold text-text">Could not load your portfolio</h2>
+                  <p className="mt-1 text-sm text-body">{error}</p>
                   <button type="button" onClick={() => void fetchHoldings()} className="btn-primary mt-4">
                     Retry
                   </button>
@@ -207,22 +207,22 @@ export default function PortfolioPage() {
               </div>
             ) : holdings.length === 0 ? (
               <div className="glass-card p-6 text-center">
-                <span aria-hidden="true" className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.05] ring-1 ring-white/10">
-                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#9CA3AF]" fill="none" stroke="currentColor" strokeWidth="2">
+                <span aria-hidden="true" className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-overlay ring-1 ring-border">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-muted" fill="none" stroke="currentColor" strokeWidth="2">
                     <rect x="3" y="6" width="18" height="14" rx="3" />
                     <path d="M3 10h18" />
                   </svg>
                 </span>
                 <p className="font-semibold">No tokens found in this wallet</p>
-                <p className="mt-1 text-sm text-[#9CA3AF]">
+                <p className="mt-1 text-sm text-muted">
                   This wallet holds no SPL tokens with a balance above zero (and no SOL).
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-[20px] border border-white/[0.08] bg-gradient-to-b from-[#10161d] to-[#0c1116] shadow-[0_16px_40px_-16px_rgba(0,0,0,0.6)]">
+              <div className="overflow-x-auto rounded-[20px] border border-border bg-gradient-to-b from-surface to-ink-2 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.6)]">
                 <table className="w-full min-w-[640px] text-left text-sm">
                   <thead>
-                    <tr className="border-b border-white/[0.08] bg-white/[0.02] text-[11px] uppercase tracking-[0.12em] text-[#9CA3AF]">
+                    <tr className="border-b border-border bg-overlay text-[11px] uppercase tracking-[0.12em] text-muted">
                       <th className="px-4 py-3.5 font-semibold">Token</th>
                       <th className="px-4 py-3.5 text-right font-semibold">Balance</th>
                       <th className="px-4 py-3.5 text-right font-semibold">Price</th>
@@ -234,19 +234,19 @@ export default function PortfolioPage() {
                     {holdings.map((h) => {
                       const c = formatPercent(h.change24h);
                       return (
-                        <tr key={h.mint} className="border-b border-white/5 transition-colors last:border-0 hover:bg-white/[0.03]">
+                        <tr key={h.mint} className="border-b border-border transition-colors last:border-0 hover:bg-overlay">
                           <td className="px-4 py-4">
                             <Link href={`/token/${h.mint}`} className="flex items-center gap-3 hover:underline">
                               {h.image ? (
-                                <Image src={h.image} alt="" width={32} height={32} unoptimized className="h-8 w-8 rounded-full bg-[#1F2937] object-cover" />
+                                <Image src={h.image} alt="" width={32} height={32} unoptimized className="h-8 w-8 rounded-full bg-surface-2 object-cover" />
                               ) : (
-                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#10B981]/30 to-[#06D6A0]/10 text-xs font-bold text-[#34D399]">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-brand-glow/10 text-xs font-bold text-brand-soft">
                                   {h.symbol[0] ?? '?'}
                                 </span>
                               )}
                               <span>
                                 <span className="block font-semibold">{h.symbol}</span>
-                                <span className="block text-xs text-[#9CA3AF]">{h.name}</span>
+                                <span className="block text-xs text-muted">{h.name}</span>
                               </span>
                             </Link>
                           </td>
@@ -274,9 +274,9 @@ export default function PortfolioPage() {
           ← Back to Dashboard
         </Link>
       </main>
-      <footer className="mt-12 border-t border-white/[0.06] px-4 py-6 text-center text-sm text-[#9CA3AF]">
+      <footer className="mt-12 border-t border-border px-4 py-6 text-center text-sm text-muted">
         <p>
-          Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-[#10B981] hover:underline">CoinGecko</a> · Built for the Superteam Earn Long Tail Hackathon
+          Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">CoinGecko</a> · Built for the Superteam Earn Long Tail Hackathon
         </p>
       </footer>
     </div>

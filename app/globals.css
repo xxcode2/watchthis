@@ -3,6 +3,37 @@
 @theme {
   /* Inter (loaded via next/font in layout.tsx) becomes the default sans. */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* ---- Single source of truth for color ---- */
+  /* Ink / surfaces: soft blue-slate, never pure black. */
+  --color-ink: #0b1018;
+  --color-ink-2: #0d141d;
+  --color-surface: #101825;
+  --color-surface-2: #141e2d;
+  /* Translucent slate overlays, used for fills and hovers. */
+  --color-overlay: rgb(148 163 184 / 0.06);
+  --color-overlay-strong: rgb(148 163 184 / 0.12);
+  /* Borders: slate-tinted and consistent everywhere. */
+  --color-border: rgb(148 163 184 / 0.13);
+  --color-border-strong: rgb(148 163 184 / 0.24);
+  /* Text: near-white headings, slate body, soft muted (never darker than #94a3b8). */
+  --color-text: #f8fafc;
+  --color-body: #cbd5e1;
+  --color-muted: #94a3b8;
+  --color-faint: #64748b;
+  /* Brand emerald: soft scale with a teal-leaning deep end. */
+  --color-brand: #10b981;
+  --color-brand-soft: #34d399;
+  --color-brand-pale: #6ee7b7;
+  --color-brand-deep: #059669;
+  --color-brand-teal: #0d9488;
+  --color-brand-glow: #06d6a0;
+  --color-on-brand: #06281c;
+  /* Data down: softened reds, never pure #ef4444 for text. */
+  --color-down: #f87171;
+  --color-down-soft: #fca5a5;
+  --color-down-deep: #dc2626;
+  --color-down-dark: #991b1b;
 }
 
 @layer base {
@@ -10,49 +41,52 @@
     scroll-behavior: smooth;
   }
   body {
+    /* Big, dim radial glows over a multi-stop slate gradient — no hard
+       banding, no visible edge where a glow ends. */
     background:
-      radial-gradient(1000px 520px at 80% -10%, rgba(16, 185, 129, 0.1), transparent 60%),
-      radial-gradient(700px 420px at -10% 15%, rgba(6, 214, 160, 0.05), transparent 60%),
-      linear-gradient(180deg, #0a0e13, #0b0f14 60%, #0d1117);
+      radial-gradient(1200px 620px at 82% -12%, rgba(52, 211, 153, 0.07), transparent 65%),
+      radial-gradient(900px 520px at -12% 12%, rgba(45, 212, 191, 0.045), transparent 65%),
+      radial-gradient(900px 520px at 50% 115%, rgba(13, 148, 136, 0.05), transparent 65%),
+      linear-gradient(180deg, #0c1219 0%, #0d141d 42%, #0e1621 72%, #0c1219 100%);
     background-attachment: fixed;
-    color: #f3f4f6;
+    color: var(--color-text);
     font-feature-settings: 'tnum';
     -webkit-font-smoothing: antialiased;
   }
   input,
   textarea,
   select {
-    @apply rounded-xl border border-white/10 bg-[#111827] px-3 py-2 text-[#F3F4F6] placeholder-[#9CA3AF] transition-colors duration-200;
+    @apply rounded-xl border border-border bg-surface px-3 py-2 text-text placeholder-muted transition-colors duration-200;
   }
   input:focus,
   textarea:focus,
   select:focus {
-    @apply border-[#10B981]/60 outline-none;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    @apply border-brand/60 outline-none;
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.28);
   }
   button {
     @apply transition-all duration-200;
   }
   ::selection {
-    background: rgba(16, 185, 129, 0.35);
+    background: rgba(52, 211, 153, 0.28);
   }
   /* Keyboard focus must always be visible; mouse users get the cleaner look. */
   :focus-visible {
-    outline: 2px solid rgba(52, 211, 153, 0.8);
+    outline: 2px solid rgba(52, 211, 153, 0.65);
     outline-offset: 2px;
     border-radius: 6px;
   }
   /* Slim, theme-matched scrollbars so overflow areas feel intentional. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(16, 185, 129, 0.35) transparent;
+    scrollbar-color: rgba(52, 211, 153, 0.35) transparent;
   }
   *::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
   *::-webkit-scrollbar-thumb {
-    background: rgba(16, 185, 129, 0.35);
+    background: rgba(52, 211, 153, 0.38);
     border-radius: 8px;
   }
   *::-webkit-scrollbar-track {
@@ -62,36 +96,37 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] px-4 py-2 text-sm font-semibold text-[#06281c] transition-all duration-200 hover:brightness-110 hover:shadow-lg hover:shadow-[#10B981]/25 active:translate-y-px;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-soft via-brand to-brand-teal px-4 py-2 text-sm font-semibold text-on-brand transition-all duration-200 hover:brightness-110 hover:shadow-lg hover:shadow-brand/25 active:translate-y-px;
   }
   .btn-ghost {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2 text-sm font-medium text-[#F3F4F6] transition-all duration-200 hover:border-white/20 hover:bg-white/[0.05] active:translate-y-px;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-overlay px-3.5 py-2 text-sm font-medium text-text transition-all duration-200 hover:border-border-strong hover:bg-overlay-strong active:translate-y-px;
   }
   .stat-card {
-    @apply rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.03] to-white/[0.01] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#10B981]/30 hover:shadow-lg hover:shadow-black/40;
+    @apply rounded-2xl border border-border bg-gradient-to-b from-overlay/50 to-transparent p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_12px_32px_-12px_rgba(2,6,12,0.7)];
   }
   .section-title {
-    @apply bg-gradient-to-r from-[#10B981] to-[#059669] bg-clip-text text-[11px] font-bold uppercase tracking-[0.14em] text-transparent;
+    @apply bg-gradient-to-r from-brand-soft to-brand-teal bg-clip-text text-[11px] font-bold uppercase tracking-[0.14em] text-transparent;
   }
   .glass-card {
-    @apply rounded-[20px] border border-white/[0.08] bg-gradient-to-b from-[#10161d] to-[#0c1116];
+    @apply rounded-[20px] border border-border bg-gradient-to-b from-surface to-ink-2;
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.03),
-      0 16px 40px -16px rgba(0, 0, 0, 0.6);
+      inset 0 1px 0 rgb(255 255 255 / 0.04),
+      0 1px 2px rgb(2 6 12 / 0.5),
+      0 16px 40px -16px rgb(2 6 12 / 0.7);
   }
   /* Soft change pills: green/red on a tinted background instead of bare text. */
   .pill-up {
-    @apply inline-flex items-center whitespace-nowrap rounded-full bg-[#10B981]/[0.12] px-2 py-0.5 text-xs font-bold tabular-nums text-[#34D399];
+    @apply inline-flex items-center whitespace-nowrap rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold tabular-nums text-brand-soft;
   }
   .pill-down {
-    @apply inline-flex items-center whitespace-nowrap rounded-full bg-[#EF4444]/[0.12] px-2 py-0.5 text-xs font-bold tabular-nums text-[#F87171];
+    @apply inline-flex items-center whitespace-nowrap rounded-full bg-down/10 px-2 py-0.5 text-xs font-bold tabular-nums text-down;
   }
   .pill-flat {
-    @apply inline-flex items-center whitespace-nowrap rounded-full bg-white/[0.06] px-2 py-0.5 text-xs font-bold tabular-nums text-[#9CA3AF];
+    @apply inline-flex items-center whitespace-nowrap rounded-full bg-overlay px-2 py-0.5 text-xs font-bold tabular-nums text-muted;
   }
   /* Hover lift for interactive cards. */
   .card-hover {
-    @apply transition-all duration-200 hover:-translate-y-0.5 hover:border-white/[0.14] hover:shadow-xl hover:shadow-black/40;
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-[0_12px_32px_-12px_rgba(2,6,12,0.7)];
   }
   .hero-3d {
     transform-style: preserve-3d;
@@ -115,12 +150,21 @@
     transform-style: preserve-3d;
   }
   @keyframes shimmer {
-    0% { background-position: -1000px 0; }
-    100% { background-position: 1000px 0; }
+    0% { background-position: -600px 0; }
+    100% { background-position: 600px 0; }
+  }
+  /* Gentler skeleton pulse: fades to 55% instead of 50%, slower cycle. */
+  @keyframes pulseSoft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+  .animate-pulse-soft {
+    animation: pulseSoft 2.4s ease-in-out infinite;
   }
   @media (prefers-reduced-motion: reduce) {
     .animate-fade-up,
-    .animate-float {
+    .animate-float,
+    .animate-pulse-soft {
       animation: none;
     }
   }
@@ -131,32 +175,32 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0f14;
+  background: #0b1018;
 }
 ::-webkit-scrollbar-thumb {
-  background: #10b981;
+  background: rgba(52, 211, 153, 0.38);
   border-radius: 8px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #059669;
+  background: rgba(52, 211, 153, 0.6);
 }
 
 /* Solana wallet adapter button, themed to match WatchThis. */
 .wallet-adapter-button {
-  background: #10b981 !important;
+  background: var(--color-brand) !important;
   border-radius: 0.75rem !important;
   font-family: inherit !important;
   font-weight: 600 !important;
   height: 40px !important;
   padding: 0 16px !important;
-  color: #06281c !important;
+  color: var(--color-on-brand) !important;
 }
 .wallet-adapter-button:hover {
-  background: #059669 !important;
+  background: var(--color-brand-deep) !important;
 }
 .wallet-adapter-button:not([disabled]):hover {
-  background: #059669 !important;
+  background: var(--color-brand-deep) !important;
 }
 .wallet-adapter-modal-wrapper {
-  background: #111827 !important;
+  background: var(--color-surface) !important;
 }

@@ -39,12 +39,12 @@ function money(value: number): string {
 }
 
 const selectClass =
-  'w-full rounded-xl border border-white/10 bg-[#12181F] px-3 py-2.5 text-base text-white transition-all focus:border-[#10B981]/60 focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 sm:py-2 sm:text-sm';
+  'w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-base text-text transition-all focus:border-brand/60 focus:outline-none focus:ring-2 focus:ring-brand/20 sm:py-2 sm:text-sm';
 
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-[#9CA3AF]">{label}</span>
+      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted">{label}</span>
       {children}
     </label>
   );
@@ -63,13 +63,13 @@ function CardAvatar({ pool }: { pool: NormalizedPool }) {
         height={40}
         unoptimized
         onError={() => setFailed(true)}
-        className="h-10 w-10 shrink-0 rounded-full bg-[#1F2937] object-cover ring-1 ring-white/10"
+        className="h-10 w-10 shrink-0 rounded-full bg-surface-2 object-cover ring-1 ring-border"
       />
     );
   }
   const initial = (token?.symbol?.[0] ?? token?.name?.[0] ?? '?').toUpperCase();
   return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#10B981]/30 to-[#06D6A0]/10 text-base font-bold text-[#34D399] ring-1 ring-[#10B981]/30">
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-brand-glow/10 text-base font-bold text-brand-soft ring-1 ring-brand/30">
       {initial}
     </span>
   );
@@ -83,7 +83,7 @@ function StarButton({ filled, onClick, label }: { filled: boolean; onClick: () =
       aria-label={label}
       aria-pressed={filled}
       className={`flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 transition-colors ${
-        filled ? 'text-amber-400' : 'text-[#4B5563] hover:text-amber-300'
+        filled ? 'text-amber-400' : 'text-faint hover:text-amber-300'
       }`}
     >
       <svg viewBox="0 0 24 24" className="h-6 w-6" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -191,7 +191,7 @@ export default function ScreenerPage() {
         <section aria-label="Screener" className="glass-card animate-fade-up p-6">
           <p className="section-title">Screener</p>
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Find pools that match your rules</h1>
-          <p className="mt-1 text-sm text-[#9CA3AF]">
+          <p className="mt-1 text-sm text-muted">
             Filter Solana pools by liquidity, volume, FDV, age and safety checks — powered by the CoinGecko
             megafilter. Results update as you change a filter.
           </p>
@@ -201,23 +201,23 @@ export default function ScreenerPage() {
             onClick={() => setFiltersOpen((open) => !open)}
             aria-expanded={filtersOpen}
             aria-controls="screener-filters"
-            className="mt-5 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-left text-sm font-semibold text-[#F3F4F6] transition-colors hover:border-[#10B981]/50"
+            className="mt-5 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-border bg-overlay px-4 py-2.5 text-left text-sm font-semibold text-text transition-colors hover:border-brand/50"
           >
             <span className="flex min-w-0 flex-wrap items-center gap-2">
               <span>Filters</span>
               {activeFilters.length > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#10B981] px-1.5 text-[11px] font-bold text-black">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-black">
                   {activeFilters.length}
                 </span>
               )}
               {!filtersOpen && activeFilters.length > 0 && (
-                <span className="truncate text-xs font-normal text-[#9CA3AF]">{activeFilters.join(' · ')}</span>
+                <span className="truncate text-xs font-normal text-muted">{activeFilters.join(' · ')}</span>
               )}
               {!filtersOpen && activeFilters.length === 0 && (
-                <span className="truncate text-xs font-normal text-[#9CA3AF]">Liq $10k+ · Vol $10k+ · 24h volume</span>
+                <span className="truncate text-xs font-normal text-muted">Liq $10k+ · Vol $10k+ · 24h volume</span>
               )}
             </span>
-            <span aria-hidden="true" className="shrink-0 text-[#9CA3AF]">{filtersOpen ? '▲' : '▼'}</span>
+            <span aria-hidden="true" className="shrink-0 text-muted">{filtersOpen ? '▲' : '▼'}</span>
           </button>
 
           <div id="screener-filters" hidden={!filtersOpen}>
@@ -314,7 +314,7 @@ export default function ScreenerPage() {
                 type="checkbox"
                 checked={(filters.checks ?? []).includes('no_honeypot')}
                 onChange={() => toggleCheck('no_honeypot')}
-                className="h-5 w-5 shrink-0 accent-[#10B981]"
+                className="h-5 w-5 shrink-0 accent-brand"
               />
               No honeypot
             </label>
@@ -323,7 +323,7 @@ export default function ScreenerPage() {
                 type="checkbox"
                 checked={(filters.checks ?? []).includes('good_gt_score')}
                 onChange={() => toggleCheck('good_gt_score')}
-                className="h-5 w-5 shrink-0 accent-[#10B981]"
+                className="h-5 w-5 shrink-0 accent-brand"
               />
               Good GT score
             </label>
@@ -342,9 +342,9 @@ export default function ScreenerPage() {
           <SkeletonTable />
         ) : error ? (
           <section className="glass-card p-6" aria-label="Screener error">
-            <p className="font-semibold text-[#EF4444]">Could not load pools</p>
-            <p className="mt-1 text-sm text-[#9CA3AF]">{error}</p>
-            <p className="mt-2 text-xs text-[#9CA3AF]">
+            <p className="font-semibold text-down">Could not load pools</p>
+            <p className="mt-1 text-sm text-muted">{error}</p>
+            <p className="mt-2 text-xs text-muted">
               The screener needs the CoinGecko megafilter (Analyst plan and above). If the key on the server
               does not include it, this section stays unavailable.
             </p>
@@ -352,7 +352,7 @@ export default function ScreenerPage() {
         ) : pools.length === 0 ? (
           <section className="glass-card p-6 text-center" aria-label="No results">
             <p className="font-semibold">No pools match these filters</p>
-            <p className="mt-1 text-sm text-[#9CA3AF]">Loosen a filter — lower the minimums or widen the age range.</p>
+            <p className="mt-1 text-sm text-muted">Loosen a filter — lower the minimums or widen the age range.</p>
           </section>
         ) : (
           <section aria-label="Screener results" className="glass-card animate-fade-up p-6">
@@ -372,12 +372,12 @@ export default function ScreenerPage() {
                 const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
                 const starred = isStarred(pool.address);
                 return (
-                  <li key={pool.id} className="animate-fade-up rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4" style={{ animationDelay: `${Math.min(idx, 8) * 40}ms` }}>
+                  <li key={pool.id} className="animate-fade-up rounded-2xl border border-border bg-overlay p-4" style={{ animationDelay: `${Math.min(idx, 8) * 40}ms` }}>
                     <div className="flex items-center gap-3">
                       <CardAvatar pool={pool} />
                       <Link href={`/token/${pool.address}`} className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold text-[#F3F4F6]">{token?.name ?? 'Unknown Token'}</span>
-                        <span className="block text-xs text-[#9CA3AF]">
+                        <span className="block truncate font-semibold text-text">{token?.name ?? 'Unknown Token'}</span>
+                        <span className="block text-xs text-muted">
                           {(token?.symbol ?? 'UNKNOWN').toUpperCase()}
                           {pool.dex ? ` · ${pool.dex}` : ''}
                         </span>
@@ -390,11 +390,11 @@ export default function ScreenerPage() {
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
                       <div>
-                        <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">Price</p>
-                        <p className="font-mono tabular-nums text-[#F3F4F6]">{formatPrice(pool.price_usd)}</p>
+                        <p className="text-xs uppercase tracking-wider text-muted">Price</p>
+                        <p className="font-mono tabular-nums text-text">{formatPrice(pool.price_usd)}</p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">24h change</p>
+                        <p className="text-xs uppercase tracking-wider text-muted">24h change</p>
                         <p className="mt-1">
                           <span className={changeColor === 'green' ? 'pill-up' : changeColor === 'red' ? 'pill-down' : 'pill-flat'}>
                             {changeText}
@@ -402,23 +402,23 @@ export default function ScreenerPage() {
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">Volume 24h</p>
-                        <p className="font-mono tabular-nums text-[#D1D5DB]">{formatLargeNumber(pool.volume_usd_24h)}</p>
+                        <p className="text-xs uppercase tracking-wider text-muted">Volume 24h</p>
+                        <p className="font-mono tabular-nums text-body">{formatLargeNumber(pool.volume_usd_24h)}</p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">Liquidity</p>
-                        <p className="font-mono tabular-nums text-[#D1D5DB]">{formatLargeNumber(pool.liquidity_usd)}</p>
+                        <p className="text-xs uppercase tracking-wider text-muted">Liquidity</p>
+                        <p className="font-mono tabular-nums text-body">{formatLargeNumber(pool.liquidity_usd)}</p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">FDV</p>
-                        <p className="font-mono tabular-nums text-[#D1D5DB]">{formatLargeNumber(pool.fdv_usd)}</p>
+                        <p className="text-xs uppercase tracking-wider text-muted">FDV</p>
+                        <p className="font-mono tabular-nums text-body">{formatLargeNumber(pool.fdv_usd)}</p>
                       </div>
                       <div>
-                        <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">Age</p>
-                        <p className="text-[#D1D5DB]">{formatAge(pool.created_at)}</p>
+                        <p className="text-xs uppercase tracking-wider text-muted">Age</p>
+                        <p className="text-body">{formatAge(pool.created_at)}</p>
                       </div>
                     </div>
-                    <Link href={`/token/${pool.address}`} className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-white/10 text-sm font-semibold text-[#34D399] hover:border-[#10B981]/50">
+                    <Link href={`/token/${pool.address}`} className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-border text-sm font-semibold text-brand-soft hover:border-brand/50">
                       View token →
                     </Link>
                   </li>
@@ -426,7 +426,7 @@ export default function ScreenerPage() {
               })}
             </ul>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-center text-xs text-[#9CA3AF] sm:text-left">
+              <span className="text-center text-xs text-muted sm:text-left">
                 Page {filters.page ?? 1} · {pools.length} pools
               </span>
               <div className="flex gap-2">

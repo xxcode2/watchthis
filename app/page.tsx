@@ -114,7 +114,7 @@ function DashboardContent() {
   const topGainer = gainers[0];
 
   return (
-    <div className="min-h-screen text-[#F3F4F6]">
+    <div className="min-h-screen text-text">
       <Header onRefresh={refreshData} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
         <Hero
@@ -131,11 +131,11 @@ function DashboardContent() {
         <SurvivalCard data={survival} loading={loading} />
 
         {errors.length > 0 && (
-          <div className="animate-fade-up flex items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-4" role="alert">
-            <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-sm font-bold text-[#FCA5A5]">!</span>
+          <div className="animate-fade-up flex items-start gap-3 rounded-2xl border border-down/20 bg-down/[0.06] p-4" role="alert">
+            <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-down/15 text-sm font-bold text-down-soft">!</span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-[#FCA5A5]">Some sections failed to load</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-[#D1D5DB]">
+              <p className="text-sm font-semibold text-down-soft">Some sections failed to load</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-body">
                 {errors.map((e) => e.split(':')[0]).join(' · ')} — data may be incomplete.
               </p>
             </div>
@@ -144,8 +144,8 @@ function DashboardContent() {
         )}
 
         {refreshing && !loading && (
-          <p className="flex items-center gap-2 text-xs text-[#9CA3AF]" aria-live="polite">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[#10B981]" />
+          <p className="flex items-center gap-2 text-xs text-muted" aria-live="polite">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-brand" />
             Refreshing live data...
           </p>
         )}
@@ -153,7 +153,7 @@ function DashboardContent() {
         <section>
           <div className="mb-4 flex items-baseline justify-between gap-3">
             <h2 className="section-title">Trending Pools</h2>
-            <Link href="/screener" className="shrink-0 text-xs font-semibold text-[#34D399] hover:underline">
+            <Link href="/screener" className="shrink-0 text-xs font-semibold text-brand-soft hover:underline">
               Open Screener →
             </Link>
           </div>
@@ -166,7 +166,7 @@ function DashboardContent() {
           <section className="animate-fade-up" style={{ animationDelay: '80ms' }}>
             <div className="mb-4 flex items-baseline justify-between">
               <h2 className="section-title">New Pools</h2>
-              <span className="text-xs text-[#9CA3AF]">Fresh launches</span>
+              <span className="text-xs text-muted">Fresh launches</span>
             </div>
             {loading ? <SkeletonTable /> : (
               <TokenTable pools={newPools} columns={['token', 'price', 'liquidity', 'fdv', 'age']} onStarClick={handleStarClick} isStarred={isStarred} showAge />
@@ -174,8 +174,8 @@ function DashboardContent() {
           </section>
           <section className="animate-fade-up space-y-6" style={{ animationDelay: '160ms' }}>
             <div>
-              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-[#F3F4F6]">
-                <span className="h-2 w-2 rounded-full bg-[#10B981]" aria-hidden="true" />
+              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-text">
+                <span className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
                 Top Gainers
               </h3>
               {loading ? <SkeletonTable /> : (
@@ -183,8 +183,8 @@ function DashboardContent() {
               )}
             </div>
             <div>
-              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-[#F3F4F6]">
-                <span className="h-2 w-2 rounded-full bg-[#EF4444]" aria-hidden="true" />
+              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-text">
+                <span className="h-2 w-2 rounded-full bg-down-deep" aria-hidden="true" />
                 Top Losers
               </h3>
               {loading ? <SkeletonTable /> : (
@@ -194,9 +194,9 @@ function DashboardContent() {
           </section>
         </div>
       </main>
-      <footer className="mt-12 border-t border-white/[0.06] px-4 py-6 text-center text-sm text-[#9CA3AF]">
+      <footer className="mt-12 border-t border-border px-4 py-6 text-center text-sm text-muted">
         <p>
-          Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-[#10B981] hover:underline">CoinGecko</a>
+          Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">CoinGecko</a>
           {' · Built for the Superteam Earn Long Tail Hackathon'}
         </p>
       </footer>
@@ -206,7 +206,7 @@ function DashboardContent() {
 
 export default function Dashboard() {
   return (
-    <Suspense fallback={<div className="bg-[#0B0F14]" />}>
+    <Suspense fallback={<div className="bg-ink" />}>
       <DashboardContent />
     </Suspense>
   );

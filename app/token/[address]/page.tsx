@@ -74,7 +74,7 @@ export async function generateMetadata({
 
 export default function TokenDetail() {
   return (
-    <Suspense fallback={<div className="bg-[#0B0F14]" />}>
+    <Suspense fallback={<div className="bg-ink" />}>
       <TokenDetailClient />
     </Suspense>
   );

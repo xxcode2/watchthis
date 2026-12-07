@@ -42,12 +42,12 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
   const navClass = (href: string) =>
     `whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors lg:px-3.5 ${
       isActive(pathname, href)
-        ? 'bg-[#10B981]/15 text-[#34D399] ring-1 ring-inset ring-[#10B981]/30'
-        : 'text-[#9CA3AF] hover:bg-white/5 hover:text-white'
+        ? 'bg-brand/15 text-brand-soft ring-1 ring-inset ring-brand/30'
+        : 'text-muted hover:bg-overlay hover:text-text'
     }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#0a0e13]/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-border bg-ink/85 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:h-16 lg:flex-nowrap lg:py-0">
         <Link
           href="/"
@@ -71,17 +71,17 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
               width={176}
               height={88}
               priority
-              className="h-10 w-auto drop-shadow-[0_0_18px_rgba(16,185,129,0.45)]"
+              className="h-10 w-auto drop-shadow-[0_0_18px_rgba(52,211,153,0.32)]"
             />
           </span>
           <span className="flex flex-col leading-none">
-            <span className="bg-gradient-to-r from-[#34D399] via-[#10B981] to-[#06D6A0] bg-clip-text text-[20px] font-extrabold tracking-tight text-transparent">
+            <span className="bg-gradient-to-r from-brand-soft via-brand to-brand-teal bg-clip-text text-[20px] font-extrabold tracking-tight text-transparent">
               WatchThis
             </span>
-            <span className="mt-1 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-[#9CA3AF]">
+            <span className="mt-1 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-muted">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
               </span>
               Live Solana Intel
             </span>
@@ -99,7 +99,7 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
             <StarIcon filled={watchlistCount > 0} />
             Watchlist
             {watchlistCount > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#10B981] px-1.5 text-[11px] font-bold text-[#06281c]">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-on-brand">
                 {watchlistCount}
               </span>
             )}
@@ -119,7 +119,7 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
 
         <div className="order-2 ml-auto flex shrink-0 items-center gap-2 lg:order-4 lg:ml-0">
           {lastUpdated > 0 && (
-            <span className="hidden text-xs text-[#6B7280] xl:block">
+            <span className="hidden text-xs text-faint xl:block">
               <LastUpdated lastUpdated={lastUpdated} />
             </span>
           )}
@@ -130,7 +130,7 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
             aria-label="Refresh data"
             title="Refresh data"
           >
-            <span className="inline-block transition-transform duration-500 group-hover:rotate-180" aria-hidden="true">↻</span>
+            <span className="inline-block transition-transform duration-300 group-hover:rotate-180" aria-hidden="true">↻</span>
           </button>
           <ConnectWalletButton />
         </div>

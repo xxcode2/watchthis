@@ -5,7 +5,7 @@ import type { SafetyStatus, TokenSafety } from '@/lib/types';
 const VERDICT: Record<TokenSafety['verdict'], { label: string; classes: string; note: string }> = {
   healthy: {
     label: 'Looks healthy',
-    classes: 'border-[#10B981]/40 bg-[#10B981]/10 text-[#6EE7B7]',
+    classes: 'border-brand/40 bg-brand/10 text-brand-pale',
     note: 'No red flags found in the checks below. This is not investment advice — always do your own research.',
   },
   caution: {
@@ -15,28 +15,28 @@ const VERDICT: Record<TokenSafety['verdict'], { label: string; classes: string; 
   },
   risk: {
     label: 'High risk',
-    classes: 'border-[#EF4444]/40 bg-[#EF4444]/10 text-[#FCA5A5]',
+    classes: 'border-down/40 bg-down-deep/10 text-down-soft',
     note: 'Several serious red flags. Think twice before putting money in.',
   },
 };
 
 const STATUS_ICON: Record<SafetyStatus, { mark: string; classes: string }> = {
-  pass: { mark: '✓', classes: 'bg-[#10B981]/15 text-[#6EE7B7]' },
+  pass: { mark: '✓', classes: 'bg-brand/15 text-brand-pale' },
   warn: { mark: '!', classes: 'bg-amber-400/15 text-amber-300' },
-  fail: { mark: '✕', classes: 'bg-[#EF4444]/15 text-[#FCA5A5]' },
-  unknown: { mark: '?', classes: 'bg-white/10 text-[#9CA3AF]' },
+  fail: { mark: '✕', classes: 'bg-down-deep/15 text-down-soft' },
+  unknown: { mark: '?', classes: 'bg-overlay-strong text-muted' },
 };
 
 export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; loading: boolean }) {
   if (loading) {
     return (
-      <section aria-label="Safety check loading" className="glass-card animate-pulse p-6">
-        <div className="h-5 w-44 rounded bg-white/10" />
-        <div className="mt-3 h-7 w-1/2 rounded bg-white/10" />
+      <section aria-label="Safety check loading" className="glass-card animate-pulse-soft p-6">
+        <div className="h-5 w-44 rounded bg-overlay-strong" />
+        <div className="mt-3 h-7 w-1/2 rounded bg-overlay-strong" />
         <div className="mt-4 space-y-2">
-          <div className="h-4 w-full rounded bg-white/5" />
-          <div className="h-4 w-5/6 rounded bg-white/5" />
-          <div className="h-4 w-2/3 rounded bg-white/5" />
+          <div className="h-4 w-full rounded bg-overlay" />
+          <div className="h-4 w-5/6 rounded bg-overlay" />
+          <div className="h-4 w-2/3 rounded bg-overlay" />
         </div>
       </section>
     );
@@ -53,7 +53,7 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
           <p className="section-title">Safety Check</p>
           <h2 className="mt-1 text-xl font-bold sm:text-2xl">
             Safety score: {safety.score}
-            <span className="text-[#9CA3AF]">/100</span>
+            <span className="text-muted">/100</span>
           </h2>
         </div>
         <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${verdict.classes}`}>
@@ -61,20 +61,20 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
         </span>
       </div>
 
-      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-overlay-strong" aria-hidden="true">
         <div
           className={`h-full rounded-full ${
             safety.verdict === 'healthy'
-              ? 'bg-gradient-to-r from-[#10B981] to-[#059669]'
+              ? 'bg-gradient-to-r from-brand to-brand-deep'
               : safety.verdict === 'caution'
                 ? 'bg-gradient-to-r from-amber-400 to-amber-500'
-                : 'bg-gradient-to-r from-[#EF4444] to-[#B91C1C]'
+                : 'bg-gradient-to-r from-down-deep to-down-dark'
           }`}
           style={{ width: `${safety.score}%` }}
         />
       </div>
 
-      <ul className="mt-4 divide-y divide-white/5">
+      <ul className="mt-4 divide-y divide-border">
         {safety.checks.map((check) => {
           const icon = STATUS_ICON[check.status];
           return (
@@ -87,7 +87,7 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
               </span>
               <div>
                 <p className="text-sm font-semibold">{check.label}</p>
-                <p className="text-sm text-[#D1D5DB]">{check.detail}</p>
+                <p className="text-sm text-body">{check.detail}</p>
               </div>
             </li>
           );
@@ -95,12 +95,12 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
       </ul>
 
       {safety.topHolders.length > 0 && (
-        <div className="mt-4 border-t border-white/10 pt-3">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#9CA3AF]">Largest holders</p>
+        <div className="mt-4 border-t border-border pt-3">
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted">Largest holders</p>
           <ul className="mt-2 space-y-1 text-sm">
             {safety.topHolders.map((h) => (
               <li key={h.address} className="flex justify-between gap-2">
-                <span className="truncate font-mono text-[#D1D5DB]">
+                <span className="truncate font-mono text-body">
                   #{h.rank} {h.address.slice(0, 6)}…{h.address.slice(-4)}
                 </span>
                 <span className="shrink-0 font-semibold">{h.percentage.toFixed(2)}%</span>
@@ -110,7 +110,7 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
         </div>
       )}
 
-      <p className="mt-4 border-t border-white/10 pt-3 text-xs text-[#9CA3AF]">
+      <p className="mt-4 border-t border-border pt-3 text-xs text-muted">
         {verdict.note}
         {unknowns > 0
           ? ` ${unknowns} check${unknowns === 1 ? '' : 's'} could not be verified — treat the score as incomplete.`

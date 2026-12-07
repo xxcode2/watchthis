@@ -26,7 +26,7 @@ export function LastUpdated({ lastUpdated }: LastUpdatedProps) {
 
   return (
     <div
-      className="text-xs text-[#9CA3AF] cursor-help"
+      className="text-xs text-muted cursor-help"
       title={`Updated at ${tooltipTime}`}
     >
       Updated {displayTime}

@@ -39,7 +39,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="bg-[#0B0F14] font-sans text-[#F3F4F6] antialiased">
+      <body className="bg-ink font-sans text-text antialiased">
         <WalletProvider>
           <div className="flex min-h-screen flex-col">{children}</div>
         </WalletProvider>

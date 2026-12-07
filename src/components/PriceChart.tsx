@@ -55,8 +55,8 @@ export function PriceChart({ poolAddress }: PriceChartProps) {
 
   if (error || candles.length === 0) {
     return (
-      <div className="flex h-80 items-center justify-center rounded-[20px] border border-white/[0.08] bg-gradient-to-b from-[#10161d] to-[#0c1116] p-6 text-center">
-        <p className="text-[#9CA3AF]">{error ?? 'Chart data not available. Live prices above are real-time.'}</p>
+      <div className="flex h-80 items-center justify-center rounded-[20px] border border-border bg-gradient-to-b from-surface to-ink-2 p-6 text-center">
+        <p className="text-muted">{error ?? 'Chart data not available. Live prices above are real-time.'}</p>
       </div>
     );
   }
@@ -92,34 +92,34 @@ export function PriceChart({ poolAddress }: PriceChartProps) {
               onClick={() => { setLoading(true); setTimeframe(tf); }}
               className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-all ${
                 timeframe === tf
-                  ? 'bg-[#10B981] text-[#0B0F14] shadow-lg shadow-[#10B981]/30'
-                  : 'bg-white/5 text-[#9CA3AF] hover:bg-white/10 hover:text-[#F3F4F6]'
+                  ? 'bg-brand text-on-brand shadow-lg shadow-brand/30'
+                  : 'bg-overlay text-muted hover:bg-overlay-strong hover:text-text'
               }`}
             >
               {tf === 'day' ? '24H' : '7D'}
             </button>
           ))}
         </div>
-        <p className="text-xs text-[#9CA3AF]">
+        <p className="text-xs text-muted">
           {candles.length} candles · {timeframe === 'day' ? '1h' : '4h'} intervals ·{' '}
-          <span className={trendUp ? 'font-semibold text-[#10B981]' : 'font-semibold text-[#EF4444]'}>
+          <span className={trendUp ? 'font-semibold text-brand' : 'font-semibold text-down'}>
             {trendUp ? '▲' : '▼'} {formatPrice(last.close)} ({(((last.close - first.open) / first.open) * 100).toFixed(2)}%)
           </span>
         </p>
       </div>
 
       {hoveredCandle && (
-        <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2 font-mono text-xs text-[#D1D5DB]">
+        <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 rounded-lg border border-border bg-overlay px-4 py-2 font-mono text-xs text-body">
           <span>{new Date(hoveredCandle.time * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-          <span>O <b className="text-[#F3F4F6]">{formatPrice(hoveredCandle.open)}</b></span>
-          <span>H <b className="text-[#10B981]">{formatPrice(hoveredCandle.high)}</b></span>
-          <span>L <b className="text-[#EF4444]">{formatPrice(hoveredCandle.low)}</b></span>
-          <span>C <b className="text-[#F3F4F6]">{formatPrice(hoveredCandle.close)}</b></span>
-          {hoveredCandle.volume !== undefined && <span>Vol <b className="text-[#F3F4F6]">{hoveredCandle.volume.toFixed(0)}</b></span>}
+          <span>O <b className="text-text">{formatPrice(hoveredCandle.open)}</b></span>
+          <span>H <b className="text-brand">{formatPrice(hoveredCandle.high)}</b></span>
+          <span>L <b className="text-down">{formatPrice(hoveredCandle.low)}</b></span>
+          <span>C <b className="text-text">{formatPrice(hoveredCandle.close)}</b></span>
+          {hoveredCandle.volume !== undefined && <span>Vol <b className="text-text">{hoveredCandle.volume.toFixed(0)}</b></span>}
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl bg-[#0F1419] p-3">
+      <div className="overflow-x-auto rounded-xl bg-ink-2 p-3">
         <svg
           width={chartWidth}
           height={chartHeight + 56}
@@ -130,8 +130,8 @@ export function PriceChart({ poolAddress }: PriceChartProps) {
         >
           <defs>
             <linearGradient id="chartArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={trendUp ? '#10B981' : '#EF4444'} stopOpacity="0.25" />
-              <stop offset="100%" stopColor={trendUp ? '#10B981' : '#EF4444'} stopOpacity="0" />
+              <stop offset="0%" stopColor={trendUp ? '#34d399' : '#f87171'} stopOpacity="0.25" />
+              <stop offset="100%" stopColor={trendUp ? '#34d399' : '#f87171'} stopOpacity="0" />
             </linearGradient>
           </defs>
           {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
@@ -139,8 +139,8 @@ export function PriceChart({ poolAddress }: PriceChartProps) {
             const price = chartMinY + (chartMaxY - chartMinY) * ratio;
             return (
               <g key={ratio}>
-                <line x1="44" y1={y} x2={chartWidth - 20} y2={y} stroke="#1F2937" strokeWidth="0.5" />
-                <text x="38" y={y + 4} fontSize="10" fill="#9CA3AF" textAnchor="end">
+                <line x1="44" y1={y} x2={chartWidth - 20} y2={y} stroke="rgba(148,163,184,0.14)" strokeWidth="0.5" />
+                <text x="38" y={y + 4} fontSize="10" fill="#94a3b8" textAnchor="end">
                   ${price.toFixed(price < 0.01 ? 6 : price < 1 ? 4 : 2)}
                 </text>
               </g>
@@ -159,7 +159,7 @@ export function PriceChart({ poolAddress }: PriceChartProps) {
               y={chartHeight + 16}
               width="8"
               height={Math.max(1, ((c.volume ?? 0) / maxVolume) * 22)}
-              fill={c.close >= c.open ? '#10B981' : '#EF4444'}
+              fill={c.close >= c.open ? '#34d399' : '#f87171'}
               opacity="0.35"
             />
           ))}
@@ -167,7 +167,7 @@ export function PriceChart({ poolAddress }: PriceChartProps) {
           {candles.map((candle, idx) => {
             const x = scaleX(idx);
             const isGreen = candle.close >= candle.open;
-            const color = isGreen ? '#10B981' : '#EF4444';
+            const color = isGreen ? '#34d399' : '#f87171';
             return (
               <g key={idx} onMouseEnter={() => setHovered(idx)} opacity={hovered === null || hovered === idx ? 1 : 0.55}>
                 <line x1={x} y1={scaleY(candle.high)} x2={x} y2={scaleY(candle.low)} stroke={color} strokeWidth="1.2" />
@@ -183,12 +183,12 @@ export function PriceChart({ poolAddress }: PriceChartProps) {
               </g>
             );
           })}
-          <text x={chartWidth / 2} y={chartHeight + 48} fontSize="12" fill="#9CA3AF" textAnchor="middle">
+          <text x={chartWidth / 2} y={chartHeight + 48} fontSize="12" fill="#94a3b8" textAnchor="middle">
             {timeframe === 'day' ? 'Last 24 hours' : 'Last 7 days'}
           </text>
         </svg>
       </div>
-      <p className="mt-4 text-center text-xs text-[#9CA3AF]">Candlestick chart powered by CoinGecko OHLCV data</p>
+      <p className="mt-4 text-center text-xs text-muted">Candlestick chart powered by CoinGecko OHLCV data</p>
     </div>
   );
 }

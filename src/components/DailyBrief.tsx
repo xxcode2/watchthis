@@ -5,10 +5,10 @@ import { formatLargeNumber, formatPercent } from '@/lib/format';
 import type { DailyBrief } from '@/lib/types';
 
 const MOOD_STYLE: Record<DailyBrief['mood'], { label: string; classes: string }> = {
-  bullish: { label: 'Market leans green', classes: 'border-[#10B981]/40 bg-[#10B981]/10 text-[#6EE7B7]' },
-  bearish: { label: 'Market leans red', classes: 'border-[#EF4444]/40 bg-[#EF4444]/10 text-[#FCA5A5]' },
-  mixed: { label: 'Market is split', classes: 'border-white/20 bg-white/5 text-[#D1D5DB]' },
-  quiet: { label: 'Quiet market', classes: 'border-white/20 bg-white/5 text-[#9CA3AF]' },
+  bullish: { label: 'Market leans green', classes: 'border-brand/40 bg-brand/10 text-brand-pale' },
+  bearish: { label: 'Market leans red', classes: 'border-down/40 bg-down-deep/10 text-down-soft' },
+  mixed: { label: 'Market is split', classes: 'border-border-strong bg-overlay text-body' },
+  quiet: { label: 'Quiet market', classes: 'border-border-strong bg-overlay text-muted' },
 };
 
 async function copyText(text: string): Promise<boolean> {
@@ -38,13 +38,13 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
 
   if (loading) {
     return (
-      <section aria-label="Daily brief loading" className="glass-card animate-pulse p-6">
-        <div className="h-5 w-40 rounded bg-white/10" />
-        <div className="mt-3 h-7 w-3/4 rounded bg-white/10" />
+      <section aria-label="Daily brief loading" className="glass-card animate-pulse-soft p-6">
+        <div className="h-5 w-40 rounded bg-overlay-strong" />
+        <div className="mt-3 h-7 w-3/4 rounded bg-overlay-strong" />
         <div className="mt-4 space-y-2">
-          <div className="h-4 w-full rounded bg-white/5" />
-          <div className="h-4 w-5/6 rounded bg-white/5" />
-          <div className="h-4 w-2/3 rounded bg-white/5" />
+          <div className="h-4 w-full rounded bg-overlay" />
+          <div className="h-4 w-5/6 rounded bg-overlay" />
+          <div className="h-4 w-2/3 rounded bg-overlay" />
         </div>
       </section>
     );
@@ -65,7 +65,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
         <div>
           <p className="section-title">Daily Brief</p>
           <h2 className="mt-1 text-xl font-bold sm:text-2xl">{brief.headline}</h2>
-          <p className="mt-1 text-xs text-[#9CA3AF]">
+          <p className="mt-1 text-xs text-muted">
             {brief.date} · Every number below comes from live CoinGecko data
           </p>
         </div>
@@ -76,46 +76,46 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="stat-card">
-          <p className="text-xs text-[#9CA3AF]">24h volume tracked</p>
+          <p className="text-xs text-muted">24h volume tracked</p>
           <p className="mt-1 text-lg font-bold">{formatLargeNumber(brief.totalVolume24h)}</p>
         </div>
         <div className="stat-card">
-          <p className="text-xs text-[#9CA3AF]">Gainers / Losers</p>
+          <p className="text-xs text-muted">Gainers / Losers</p>
           <p className="mt-1 text-lg font-bold">
-            <span className="text-[#10B981]">{brief.gainersCount}</span>
+            <span className="text-brand">{brief.gainersCount}</span>
             {' / '}
-            <span className="text-[#EF4444]">{brief.losersCount}</span>
+            <span className="text-down">{brief.losersCount}</span>
           </p>
         </div>
         <div className="stat-card">
-          <p className="text-xs text-[#9CA3AF]">Top gainer</p>
+          <p className="text-xs text-muted">Top gainer</p>
           <p className="mt-1 truncate text-lg font-bold">
             {brief.topGainer ? brief.topGainer.base_token.symbol.toUpperCase() : '—'}{' '}
-            <span className="text-[#10B981]">
+            <span className="text-brand">
               {formatPercent(brief.topGainer?.price_change_percentage_24h ?? null).text}
             </span>
           </p>
         </div>
         <div className="stat-card">
-          <p className="text-xs text-[#9CA3AF]">New pools (24h)</p>
+          <p className="text-xs text-muted">New pools (24h)</p>
           <p className="mt-1 text-lg font-bold">{brief.newPoolsToday}</p>
         </div>
       </div>
 
-      <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#D1D5DB]">
+      <ul className="mt-4 space-y-2 text-sm leading-relaxed text-body">
         {brief.lines.map((line) => (
           <li key={line} className="flex gap-2">
-            <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" />
+            <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
             <span>{line}</span>
           </li>
         ))}
       </ul>
 
-      <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">
+      <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
         <button type="button" onClick={() => void handleCopy()} className="btn-primary">
           {copied ? 'Copied — paste it on X' : 'Copy summary for X'}
         </button>
-        <p className="text-xs text-[#9CA3AF]">
+        <p className="text-xs text-muted">
           Shareable recap, ready to post. Data: CoinGecko.
         </p>
       </div>

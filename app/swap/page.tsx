@@ -148,14 +148,14 @@ export default function SwapPage() {
         <section aria-label="Swap" className="glass-card animate-fade-up p-6">
           <p className="section-title">Swap</p>
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Trade any Solana token</h1>
-          <p className="mt-1 text-sm text-[#9CA3AF]">
+          <p className="mt-1 text-sm text-muted">
             Pick a token below, enter an amount of SOL, and swap via Jupiter. Your wallet signs — WatchThis
             never holds your funds.
           </p>
 
           {/* Token picker: search, trending quick-picks, or paste a mint. */}
           <div className="mt-5">
-            <label htmlFor="swap-search" className="mb-1 block text-xs font-medium uppercase tracking-wider text-[#9CA3AF]">
+            <label htmlFor="swap-search" className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted">
               Search token
             </label>
             <div className="relative" ref={searchRef}>
@@ -168,35 +168,35 @@ export default function SwapPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onFocus={() => query && setSearchOpen(true)}
-                className="w-full rounded-xl border border-white/10 bg-[#111827]/80 px-4 py-3 text-base text-[#F3F4F6] placeholder-[#9CA3AF] outline-none transition-all focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20 sm:text-sm"
+                className="w-full rounded-xl border border-border bg-surface/80 px-4 py-3 text-base text-text placeholder-muted outline-none transition-all focus:border-brand/60 focus:ring-2 focus:ring-brand/20 sm:text-sm"
               />
               {searchOpen && query.trim() && (
-                <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border border-white/10 bg-[#111827] shadow-2xl shadow-black/60">
+                <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border border-border bg-surface shadow-2xl shadow-black/60">
                   {searching ? (
-                    <div className="p-4 text-center text-sm text-[#9CA3AF]">Searching…</div>
+                    <div className="p-4 text-center text-sm text-muted">Searching…</div>
                   ) : results.length === 0 ? (
-                    <div className="p-4 text-center text-sm text-[#9CA3AF]">No results found</div>
+                    <div className="p-4 text-center text-sm text-muted">No results found</div>
                   ) : (
-                    <ul className="divide-y divide-white/5">
+                    <ul className="divide-y divide-border">
                       {results.slice(0, 8).map((p) => (
                         <li key={p.id}>
                           <button
                             type="button"
                             onClick={() => pickPool(p)}
-                            className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[#10B981]/10"
+                            className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-brand/10"
                           >
                             {p.base_token.image ? (
-                              <Image src={p.base_token.image} alt="" width={28} height={28} unoptimized className="h-7 w-7 shrink-0 rounded-full bg-[#1F2937] object-cover" />
+                              <Image src={p.base_token.image} alt="" width={28} height={28} unoptimized className="h-7 w-7 shrink-0 rounded-full bg-surface-2 object-cover" />
                             ) : (
-                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#10B981]/20 text-xs font-bold text-[#34D399]">
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/20 text-xs font-bold text-brand-soft">
                                 {(p.base_token.symbol?.[0] ?? '?').toUpperCase()}
                               </span>
                             )}
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate font-semibold text-[#F3F4F6]">{p.base_token.name}</span>
-                              <span className="block text-xs text-[#9CA3AF]">{p.base_token.symbol.toUpperCase()} · {p.name}</span>
+                              <span className="block truncate font-semibold text-text">{p.base_token.name}</span>
+                              <span className="block text-xs text-muted">{p.base_token.symbol.toUpperCase()} · {p.name}</span>
                             </span>
-                            <span className="shrink-0 font-mono text-sm text-[#D1D5DB]">{formatPrice(p.price_usd)}</span>
+                            <span className="shrink-0 font-mono text-sm text-body">{formatPrice(p.price_usd)}</span>
                           </button>
                         </li>
                       ))}
@@ -208,13 +208,13 @@ export default function SwapPage() {
           </div>
 
           <div className="mt-4">
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-[#9CA3AF]">Trending now</p>
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">Trending now</p>
             {trendingError ? (
-              <p className="text-sm text-[#9CA3AF]">Trending pools are unavailable right now — search or paste a mint address instead.</p>
+              <p className="text-sm text-muted">Trending pools are unavailable right now — search or paste a mint address instead.</p>
             ) : trending.length === 0 ? (
               <div className="flex flex-wrap gap-2" aria-hidden="true">
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <span key={i} className="h-9 w-20 animate-pulse rounded-full bg-white/5" />
+                  <span key={i} className="h-9 w-20 animate-pulse-soft rounded-full bg-overlay" />
                 ))}
               </div>
             ) : (
@@ -227,8 +227,8 @@ export default function SwapPage() {
                     aria-pressed={pool?.address === p.address}
                     className={`min-h-11 rounded-full border px-3.5 py-2 text-sm font-semibold ${
                       pool?.address === p.address
-                        ? 'border-[#10B981] bg-[#10B981]/15 text-white'
-                        : 'border-white/10 text-[#D1D5DB] hover:border-[#10B981]/60 hover:text-white'
+                        ? 'border-brand bg-brand/15 text-text'
+                        : 'border-border text-body hover:border-brand/60 hover:text-text'
                     }`}
                   >
                     {p.base_token.symbol.toUpperCase()}
@@ -239,7 +239,7 @@ export default function SwapPage() {
           </div>
 
           <div className="mt-4">
-            <label htmlFor="swap-mint" className="mb-1 block text-xs font-medium uppercase tracking-wider text-[#9CA3AF]">
+            <label htmlFor="swap-mint" className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted">
               Or paste a token mint address
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -256,7 +256,7 @@ export default function SwapPage() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void resolveMint();
                 }}
-                className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#111827]/80 px-4 py-3 font-mono text-sm text-[#F3F4F6] placeholder-[#9CA3AF] outline-none transition-all focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
+                className="min-w-0 flex-1 rounded-xl border border-border bg-surface/80 px-4 py-3 font-mono text-sm text-text placeholder-muted outline-none transition-all focus:border-brand/60 focus:ring-2 focus:ring-brand/20"
               />
               <button
                 type="button"
@@ -268,7 +268,7 @@ export default function SwapPage() {
               </button>
             </div>
             {resolveError && (
-              <p className="mt-2 text-sm text-[#EF4444]" role="alert">{resolveError}</p>
+              <p className="mt-2 text-sm text-down" role="alert">{resolveError}</p>
             )}
           </div>
         </section>
@@ -277,17 +277,17 @@ export default function SwapPage() {
           <section aria-label="Selected token" className="glass-card animate-fade-up p-6">
             <div className="flex flex-wrap items-center gap-3">
               {token.image ? (
-                <Image src={token.image} alt="" width={40} height={40} unoptimized className="h-10 w-10 rounded-full bg-[#1F2937] object-cover ring-1 ring-white/10" />
+                <Image src={token.image} alt="" width={40} height={40} unoptimized className="h-10 w-10 rounded-full bg-surface-2 object-cover ring-1 ring-border" />
               ) : (
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#10B981]/30 to-[#06D6A0]/10 text-base font-bold text-[#34D399] ring-1 ring-[#10B981]/30">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-brand-glow/10 text-base font-bold text-brand-soft ring-1 ring-brand/30">
                   {(token.symbol?.[0] ?? token.name?.[0] ?? '?').toUpperCase()}
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-lg font-bold text-[#F3F4F6]">{token.name}</p>
-                <p className="text-sm text-[#9CA3AF]">
+                <p className="truncate text-lg font-bold text-text">{token.name}</p>
+                <p className="text-sm text-muted">
                   {token.symbol.toUpperCase()} · {formatPrice(pool.price_usd)}
-                  <span className={`ml-2 font-mono font-semibold ${changeColor === 'green' ? 'text-[#10B981]' : changeColor === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'}`}>
+                  <span className={`ml-2 font-mono font-semibold ${changeColor === 'green' ? 'text-brand' : changeColor === 'red' ? 'text-down' : 'text-muted'}`}>
                     {changeText}
                   </span>
                 </p>
@@ -296,7 +296,7 @@ export default function SwapPage() {
                 Token page →
               </Link>
             </div>
-            <p className="mt-2 text-xs text-[#9CA3AF]">
+            <p className="mt-2 text-xs text-muted">
               24h volume {formatLargeNumber(pool.volume_usd_24h)} · Liquidity {formatLargeNumber(pool.liquidity_usd)}
               {pool.dex ? ` · ${pool.dex}` : ''}
             </p>
@@ -304,7 +304,7 @@ export default function SwapPage() {
         ) : (
           <section className="glass-card p-6 text-center" aria-label="No token selected">
             <p className="font-semibold">No token selected yet</p>
-            <p className="mt-1 text-sm text-[#9CA3AF]">Pick a trending token above, search for one, or paste its mint address.</p>
+            <p className="mt-1 text-sm text-muted">Pick a trending token above, search for one, or paste its mint address.</p>
           </section>
         )}
 
