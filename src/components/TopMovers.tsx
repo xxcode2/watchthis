@@ -73,7 +73,7 @@ export function TopMovers({ gainers }: { gainers: NormalizedPool[] }) {
   if (top.length === 0) return null;
 
   return (
-    <section aria-label="Top movers" className="glass-card animate-fade-up p-5">
+    <section aria-label="Top movers" className="glass-card card-lift animate-fade-up p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="section-title">Top Movers</h2>
         <span className="text-xs text-muted">Top 5 gainers · 24h</span>

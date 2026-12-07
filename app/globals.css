@@ -137,6 +137,226 @@
       animation: none;
     }
   }
+
+  /* ============ Crypto-style motion (batch animasi, Des 2026) ============
+     All animation here is transform/opacity only, except the price flash
+     (a brief background tint — paint only, no layout) and the
+     grid-rows expand/collapse. Durations are short (150–900ms). The
+     reduced-motion guard at the bottom of this block kills every one
+     of these classes; JS-driven animation must also check
+     prefersReducedMotion() from src/lib/motion.ts. */
+
+  /* 1 — Price flash (Binance/CoinGecko style): brief tint that fades. */
+  @keyframes flashUp {
+    0% { background-color: rgba(22, 199, 132, 0.22); }
+    100% { background-color: transparent; }
+  }
+  @keyframes flashDown {
+    0% { background-color: rgba(234, 57, 67, 0.22); }
+    100% { background-color: transparent; }
+  }
+  .animate-flash-up {
+    animation: flashUp 0.9s ease-out both;
+  }
+  .animate-flash-down {
+    animation: flashDown 0.9s ease-out both;
+  }
+
+  /* 3 — Ticker tape marquee. The track must contain the items twice
+     (second copy aria-hidden) and translate -50% for a seamless loop.
+     Duration is set inline (style={{ animationDuration }}) so the
+     speed can scale with content length. Pauses on hover. */
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
+  .animate-marquee {
+    animation: marquee 40s linear infinite;
+    will-change: transform;
+  }
+  .ticker-tape:hover .animate-marquee {
+    animation-play-state: paused;
+  }
+
+  /* 4 — Skeleton shimmer: a soft light sweep over the skeleton block.
+     Keep the sweep subtle (white at 4–8% opacity) — no color. */
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+  .animate-shimmer {
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.06) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+
+  /* 5 — Chart draw-in: line path draws itself. The SVG path must have
+     pathLength={1} and stroke-dasharray: 1 for this to work. */
+  @keyframes drawIn {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  .chart-draw {
+    stroke-dasharray: 1;
+    animation: drawIn 0.9s ease-out both;
+  }
+
+  /* 7 — Table row entrance: quick fade + tiny rise, staggered via
+     inline animation-delay (max ~225ms). Only on mount — rows are
+     keyed by pool id, so the 60s data refresh does NOT replay it. */
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-row-in {
+    animation: rowIn 0.25s ease-out both;
+  }
+
+  /* 7 — Card lift on hover: rises 2px, border brightens. Transform
+     only; apply to section cards, not to table rows. */
+  .card-lift {
+    transition: transform 200ms ease-out, border-color 200ms ease-out;
+  }
+  .card-lift:hover {
+    transform: translateY(-2px);
+    border-color: rgba(22, 199, 132, 0.4);
+  }
+
+  /* 7 — Button press: subtle shrink on :active. */
+  .btn-press {
+    transition: transform 150ms ease-out;
+  }
+  .btn-press:active {
+    transform: scale(0.97);
+  }
+
+  /* 7 — Sliding tab indicator (Market tabs): a measured span whose
+     transform/width are set from JS; this only defines the glide. */
+  .tab-indicator {
+    transition: transform 250ms ease-out, width 250ms ease-out;
+  }
+
+  /* 9 — Smooth expand/collapse without measuring height: grid-rows
+     trick. Usage: <div className="collapse-panel" data-open={open}>
+     <div className="collapse-inner">…content…</div></div>. */
+  .collapse-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 250ms ease-out;
+  }
+  .collapse-panel > .collapse-inner {
+    overflow: hidden;
+    min-height: 0;
+  }
+  .collapse-panel[data-open="true"] {
+    grid-template-rows: 1fr;
+  }
+
+  /* Reduced motion: kill every animation/transition on this page.
+     Covers the classes above plus the older fade-up/pulse-soft and
+     any Tailwind animate-* used elsewhere. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ============ Animated 3D background (item 10, Des 2026) ============
+   Perspective grid + drifting glow orbs, fixed behind all content.
+   CSS only — no library, no canvas. Transform/opacity only, slow
+   ambient motion. Content cards stay solid (#12161C/#171C22) above it,
+   so text and data stay readable. The container is pointer-events-none
+   and aria-hidden; mount it once in app/layout.tsx. */
+.bg3d {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Grid: a plane tilted away from the viewer, drifting slowly toward
+   them. The mover translates exactly one grid tile (48px) per loop so
+   the motion is seamless. Lines are brand green at very low alpha. */
+.bg3d-grid-viewport {
+  position: absolute;
+  left: -25%;
+  bottom: -4vh;
+  width: 150%;
+  height: 58vh;
+  perspective: 520px;
+  perspective-origin: 50% 0;
+  /* Fade the grid out toward the top of the viewport. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 55%);
+  mask-image: linear-gradient(to bottom, transparent, black 55%);
+}
+.bg3d-grid-plane {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(62deg);
+  transform-origin: 50% 100%;
+}
+.bg3d-grid-mover {
+  position: absolute;
+  left: 0;
+  top: -48px;
+  width: 100%;
+  height: calc(100% + 96px);
+  background-image:
+    repeating-linear-gradient(to right, rgba(22, 199, 132, 0.07) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(to bottom, rgba(22, 199, 132, 0.07) 0 1px, transparent 1px 48px);
+  animation: bg3dGridMove 7s linear infinite;
+}
+@keyframes bg3dGridMove {
+  from { transform: translateY(0); }
+  to { transform: translateY(48px); }
+}
+/* Glow orbs: soft radial light, drifting very slowly. */
+.bg3d-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  will-change: transform;
+}
+.bg3d-orb-a {
+  top: -12vh;
+  left: -8vw;
+  width: 44vw;
+  height: 44vw;
+  background: radial-gradient(circle, rgba(22, 199, 132, 0.12) 0%, transparent 65%);
+  animation: bg3dDriftA 38s ease-in-out infinite alternate;
+}
+.bg3d-orb-b {
+  bottom: -18vh;
+  right: -10vw;
+  width: 38vw;
+  height: 38vw;
+  background: radial-gradient(circle, rgba(22, 199, 132, 0.09) 0%, transparent 65%);
+  animation: bg3dDriftB 46s ease-in-out infinite alternate;
+}
+@keyframes bg3dDriftA {
+  from { transform: translate(0, 0); }
+  to { transform: translate(4vw, 3vh); }
+}
+@keyframes bg3dDriftB {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-3vw, -4vh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg3d-grid-mover,
+  .bg3d-orb-a,
+  .bg3d-orb-b {
+    animation: none;
+  }
 }
 
 /* Solana wallet adapter button: flat ghost, same as .btn-ghost. */

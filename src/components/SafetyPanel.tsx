@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SafetyCheck, SafetyStatus, TokenSafety } from '@/lib/types';
+import { prefersReducedMotion, useReducedMotion } from '@/lib/motion';
 
 const VERDICT: Record<TokenSafety['verdict'], { label: string; classes: string; note: string }> = {
   healthy: {
@@ -153,6 +154,25 @@ function buildSegments(safety: TokenSafety): ScoreSegment[] {
 
 export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; loading: boolean }) {
   const [showMethod, setShowMethod] = useState(false);
+  const reducedMotion = useReducedMotion();
+  // Ring animates 0 -> score on mount (and when the score changes for a
+  // new token). Reduced motion starts at the final score: the global
+  // guard kills the transition, and the ring must never sit empty.
+  const [animatedScore, setAnimatedScore] = useState(() =>
+    prefersReducedMotion() ? safety?.score ?? 0 : 0,
+  );
+
+  useEffect(() => {
+    const target = safety?.score ?? 0;
+    if (reducedMotion) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reduced motion / ring start: jump straight to the final score so the ring is never left empty; the visible change is the stroke-dashoffset transition.
+      setAnimatedScore(target);
+      return;
+    }
+    setAnimatedScore(0);
+    const raf = requestAnimationFrame(() => setAnimatedScore(target));
+    return () => cancelAnimationFrame(raf);
+  }, [safety?.score, reducedMotion]);
 
   if (loading) {
     return (
@@ -210,7 +230,10 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
               strokeWidth="7"
               strokeLinecap="round"
               strokeDasharray={RING_CIRCUMFERENCE}
-              strokeDashoffset={RING_CIRCUMFERENCE * (1 - safety.score / 100)}
+              style={{
+                strokeDashoffset: RING_CIRCUMFERENCE * (1 - animatedScore / 100),
+                transition: 'stroke-dashoffset 0.8s ease-out',
+              }}
               transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
             />
           </svg>
@@ -305,43 +328,45 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
           </svg>
         </button>
-        {showMethod && (
-          <div className="mt-2">
-            <p className="text-sm text-body">
-              Every token starts at 100. Each of the 5 checks deducts points when it finds risk.
-              A check that cannot be verified deducts nothing and is marked unknown, so treat the
-              score as a floor, not a guarantee. Verdicts: 80–100 healthy · 50–79 caution · below 50 high risk.
-            </p>
-            <ul className="mt-3 space-y-3">
-              {safety.checks.map((check) => {
-                const rule = METHOD_RULES[check.id];
-                const icon = STATUS_ICON[check.status];
-                return (
-                  <li key={check.id} className="flex items-start gap-3">
-                    <span
-                      aria-hidden="true"
-                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${icon.classes}`}
-                    >
-                      {icon.mark}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                        <span className="font-semibold">{check.label}</span>
-                        <span className="text-xs font-semibold text-muted">{STATUS_WORD[check.status]}</span>
-                      </p>
-                      {rule && (
-                        <>
-                          <p className="text-sm text-body">{rule.question}</p>
-                          <p className="text-xs text-muted">{rule.deductions}</p>
-                        </>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+        <div className="collapse-panel" data-open={showMethod}>
+          <div className="collapse-inner">
+            <div className="mt-2">
+              <p className="text-sm text-body">
+                Every token starts at 100. Each of the 5 checks deducts points when it finds risk.
+                A check that cannot be verified deducts nothing and is marked unknown, so treat the
+                score as a floor, not a guarantee. Verdicts: 80–100 healthy · 50–79 caution · below 50 high risk.
+              </p>
+              <ul className="mt-3 space-y-3">
+                {safety.checks.map((check) => {
+                  const rule = METHOD_RULES[check.id];
+                  const icon = STATUS_ICON[check.status];
+                  return (
+                    <li key={check.id} className="flex items-start gap-3">
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${icon.classes}`}
+                      >
+                        {icon.mark}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                          <span className="font-semibold">{check.label}</span>
+                          <span className="text-xs font-semibold text-muted">{STATUS_WORD[check.status]}</span>
+                        </p>
+                        {rule && (
+                          <>
+                            <p className="text-sm text-body">{rule.question}</p>
+                            <p className="text-xs text-muted">{rule.deductions}</p>
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </div>
-        )}
+        </div>
       </div>
 
       {safety.topHolders.length > 0 && (

@@ -138,7 +138,7 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
             <button
               onClick={onRefresh}
               type="button"
-              className="btn-ghost !min-h-10 !w-10 !px-0"
+              className="btn-ghost btn-press !min-h-10 !w-10 !px-0"
               aria-label="Refresh data"
               title="Refresh data"
             >

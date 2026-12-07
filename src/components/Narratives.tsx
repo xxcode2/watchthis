@@ -6,7 +6,7 @@ import type { Narratives } from '@/lib/types';
 export function NarrativesCard({ data, loading }: { data: Narratives | null; loading: boolean }) {
   if (loading) {
     return (
-      <section aria-label="Narrative rotation loading" className="glass-card flex h-full animate-pulse flex-col p-5">
+      <section aria-label="Narrative rotation loading" className="glass-card card-lift flex h-full animate-pulse flex-col p-5">
         <div className="h-4 w-40 rounded bg-overlay" />
         <div className="mt-2 h-5 w-2/3 rounded bg-overlay" />
         <div className="mt-1 h-3 w-1/2 rounded bg-overlay" />
@@ -30,7 +30,7 @@ export function NarrativesCard({ data, loading }: { data: Narratives | null; loa
   const maxAbsChange = Math.max(...data.sectors.map((s) => Math.abs(s.change24h ?? 0)), 0);
 
   return (
-    <section aria-label="Narrative rotation" className="glass-card flex h-full animate-fade-up flex-col p-5">
+    <section aria-label="Narrative rotation" className="glass-card card-lift flex h-full animate-fade-up flex-col p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="section-title">Narrative Rotation</p>

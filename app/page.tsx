@@ -1,17 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useBrief } from '@/components/BriefProvider';
 import { DailyBriefCard } from '@/components/DailyBrief';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { NarrativesCard } from '@/components/Narratives';
 import { SurvivalCard } from '@/components/SurvivalCard';
+import { TickerTape } from '@/components/TickerTape';
 import { TokenTable } from '@/components/TokenTable';
 import { TopMovers } from '@/components/TopMovers';
 import { SkeletonTable } from '@/components/Skeleton';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
+import { useAnimatedNumber } from '@/lib/useAnimatedNumber';
 import type { DailyBrief, Narratives, NormalizedPool, SurvivalStudy, WatchlistEntry } from '@/lib/types';
 import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
 
@@ -62,6 +64,17 @@ async function fetchSurvival(): Promise<SurvivalStudy> {
  * single source of truth the DailyBrief card uses — never recomputed here.
  */
 function MarketStrip({ brief, loading }: { brief: DailyBrief | null; loading: boolean }) {
+  // Animated counters — hooks stay above the loading early return.
+  // Values animate smoothly on the 60s refresh; null brief -> ''.
+  const animatedCount = useAnimatedNumber(brief?.trackedCount ?? null);
+  const animatedVolume = useAnimatedNumber(brief?.totalVolume24h ?? null, {
+    format: (n) => formatLargeNumber(n),
+  });
+  const animatedTopChange = useAnimatedNumber(
+    brief?.topGainer?.price_change_percentage_24h ?? null,
+    { format: (n) => formatPercent(n).text },
+  );
+
   if (loading) {
     return (
       <section aria-label="Market overview loading" className="glass-card animate-pulse p-4">
@@ -100,20 +113,20 @@ function MarketStrip({ brief, loading }: { brief: DailyBrief | null; loading: bo
           <div className="border-l border-border pl-4 first:border-l-0 first:pl-0">
             <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Trending Pools</dt>
             <dd className="mt-0.5 text-xl font-bold tabular-nums text-text">
-              {brief ? brief.trackedCount.toLocaleString('en-US') : '—'}
+              {brief ? animatedCount : '—'}
             </dd>
           </div>
           <div className="border-l border-border pl-4">
             <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">24h Volume</dt>
             <dd className="mt-0.5 text-xl font-bold tabular-nums text-text">
-              {brief ? formatLargeNumber(brief.totalVolume24h) : '—'}
+              {brief ? animatedVolume : '—'}
             </dd>
           </div>
           <div className="border-l border-border pl-4">
             <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Top Gainer</dt>
             <dd className={`mt-0.5 text-xl font-bold tabular-nums ${topChangeClass}`}>
               {brief?.topGainer
-                ? `${brief.topGainer.base_token.symbol.toUpperCase()} ${topChange.text}`
+                ? `${brief.topGainer.base_token.symbol.toUpperCase()} ${animatedTopChange}`
                 : '—'}
             </dd>
           </div>
@@ -136,6 +149,23 @@ function DashboardContent() {
   const [lastUpdated, setLastUpdated] = useState(() => Date.now());
   const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(() => loadWatchlist());
   const [marketFilter, setMarketFilter] = useState<MarketFilter>('trending');
+  // Sliding tab indicator: measured from the active tab button
+  // (offsetLeft/offsetTop/offsetWidth/offsetHeight), re-measured on
+  // filter change and window resize. The active button itself drops
+  // its own bg/ring so the glide is visible — the indicator carries it.
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [indicator, setIndicator] = useState({ x: 0, y: 0, width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const update = () => {
+      const activeIndex = MARKET_FILTERS.findIndex((f) => f.value === marketFilter);
+      const btn = tabRefs.current[activeIndex];
+      if (!btn) return;
+      setIndicator({ x: btn.offsetLeft, y: btn.offsetTop, width: btn.offsetWidth, height: btn.offsetHeight });
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [marketFilter]);
   // The Daily Brief snapshot comes from BriefProvider (mounted in the
   // root layout): one fetch for the whole app, shared by the header
   // strip, the market strip card, and the DailyBrief card below.
@@ -224,9 +254,18 @@ function DashboardContent() {
           ? losers
           : newPools;
 
+  const tickerItems = [...gainers.slice(0, 8), ...losers.slice(0, 8)].map((p) => ({
+    pool: p.address,
+    symbol: p.base_token?.symbol ?? '',
+    name: p.base_token?.name ?? '',
+    change24h: p.price_change_percentage_24h,
+    price: p.price_usd,
+  }));
+
   return (
     <div className="min-h-screen text-text">
       <Header onRefresh={refreshData} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
+      {tickerItems.length > 0 && <TickerTape items={tickerItems} />}
       <main className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:space-y-6 sm:px-6">
         <MarketStrip brief={brief} loading={briefLoading} />
 
@@ -267,20 +306,34 @@ function DashboardContent() {
             </Link>
           </div>
           <div
-            className="mb-4 grid grid-cols-2 gap-1 rounded-[10px] bg-overlay p-1 sm:flex"
+            className="relative mb-4 grid grid-cols-2 gap-1 rounded-[10px] bg-overlay p-1 sm:flex"
             role="tablist"
             aria-label="Market list"
           >
-            {MARKET_FILTERS.map((f) => (
+            {/* Sliding indicator — position/size measured from the active
+                tab button; .tab-indicator only defines the 250ms glide. */}
+            <span
+              aria-hidden="true"
+              className="tab-indicator pointer-events-none absolute left-0 top-0 rounded-lg bg-surface-2 ring-1 ring-border"
+              style={{
+                transform: `translate(${indicator.x}px, ${indicator.y}px)`,
+                width: indicator.width,
+                height: indicator.height,
+              }}
+            />
+            {MARKET_FILTERS.map((f, i) => (
               <button
                 key={f.value}
                 type="button"
                 role="tab"
+                ref={(el) => {
+                  tabRefs.current[i] = el;
+                }}
                 aria-selected={marketFilter === f.value}
                 onClick={() => setMarketFilter(f.value)}
-                className={`min-h-9 flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors duration-200 ${
+                className={`relative min-h-9 flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors duration-200 ${
                   marketFilter === f.value
-                    ? 'bg-surface-2 text-text ring-1 ring-border'
+                    ? 'text-text'
                     : 'text-muted hover:text-text'
                 }`}
               >

@@ -38,7 +38,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
 
   if (loading) {
     return (
-      <section aria-label="Daily brief loading" className="glass-card flex h-full animate-pulse flex-col p-5">
+      <section aria-label="Daily brief loading" className="glass-card card-lift flex h-full animate-pulse flex-col p-5">
         <div className="h-4 w-24 rounded bg-overlay" />
         <div className="mt-2 h-5 w-3/4 rounded bg-overlay" />
         <div className="mt-1 h-3 w-1/2 rounded bg-overlay" />
@@ -71,7 +71,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
   };
 
   return (
-    <section aria-label="Daily brief" className="glass-card flex h-full animate-fade-up flex-col p-5">
+    <section aria-label="Daily brief" className="glass-card card-lift flex h-full animate-fade-up flex-col p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="section-title">Daily Brief</p>
@@ -137,7 +137,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
       </ul>
 
       <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-border pt-4">
-        <button type="button" onClick={() => void handleCopy()} className="btn-ghost !min-h-9 px-3 py-1.5 text-xs">
+        <button type="button" onClick={() => void handleCopy()} className="btn-ghost btn-press !min-h-9 px-3 py-1.5 text-xs">
           {copied ? 'Copied — paste it on X' : 'Copy summary for X'}
         </button>
         <p className="text-xs text-muted">

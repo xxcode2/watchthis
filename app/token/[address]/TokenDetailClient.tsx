@@ -16,6 +16,8 @@ import { SmartMoneyPanel } from '@/components/SmartMoneyPanel';
 import { formatPriceFull } from '@/components/display-format';
 import type { MoverInsight, NormalizedPool, SmartMoney, TokenSafety, WatchlistEntry } from '@/lib/types';
 import { formatAge, formatLargeNumber, formatPercent } from '@/lib/format';
+import { useAnimatedNumber } from '@/lib/useAnimatedNumber';
+import { usePrevious } from '@/lib/motion';
 import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
 
 function TokenDetailContent() {
@@ -32,6 +34,14 @@ function TokenDetailContent() {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState(() => Date.now());
   const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(() => loadWatchlist());
+
+  // Animated header price + flash direction. Hooks sit above the
+  // loading/error early returns; null pool -> '' until data arrives.
+  const animatedPrice = useAnimatedNumber(pool?.price_usd ?? null, {
+    format: (n) => formatPriceFull(n),
+  });
+  const prevPrice = usePrevious(pool?.price_usd);
+  const prevChange24h = usePrevious(pool?.price_change_percentage_24h);
 
   const fetchData = useCallback(async () => {
     if (!address) return;
@@ -196,6 +206,22 @@ function TokenDetailContent() {
   const token = pool.base_token;
   const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
   const changeArrow = changeColor === 'green' ? '▲' : changeColor === 'red' ? '▼' : '';
+  // Flash only on a real change after mount (prev undefined = first render).
+  const priceFlash =
+    prevPrice !== undefined && prevPrice !== null && pool.price_usd !== prevPrice
+      ? pool.price_usd > prevPrice
+        ? 'animate-flash-up'
+        : 'animate-flash-down'
+      : undefined;
+  const changeFlash =
+    prevChange24h !== undefined &&
+    prevChange24h !== null &&
+    pool.price_change_percentage_24h !== null &&
+    pool.price_change_percentage_24h !== prevChange24h
+      ? pool.price_change_percentage_24h > prevChange24h
+        ? 'animate-flash-up'
+        : 'animate-flash-down'
+      : undefined;
   const stats: { label: string; value: string }[] = [
     { label: 'Liquidity', value: formatLargeNumber(pool.liquidity_usd) },
     { label: 'FDV', value: formatLargeNumber(pool.fdv_usd) },
@@ -236,9 +262,16 @@ function TokenDetailContent() {
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="text-4xl font-extrabold tabular-nums tracking-tight">{formatPriceFull(pool.price_usd)}</span>
-                <span className={`text-sm font-semibold ${changeColor === 'green' ? 'text-brand' : changeColor === 'red' ? 'text-down' : 'text-muted'}`}>
-                  {changeArrow} {changeText}
+                {/* key remounts the span on value change so the flash
+                    animation re-triggers; the counter itself lives in
+                    the hook above, so remounting never resets it. */}
+                <span key={String(pool.price_usd)} className={`text-4xl font-extrabold tabular-nums tracking-tight ${priceFlash ?? ''}`}>
+                  {animatedPrice}
+                </span>
+                <span key={String(pool.price_change_percentage_24h)} className={changeFlash}>
+                  <span className={`text-sm font-semibold ${changeColor === 'green' ? 'text-brand' : changeColor === 'red' ? 'text-down' : 'text-muted'}`}>
+                    {changeArrow} {changeText}
+                  </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
                   <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
 import { SCREEN_SCORE_CONFIG, type ScreenSegmentId } from '@/lib/screen-score';
 import type { ScoredPool } from '@/lib/screener';
@@ -77,6 +77,8 @@ function SegmentedBar({ scored }: { scored: ScoredPool }) {
 
 function CandidateCard({ scored }: { scored: ScoredPool }) {
   const { pool, score } = scored;
+  const [showLog, setShowLog] = useState(false);
+  const logId = useId();
   const token = pool.base_token;
   const decision = DECISION_STYLE[score.decision];
   const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
@@ -138,42 +140,64 @@ function CandidateCard({ scored }: { scored: ScoredPool }) {
         </ul>
       </div>
 
-      <details className="mt-3 rounded-lg border border-border bg-overlay px-3 py-2">
-        <summary className="cursor-pointer text-xs font-semibold text-text">
+      <div className="mt-3 rounded-lg border border-border bg-overlay px-3 py-2">
+        <button
+          type="button"
+          onClick={() => setShowLog((v) => !v)}
+          aria-expanded={showLog}
+          aria-controls={logId}
+          className="flex w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-semibold text-text"
+        >
           Decision log — {score.triggeredRules.length} rule{score.triggeredRules.length === 1 ? '' : 's'} fired
-        </summary>
-        <ul className="mt-2 space-y-1.5 text-xs text-muted">
-          {score.triggeredRules.map((r, i) => (
-            <li key={i} className="flex flex-wrap gap-x-2">
-              <span className="font-semibold text-text">{r.rule}</span>
-              <span className="font-mono tabular-nums">{r.effect}</span>
-              <span className="w-full text-[11px]">{r.detail}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 border-t border-border pt-2 font-mono text-[11px] tabular-nums text-muted">
-          Raw: liquidity {formatLargeNumber(score.raw.liquidityUsd)} · volume 24h{' '}
-          {formatLargeNumber(score.raw.volume24hUsd)} · change 24h{' '}
-          {score.raw.change24hPct === null ? 'n/a' : `${score.raw.change24hPct.toFixed(2)}%`} · buy share{' '}
-          {score.raw.buySharePct === null ? 'n/a' : `${score.raw.buySharePct.toFixed(0)}%`} · FDV{' '}
-          {formatLargeNumber(score.raw.fdvUsd)} · age{' '}
-          {score.raw.ageDays === null ? 'n/a' : `${score.raw.ageDays.toFixed(1)}d`}
-        </p>
-        <p className="mt-1 text-[11px] text-muted">
-          Weights: Safety {Math.round(SCREEN_SCORE_CONFIG.weights.safety * 100)}% · Smart money{' '}
-          {Math.round(SCREEN_SCORE_CONFIG.weights.smartMoney * 100)}% · Momentum{' '}
-          {Math.round(SCREEN_SCORE_CONFIG.weights.momentum * 100)}% · Liquidity{' '}
-          {Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100)}%. BUY ≥{' '}
-          {SCREEN_SCORE_CONFIG.decisions.buyAt} · WATCH ≥ {SCREEN_SCORE_CONFIG.decisions.watchAt} · AVOID
-          below that, or liquidity under{' '}
-          {formatLargeNumber(SCREEN_SCORE_CONFIG.hardGate.minLiquidityUsd)}.
-        </p>
-      </details>
+          <svg
+            viewBox="0 0 24 24"
+            className={`h-4 w-4 shrink-0 text-muted transition-transform duration-200 ${showLog ? 'rotate-180' : ''}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+        <div className="collapse-panel" data-open={showLog} id={logId}>
+          <div className="collapse-inner">
+            <ul className="mt-2 space-y-1.5 text-xs text-muted">
+              {score.triggeredRules.map((r, i) => (
+                <li key={i} className="flex flex-wrap gap-x-2">
+                  <span className="font-semibold text-text">{r.rule}</span>
+                  <span className="font-mono tabular-nums">{r.effect}</span>
+                  <span className="w-full text-[11px]">{r.detail}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 border-t border-border pt-2 font-mono text-[11px] tabular-nums text-muted">
+              Raw: liquidity {formatLargeNumber(score.raw.liquidityUsd)} · volume 24h{' '}
+              {formatLargeNumber(score.raw.volume24hUsd)} · change 24h{' '}
+              {score.raw.change24hPct === null ? 'n/a' : `${score.raw.change24hPct.toFixed(2)}%`} · buy share{' '}
+              {score.raw.buySharePct === null ? 'n/a' : `${score.raw.buySharePct.toFixed(0)}%`} · FDV{' '}
+              {formatLargeNumber(score.raw.fdvUsd)} · age{' '}
+              {score.raw.ageDays === null ? 'n/a' : `${score.raw.ageDays.toFixed(1)}d`}
+            </p>
+            <p className="mt-1 text-[11px] text-muted">
+              Weights: Safety {Math.round(SCREEN_SCORE_CONFIG.weights.safety * 100)}% · Smart money{' '}
+              {Math.round(SCREEN_SCORE_CONFIG.weights.smartMoney * 100)}% · Momentum{' '}
+              {Math.round(SCREEN_SCORE_CONFIG.weights.momentum * 100)}% · Liquidity{' '}
+              {Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100)}%. BUY ≥{' '}
+              {SCREEN_SCORE_CONFIG.decisions.buyAt} · WATCH ≥ {SCREEN_SCORE_CONFIG.decisions.watchAt} · AVOID
+              below that, or liquidity under{' '}
+              {formatLargeNumber(SCREEN_SCORE_CONFIG.hardGate.minLiquidityUsd)}.
+            </p>
+          </div>
+        </div>
+      </div>
     </article>
   );
 }
 
 export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
+  const [showMethod, setShowMethod] = useState(false);
+  const methodId = useId();
   const top = [...scored].sort((a, b) => b.score.total - a.score.total).slice(0, TOP_CANDIDATES);
   if (top.length === 0) return null;
   const buy = top.filter((s) => s.score.decision === 'BUY').length;
@@ -204,35 +228,55 @@ export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
         ))}
       </div>
 
-      <details className="mt-4 rounded-lg border border-border bg-overlay px-3 py-2">
-        <summary className="cursor-pointer text-xs font-semibold text-text">
+      <div className="mt-4 rounded-lg border border-border bg-overlay px-3 py-2">
+        <button
+          type="button"
+          onClick={() => setShowMethod((v) => !v)}
+          aria-expanded={showMethod}
+          aria-controls={methodId}
+          className="flex w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-semibold text-text"
+        >
           How is this score calculated?
-        </summary>
-        <div className="mt-2 space-y-1 text-xs text-muted">
-          <p>
-            Each segment scores 0–100 from the data the CoinGecko megafilter already returns per pool —
-            no extra calls. Safety starts at 100 and loses points for thin liquidity (same bands as the
-            token page&apos;s Safety Check) and a young pool; mint authority, freeze authority and top-10
-            holders are <strong className="text-text">not checked here</strong> because they need a
-            per-token lookup — open the token page for the full Safety Check.
-          </p>
-          <p>
-            Smart money is neutral (50) in the screener: top-trader data is per token, not per pool, so it
-            is not fetched for every row. Momentum reads the 24h price change plus the buy share of 24h
-            trades. Liquidity reads pool depth plus 24h volume vs liquidity.
-          </p>
-          <p>
-            Total = Safety {Math.round(SCREEN_SCORE_CONFIG.weights.safety * 100)}% + Smart money{' '}
-            {Math.round(SCREEN_SCORE_CONFIG.weights.smartMoney * 100)}% + Momentum{' '}
-            {Math.round(SCREEN_SCORE_CONFIG.weights.momentum * 100)}% + Liquidity{' '}
-            {Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100)}%. BUY ≥{' '}
-            {SCREEN_SCORE_CONFIG.decisions.buyAt}, WATCH ≥ {SCREEN_SCORE_CONFIG.decisions.watchAt},
-            otherwise AVOID; a pool under{' '}
-            {formatLargeNumber(SCREEN_SCORE_CONFIG.hardGate.minLiquidityUsd)} liquidity is always AVOID.
-            All thresholds and weights live in <code>src/lib/screen-score.ts</code>.
-          </p>
+          <svg
+            viewBox="0 0 24 24"
+            className={`h-4 w-4 shrink-0 text-muted transition-transform duration-200 ${showMethod ? 'rotate-180' : ''}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+        <div className="collapse-panel" data-open={showMethod} id={methodId}>
+          <div className="collapse-inner">
+            <div className="mt-2 space-y-1 text-xs text-muted">
+              <p>
+                Each segment scores 0–100 from the data the CoinGecko megafilter already returns per pool —
+                no extra calls. Safety starts at 100 and loses points for thin liquidity (same bands as the
+                token page&apos;s Safety Check) and a young pool; mint authority, freeze authority and top-10
+                holders are <strong className="text-text">not checked here</strong> because they need a
+                per-token lookup — open the token page for the full Safety Check.
+              </p>
+              <p>
+                Smart money is neutral (50) in the screener: top-trader data is per token, not per pool, so it
+                is not fetched for every row. Momentum reads the 24h price change plus the buy share of 24h
+                trades. Liquidity reads pool depth plus 24h volume vs liquidity.
+              </p>
+              <p>
+                Total = Safety {Math.round(SCREEN_SCORE_CONFIG.weights.safety * 100)}% + Smart money{' '}
+                {Math.round(SCREEN_SCORE_CONFIG.weights.smartMoney * 100)}% + Momentum{' '}
+                {Math.round(SCREEN_SCORE_CONFIG.weights.momentum * 100)}% + Liquidity{' '}
+                {Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100)}%. BUY ≥{' '}
+                {SCREEN_SCORE_CONFIG.decisions.buyAt}, WATCH ≥ {SCREEN_SCORE_CONFIG.decisions.watchAt},
+                otherwise AVOID; a pool under{' '}
+                {formatLargeNumber(SCREEN_SCORE_CONFIG.hardGate.minLiquidityUsd)} liquidity is always AVOID.
+                All thresholds and weights live in <code>src/lib/screen-score.ts</code>.
+              </p>
+            </div>
+          </div>
         </div>
-      </details>
+      </div>
     </section>
   );
 }

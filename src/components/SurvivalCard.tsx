@@ -22,7 +22,7 @@ function isEmptyRow(lp: LaunchpadStats): boolean {
 export function SurvivalCard({ data, loading }: { data: SurvivalStudy | null; loading: boolean }) {
   if (loading) {
     return (
-      <section aria-label="Launchpad survival loading" className="glass-card animate-pulse p-5">
+      <section aria-label="Launchpad survival loading" className="glass-card card-lift animate-pulse p-5">
         <div className="h-4 w-44 rounded bg-overlay" />
         <div className="mt-2 h-5 w-2/3 rounded bg-overlay" />
         <div className="mt-1 h-3 w-1/2 rounded bg-overlay" />
@@ -41,7 +41,7 @@ export function SurvivalCard({ data, loading }: { data: SurvivalStudy | null; lo
   const allEmpty = data.launchpads.every(isEmptyRow);
 
   return (
-    <section aria-label="Launchpad survival study" className="glass-card animate-fade-up p-5">
+    <section aria-label="Launchpad survival study" className="glass-card card-lift animate-fade-up p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="section-title">Launchpad Survival</p>

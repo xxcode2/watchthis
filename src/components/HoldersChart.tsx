@@ -42,6 +42,9 @@ export function HoldersChart({ tokenAddress }: HoldersChartProps) {
   const [chart, setChart] = useState<HoldersChart | null>(null);
   const [loading, setLoading] = useState(true);
   const [hovered, setHovered] = useState<number | null>(null);
+  // Area fill fades in (opacity transition) each time new points arrive;
+  // the line itself replays .chart-draw via key={days} below.
+  const [areaOpacity, setAreaOpacity] = useState(0);
 
   const fetchChart = useCallback(async (d: HoldersChartDays) => {
     try {
@@ -77,6 +80,15 @@ export function HoldersChart({ tokenAddress }: HoldersChartProps) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- chart fetch: all setState calls happen after the awaited network response, not synchronously.
     void fetchChart(days);
   }, [fetchChart, days]);
+
+  // Area fade-in: once new points are in, fade the fill from 0 to 1.
+  // The opacity is reset to 0 in the range button below, so switching
+  // 7D/30D/Max replays the fade (the skeleton covers the gap in between).
+  useEffect(() => {
+    if (!chart) return;
+    const raf = requestAnimationFrame(() => setAreaOpacity(1));
+    return () => cancelAnimationFrame(raf);
+  }, [chart]);
 
   if (loading) return <SkeletonChart />;
 
@@ -124,7 +136,7 @@ export function HoldersChart({ tokenAddress }: HoldersChartProps) {
               type="button"
               role="tab"
               aria-selected={days === opt.value}
-              onClick={() => { setLoading(true); setDays(opt.value); }}
+              onClick={() => { setLoading(true); setAreaOpacity(0); setDays(opt.value); }}
               className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors duration-200 ${
                 days === opt.value
                   ? 'bg-brand text-on-brand'
@@ -197,10 +209,14 @@ export function HoldersChart({ tokenAddress }: HoldersChartProps) {
           <path
             d={`M ${scaleX(0)} ${scaleY(points[0].holders)} ${points.map((p, i) => `L ${scaleX(i)} ${scaleY(p.holders)}`).join(' ')} L ${scaleX(points.length - 1)} ${chartHeight + 12} L ${scaleX(0)} ${chartHeight + 12} Z`}
             fill="url(#holdersArea)"
+            style={{ opacity: areaOpacity, transition: 'opacity 300ms ease-out' }}
           />
           {/* Line */}
           <path
+            key={days}
             d={`M ${scaleX(0)} ${scaleY(points[0].holders)} ${points.map((p, i) => `L ${scaleX(i)} ${scaleY(p.holders)}`).join(' ')}`}
+            pathLength={1}
+            className="chart-draw"
             fill="none"
             stroke={lineColor}
             strokeWidth="2"

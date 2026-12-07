@@ -36,6 +36,9 @@ export function PriceChart({ poolAddress, change24h, change7d }: PriceChartProps
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
+  // Area fill fades in (opacity transition) each time new candles arrive;
+  // the line itself replays .chart-draw via key={timeframe} below.
+  const [areaOpacity, setAreaOpacity] = useState(0);
 
   const fetchChart = useCallback(async (tf: 'day' | 'week') => {
     try {
@@ -71,6 +74,15 @@ export function PriceChart({ poolAddress, change24h, change7d }: PriceChartProps
     // eslint-disable-next-line react-hooks/set-state-in-effect -- chart fetch: all setState calls happen after the awaited network response, not synchronously.
     void fetchChart(timeframe);
   }, [fetchChart, timeframe]);
+
+  // Area fade-in: once new candles are in, fade the fill from 0 to 1.
+  // The opacity is reset to 0 in the timeframe button below, so switching
+  // 24H/7D replays the fade (the skeleton covers the gap in between).
+  useEffect(() => {
+    if (candles.length === 0) return;
+    const raf = requestAnimationFrame(() => setAreaOpacity(1));
+    return () => cancelAnimationFrame(raf);
+  }, [candles]);
 
   if (loading) return <SkeletonChart />;
 
@@ -144,7 +156,7 @@ export function PriceChart({ poolAddress, change24h, change7d }: PriceChartProps
               type="button"
               role="tab"
               aria-selected={timeframe === tf}
-              onClick={() => { setLoading(true); setTimeframe(tf); }}
+              onClick={() => { setLoading(true); setAreaOpacity(0); setTimeframe(tf); }}
               className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors duration-200 ${
                 timeframe === tf
                   ? 'bg-brand text-on-brand'
@@ -206,7 +218,7 @@ export function PriceChart({ poolAddress, change24h, change7d }: PriceChartProps
             );
           })}
           {/* Area under closes */}
-          <path d={areaPath} fill="url(#chartArea)" />
+          <path d={areaPath} fill="url(#chartArea)" style={{ opacity: areaOpacity, transition: 'opacity 300ms ease-out' }} />
           {/* Volume bars */}
           {maxVolume > 0 && candles.map((c, i) => (
             <rect
@@ -221,7 +233,10 @@ export function PriceChart({ poolAddress, change24h, change7d }: PriceChartProps
           ))}
           {/* Smooth line through closes */}
           <path
+            key={timeframe}
             d={linePath}
+            pathLength={1}
+            className="chart-draw"
             fill="none"
             stroke={trendColor}
             strokeWidth="2"

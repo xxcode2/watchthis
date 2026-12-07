@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import type { NormalizedPool } from '@/lib/types';
 import { formatAge, formatLargeNumber, formatPercent } from '@/lib/format';
 import { formatPriceFull } from '@/components/display-format';
+import { usePrevious } from '@/lib/motion';
 
 type Pool = NormalizedPool;
 
@@ -71,6 +72,107 @@ function TokenAvatar({ pool }: { pool: Pool }) {
 
 function num(value: number | null | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * Flash direction for a value vs its previous render: 'up' / 'down' /
+ * null (first mount, unchanged, or either side missing). Only the cell
+ * whose value actually changed flashes.
+ */
+function flashClass(
+  value: number | null | undefined,
+  prev: number | null | undefined,
+): 'animate-flash-up' | 'animate-flash-down' | undefined {
+  if (prev === undefined || prev === null || value === null || value === undefined) return undefined;
+  if (value === prev) return undefined;
+  return value > prev ? 'animate-flash-up' : 'animate-flash-down';
+}
+
+function TokenRow({
+  pool,
+  index,
+  columns,
+  onStarClick,
+  isStarred,
+  showAge,
+}: {
+  pool: Pool;
+  index: number;
+  columns: TokenTableProps['columns'];
+  onStarClick?: (pool: Pool) => void;
+  isStarred?: (poolAddress: string) => boolean;
+  showAge: boolean;
+}) {
+  const token = pool.base_token;
+  const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
+  const starred = isStarred?.(pool.address) ?? false;
+  const prevPrice = usePrevious(pool.price_usd);
+  const prevChange = usePrevious(pool.price_change_percentage_24h);
+  const priceFlash = flashClass(pool.price_usd, prevPrice);
+  const changeFlash = flashClass(pool.price_change_percentage_24h, prevChange);
+  return (
+    <tr
+      className="animate-row-in border-b border-border transition-colors duration-200 last:border-0 hover:bg-overlay"
+      style={{ animationDelay: `${Math.min(index, 9) * 25}ms` }}
+    >
+      {onStarClick && (
+        <td className="px-3 py-4 text-center">
+          <StarButton
+            filled={starred}
+            onClick={() => onStarClick(pool)}
+            label={starred ? `Remove ${token?.symbol ?? 'token'} from watchlist` : `Add ${token?.symbol ?? 'token'} to watchlist`}
+          />
+        </td>
+      )}
+      {columns.includes('token') && (
+        <td className="px-4 py-4">
+          <Link href={`/token/${pool.address}`} className="group flex items-center gap-3">
+            <TokenAvatar pool={pool} />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold text-text group-hover:underline">
+                {token?.name ?? 'Unknown Token'}
+              </span>
+              <span className="block text-xs text-muted">
+                {(token?.symbol ?? 'UNKNOWN').toUpperCase()}
+                {pool.dex ? ` · ${pool.dex}` : ''}
+              </span>
+            </span>
+          </Link>
+        </td>
+      )}
+      {columns.includes('price') && (
+        <td className="px-4 py-4 text-right font-medium tabular-nums text-text">
+          {/* key remounts the span on value change so the flash
+              animation re-triggers; unchanged cells never flash. */}
+          <span key={String(pool.price_usd)} className={priceFlash}>
+            {formatPriceFull(pool.price_usd)}
+          </span>
+        </td>
+      )}
+      {columns.includes('change24h') && (
+        <td className="px-4 py-4 text-right">
+          <span key={String(pool.price_change_percentage_24h)} className={changeFlash}>
+            <span className={changeColor === 'green' ? 'pill-up' : changeColor === 'red' ? 'pill-down' : 'text-xs font-bold tabular-nums text-muted'}>
+              {changeColor === 'green' ? '▲ ' : changeColor === 'red' ? '▼ ' : ''}
+              {changeText}
+            </span>
+          </span>
+        </td>
+      )}
+      {columns.includes('volume24h') && (
+        <td className="px-4 py-4 text-right tabular-nums text-muted">{formatLargeNumber(pool.volume_usd_24h)}</td>
+      )}
+      {columns.includes('liquidity') && (
+        <td className="px-4 py-4 text-right tabular-nums text-muted">{formatLargeNumber(pool.liquidity_usd)}</td>
+      )}
+      {columns.includes('fdv') && (
+        <td className="px-4 py-4 text-right tabular-nums text-muted">{formatLargeNumber(pool.fdv_usd)}</td>
+      )}
+      {columns.includes('age') && showAge && (
+        <td className="px-4 py-4 text-right text-sm text-muted">{formatAge(pool.created_at)}</td>
+      )}
+    </tr>
+  );
 }
 
 export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = false, defaultSortKey = 'price', defaultSortDir = 'desc' }: TokenTableProps) {
@@ -167,66 +269,19 @@ export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = f
             </tr>
           </thead>
           <tbody>
-            {sortedPools.map((pool) => {
-              const token = pool.base_token;
-              const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
-              const starred = isStarred?.(pool.address) ?? false;
-              return (
-                <tr
-                  key={pool.id}
-                  className="border-b border-border transition-colors duration-200 last:border-0 hover:bg-overlay"
-                >
-                  {onStarClick && (
-                    <td className="px-3 py-4 text-center">
-                      <StarButton
-                        filled={starred}
-                        onClick={() => onStarClick(pool)}
-                        label={starred ? `Remove ${token?.symbol ?? 'token'} from watchlist` : `Add ${token?.symbol ?? 'token'} to watchlist`}
-                      />
-                    </td>
-                  )}
-                  {columns.includes('token') && (
-                    <td className="px-4 py-4">
-                      <Link href={`/token/${pool.address}`} className="group flex items-center gap-3">
-                        <TokenAvatar pool={pool} />
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-semibold text-text group-hover:underline">
-                            {token?.name ?? 'Unknown Token'}
-                          </span>
-                          <span className="block text-xs text-muted">
-                            {(token?.symbol ?? 'UNKNOWN').toUpperCase()}
-                            {pool.dex ? ` · ${pool.dex}` : ''}
-                          </span>
-                        </span>
-                      </Link>
-                    </td>
-                  )}
-                  {columns.includes('price') && (
-                    <td className="px-4 py-4 text-right font-medium tabular-nums text-text">{formatPriceFull(pool.price_usd)}</td>
-                  )}
-                  {columns.includes('change24h') && (
-                    <td className="px-4 py-4 text-right">
-                      <span className={changeColor === 'green' ? 'pill-up' : changeColor === 'red' ? 'pill-down' : 'text-xs font-bold tabular-nums text-muted'}>
-                        {changeColor === 'green' ? '▲ ' : changeColor === 'red' ? '▼ ' : ''}
-                        {changeText}
-                      </span>
-                    </td>
-                  )}
-                  {columns.includes('volume24h') && (
-                    <td className="px-4 py-4 text-right tabular-nums text-muted">{formatLargeNumber(pool.volume_usd_24h)}</td>
-                  )}
-                  {columns.includes('liquidity') && (
-                    <td className="px-4 py-4 text-right tabular-nums text-muted">{formatLargeNumber(pool.liquidity_usd)}</td>
-                  )}
-                  {columns.includes('fdv') && (
-                    <td className="px-4 py-4 text-right tabular-nums text-muted">{formatLargeNumber(pool.fdv_usd)}</td>
-                  )}
-                  {columns.includes('age') && showAge && (
-                    <td className="px-4 py-4 text-right text-sm text-muted">{formatAge(pool.created_at)}</td>
-                  )}
-                </tr>
-              );
-            })}
+            {/* Rows stay keyed by pool id, so the 60s refresh does NOT
+                replay the row-in animation — only mount / tab switch does. */}
+            {sortedPools.map((pool, i) => (
+              <TokenRow
+                key={pool.id}
+                pool={pool}
+                index={i}
+                columns={columns}
+                onStarClick={onStarClick}
+                isStarred={isStarred}
+                showAge={showAge}
+              />
+            ))}
           </tbody>
         </table>
       </div>

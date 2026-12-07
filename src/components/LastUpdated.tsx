@@ -48,7 +48,7 @@ export function LastUpdated({ lastUpdated }: LastUpdatedProps) {
 
   return (
     <span
-      className={`inline-flex cursor-help items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
+      className={`inline-flex cursor-help items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors duration-300 ${
         stale
           ? 'border-amber-400/30 bg-amber-400/10 text-amber-300'
           : 'border-brand/30 bg-brand/10 text-brand'
