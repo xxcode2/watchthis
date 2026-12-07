@@ -1,6 +1,9 @@
 import type {
   CacheEntry,
   Category,
+  HolderPoint,
+  HoldersChart,
+  HoldersChartDays,
   LaunchpadStats,
   Narratives,
   NormalizedPool,
@@ -929,4 +932,73 @@ export async function getTopTraders(tokenAddress: string): Promise<TopTrader[]> 
     });
   }
   return rows.slice(0, 5);
+}
+
+// ---------------------------------------------------------------------------
+// Holders chart (historical holder count, Analyst plan and above)
+// ---------------------------------------------------------------------------
+
+/**
+ * Historical holder count for one token. Verified contract (CoinGecko
+ * docs, "Historical Token Holders Chart by Token Address",
+ * docs.coingecko.com/reference/token-holders-chart-token-address,
+ * updated 2026-11-20):
+ *   GET /onchain/networks/solana/tokens/{token_address}/holders_chart?days={7|30|max}
+ *   -> { data: { id, type: "token_holders_snapshot",
+ *        attributes: { token_holders_list: [[ISO-timestamp, holder_count], ...] } },
+ *        meta: { token: { name, symbol, coingecko_coin_id, address } } }
+ * `days`: '7' = all points, '30' = daily (30 intervals), 'max' = weekly.
+ * Beta, Analyst plan or above; cache/update every 60s. The endpoint
+ * carries holder counts only — there is no top-10-share history, so
+ * the current top-10 share is attached as a static snapshot from the
+ * free Token Info endpoint.
+ *
+ * Accepts a pool or a token mint address (resolved like safety / smart
+ * money). Returns null on any failure — unsupported token, wrong plan,
+ * or upstream error — so callers hide the panel instead of breaking
+ * the page. Results are memoised by fetchCoinGecko's 60s cache.
+ */
+export async function getHoldersChart(
+  address: string,
+  days: HoldersChartDays = '30',
+): Promise<HoldersChart | null> {
+  try {
+    const pool = await getPoolForAddress(address);
+    const mint = pool.base_token.address;
+    const response = await fetchCoinGecko<unknown>(
+      `/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/holders_chart`,
+      { days },
+    );
+    if (!isRecord(response) || !isRecord(response.data) || !isRecord(response.data.attributes)) {
+      return null;
+    }
+    const list = response.data.attributes.token_holders_list;
+    if (!Array.isArray(list)) return null;
+    const points: HolderPoint[] = [];
+    for (const row of list) {
+      if (!Array.isArray(row) || row.length < 2) continue;
+      const rawTime = row[0];
+      const timeMs =
+        typeof rawTime === 'string' ? Date.parse(rawTime) : toNum(rawTime) * 1000;
+      const holders = toNumOrNull(row[1]);
+      if (!Number.isFinite(timeMs) || holders === null || holders < 0) continue;
+      points.push({ time: Math.floor(timeMs / 1000), holders });
+    }
+    points.sort((a, b) => a.time - b.time);
+    // A one-point series is not a trend; treat it as no data.
+    if (points.length < 2) return null;
+    const info = await getTokenHolderInfo(mint).catch(() => ({
+      holderCount: null,
+      top10Share: null,
+    }));
+    return {
+      tokenAddress: mint,
+      days,
+      points,
+      currentHolders: info.holderCount,
+      top10Share: info.top10Share,
+    };
+  } catch {
+    return null;
+  }
 }

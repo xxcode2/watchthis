@@ -132,6 +132,31 @@ export interface TopTrader {
   explorerUrl: string;
 }
 
+/** One point of the holders-over-time series (Unix seconds). */
+export interface HolderPoint {
+  time: number;
+  holders: number;
+}
+
+/** `days` values for the CoinGecko holders chart: 7 = all points, 30 = daily, max = weekly. */
+export type HoldersChartDays = '7' | '30' | 'max';
+
+/**
+ * Holders chart for one token: holder count over time from CoinGecko
+ * (Beta, Analyst+). The endpoint has no top-10-share history, so the
+ * current top-10 share is included as a static snapshot from the free
+ * Token Info endpoint instead.
+ */
+export interface HoldersChart {
+  tokenAddress: string;
+  days: HoldersChartDays;
+  points: HolderPoint[];
+  /** Current holder count from Token Info (context, not part of the series). */
+  currentHolders: number | null;
+  /** Current top-10 share of supply (%) from Token Info, or null. */
+  top10Share: number | null;
+}
+
 /** Smart money: the wallets that made the most on this token. */
 export interface SmartMoney {
   tokenAddress: string;

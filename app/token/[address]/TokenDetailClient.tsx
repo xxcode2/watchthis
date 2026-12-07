@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
+import { HoldersChart } from '@/components/HoldersChart';
 import { MoverPanel } from '@/components/MoverPanel';
 import { PriceChart } from '@/components/PriceChart';
 import { SafetyPanel } from '@/components/SafetyPanel';
@@ -263,6 +264,8 @@ function TokenDetailContent() {
         <MoverPanel insight={mover} loading={moverLoading} />
 
         <SafetyPanel safety={safety} loading={safetyLoading} />
+
+        <HoldersChart tokenAddress={token.address} />
 
         <SwapPanel pool={pool} />
 
