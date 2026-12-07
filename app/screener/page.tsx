@@ -39,7 +39,7 @@ function money(value: number): string {
 }
 
 const selectClass =
-  'w-full rounded-lg border border-white/10 bg-[#12181F] px-3 py-2.5 text-base text-white focus:border-[#10B981] focus:outline-none sm:py-2 sm:text-sm';
+  'w-full rounded-xl border border-white/10 bg-[#12181F] px-3 py-2.5 text-base text-white transition-all focus:border-[#10B981]/60 focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 sm:py-2 sm:text-sm';
 
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -188,7 +188,7 @@ export default function ScreenerPage() {
         watchlistCount={watchlist.length}
       />
       <main className="mx-auto max-w-7xl space-y-6 overflow-x-hidden px-4 py-6 sm:px-6">
-        <section aria-label="Screener" className="glass-card animate-fade-up p-5 sm:p-6">
+        <section aria-label="Screener" className="glass-card animate-fade-up p-6">
           <p className="section-title">Screener</p>
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Find pools that match your rules</h1>
           <p className="mt-1 text-sm text-[#9CA3AF]">
@@ -201,7 +201,7 @@ export default function ScreenerPage() {
             onClick={() => setFiltersOpen((open) => !open)}
             aria-expanded={filtersOpen}
             aria-controls="screener-filters"
-            className="mt-5 flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2.5 text-left text-sm font-semibold text-[#F3F4F6] hover:border-[#10B981]/50"
+            className="mt-5 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-left text-sm font-semibold text-[#F3F4F6] transition-colors hover:border-[#10B981]/50"
           >
             <span className="flex min-w-0 flex-wrap items-center gap-2">
               <span>Filters</span>
@@ -341,7 +341,7 @@ export default function ScreenerPage() {
         {loading ? (
           <SkeletonTable />
         ) : error ? (
-          <section className="glass-card p-5 sm:p-6" aria-label="Screener error">
+          <section className="glass-card p-6" aria-label="Screener error">
             <p className="font-semibold text-[#EF4444]">Could not load pools</p>
             <p className="mt-1 text-sm text-[#9CA3AF]">{error}</p>
             <p className="mt-2 text-xs text-[#9CA3AF]">
@@ -350,12 +350,12 @@ export default function ScreenerPage() {
             </p>
           </section>
         ) : pools.length === 0 ? (
-          <section className="glass-card p-5 text-center sm:p-6" aria-label="No results">
+          <section className="glass-card p-6 text-center" aria-label="No results">
             <p className="font-semibold">No pools match these filters</p>
             <p className="mt-1 text-sm text-[#9CA3AF]">Loosen a filter — lower the minimums or widen the age range.</p>
           </section>
         ) : (
-          <section aria-label="Screener results" className="glass-card animate-fade-up p-5 sm:p-6">
+          <section aria-label="Screener results" className="glass-card animate-fade-up p-6">
             {/* Desktop: the full sortable table. */}
             <div className="hidden sm:block">
               <TokenTable
@@ -372,7 +372,7 @@ export default function ScreenerPage() {
                 const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
                 const starred = isStarred(pool.address);
                 return (
-                  <li key={pool.id} className="animate-fade-up rounded-xl border border-white/10 bg-white/[0.03] p-4" style={{ animationDelay: `${Math.min(idx, 8) * 40}ms` }}>
+                  <li key={pool.id} className="animate-fade-up rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4" style={{ animationDelay: `${Math.min(idx, 8) * 40}ms` }}>
                     <div className="flex items-center gap-3">
                       <CardAvatar pool={pool} />
                       <Link href={`/token/${pool.address}`} className="min-w-0 flex-1">
@@ -395,8 +395,10 @@ export default function ScreenerPage() {
                       </div>
                       <div>
                         <p className="text-xs uppercase tracking-wider text-[#9CA3AF]">24h change</p>
-                        <p className={`font-mono tabular-nums font-semibold ${changeColor === 'green' ? 'text-[#10B981]' : changeColor === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'}`}>
-                          {changeText}
+                        <p className="mt-1">
+                          <span className={changeColor === 'green' ? 'pill-up' : changeColor === 'red' ? 'pill-down' : 'pill-flat'}>
+                            {changeText}
+                          </span>
                         </p>
                       </div>
                       <div>

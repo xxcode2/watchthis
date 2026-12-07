@@ -30,7 +30,7 @@ const STATUS_ICON: Record<SafetyStatus, { mark: string; classes: string }> = {
 export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; loading: boolean }) {
   if (loading) {
     return (
-      <section aria-label="Safety check loading" className="glass-card animate-pulse p-5 sm:p-6">
+      <section aria-label="Safety check loading" className="glass-card animate-pulse p-6">
         <div className="h-5 w-44 rounded bg-white/10" />
         <div className="mt-3 h-7 w-1/2 rounded bg-white/10" />
         <div className="mt-4 space-y-2">
@@ -47,7 +47,7 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
   const unknowns = safety.checks.filter((c) => c.status === 'unknown').length;
 
   return (
-    <section aria-label="Token safety check" className="glass-card animate-fade-up p-5 sm:p-6">
+    <section aria-label="Token safety check" className="glass-card animate-fade-up p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="section-title">Safety Check</p>
@@ -61,7 +61,7 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
         </span>
       </div>
 
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
         <div
           className={`h-full rounded-full ${
             safety.verdict === 'healthy'
@@ -74,11 +74,11 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
         />
       </div>
 
-      <ul className="mt-4 space-y-3">
+      <ul className="mt-4 divide-y divide-white/5">
         {safety.checks.map((check) => {
           const icon = STATUS_ICON[check.status];
           return (
-            <li key={check.id} className="flex items-start gap-3">
+            <li key={check.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
               <span
                 aria-hidden="true"
                 className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${icon.classes}`}

@@ -145,7 +145,7 @@ export default function SwapPage() {
         watchlistCount={watchlist.length}
       />
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
-        <section aria-label="Swap" className="glass-card animate-fade-up p-5 sm:p-6">
+        <section aria-label="Swap" className="glass-card animate-fade-up p-6">
           <p className="section-title">Swap</p>
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Trade any Solana token</h1>
           <p className="mt-1 text-sm text-[#9CA3AF]">
@@ -274,7 +274,7 @@ export default function SwapPage() {
         </section>
 
         {pool && token ? (
-          <section aria-label="Selected token" className="glass-card animate-fade-up p-5 sm:p-6">
+          <section aria-label="Selected token" className="glass-card animate-fade-up p-6">
             <div className="flex flex-wrap items-center gap-3">
               {token.image ? (
                 <Image src={token.image} alt="" width={40} height={40} unoptimized className="h-10 w-10 rounded-full bg-[#1F2937] object-cover ring-1 ring-white/10" />
@@ -302,7 +302,7 @@ export default function SwapPage() {
             </p>
           </section>
         ) : (
-          <section className="glass-card p-5 text-center sm:p-6" aria-label="No token selected">
+          <section className="glass-card p-6 text-center" aria-label="No token selected">
             <p className="font-semibold">No token selected yet</p>
             <p className="mt-1 text-sm text-[#9CA3AF]">Pick a trending token above, search for one, or paste its mint address.</p>
           </section>

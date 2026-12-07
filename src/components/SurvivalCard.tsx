@@ -10,7 +10,7 @@ function pct(value: number | null): string {
 export function SurvivalCard({ data, loading }: { data: SurvivalStudy | null; loading: boolean }) {
   if (loading) {
     return (
-      <section aria-label="Launchpad survival loading" className="glass-card animate-pulse p-5 sm:p-6">
+      <section aria-label="Launchpad survival loading" className="glass-card animate-pulse p-6">
         <div className="h-5 w-52 rounded bg-white/10" />
         <div className="mt-3 h-7 w-2/3 rounded bg-white/10" />
         <div className="mt-4 space-y-2">
@@ -27,7 +27,7 @@ export function SurvivalCard({ data, loading }: { data: SurvivalStudy | null; lo
   const leader = data.launchpads[0];
 
   return (
-    <section aria-label="Launchpad survival study" className="glass-card animate-fade-up p-5 sm:p-6">
+    <section aria-label="Launchpad survival study" className="glass-card animate-fade-up p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="section-title">Launchpad Survival</p>
@@ -48,39 +48,39 @@ export function SurvivalCard({ data, loading }: { data: SurvivalStudy | null; lo
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead>
-            <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-[#9CA3AF]">
-              <th className="py-2 pr-2 font-medium">Launchpad</th>
-              <th className="px-2 py-2 text-right font-medium">Alive after 7d</th>
-              <th className="px-2 py-2 text-right font-medium">Alive after 30d</th>
-              <th className="px-2 py-2 text-right font-medium">Traded in 24h (7d)</th>
-              <th className="py-2 pl-2 text-right font-medium">Median FDV of survivors</th>
+            <tr className="border-b border-white/[0.08] text-[11px] uppercase tracking-[0.12em] text-[#9CA3AF]">
+              <th className="py-3 pr-2 font-semibold">Launchpad</th>
+              <th className="px-2 py-3 text-right font-semibold">Alive after 7d</th>
+              <th className="px-2 py-3 text-right font-semibold">Alive after 30d</th>
+              <th className="px-2 py-3 text-right font-semibold">Traded in 24h (7d)</th>
+              <th className="py-3 pl-2 text-right font-semibold">Median FDV of survivors</th>
             </tr>
           </thead>
           <tbody>
             {data.launchpads.map((lp) => (
-              <tr key={lp.dex} className="border-b border-white/5 last:border-0">
-                <td className="py-3 pr-2">
+              <tr key={lp.dex} className="border-b border-white/5 transition-colors last:border-0 hover:bg-white/[0.03]">
+                <td className="py-3.5 pr-2">
                   <p className="font-semibold">{lp.label}</p>
                   <p className="text-xs text-[#9CA3AF]">
                     {lp.sample7d} sampled (7d) · {lp.sample30d} (30d)
                   </p>
                 </td>
                 <td
-                  className={`px-2 py-3 text-right font-bold ${
+                  className={`px-2 py-3.5 text-right font-bold tabular-nums ${
                     lp.survived7d === null ? 'text-[#9CA3AF]' : lp.survived7d >= 50 ? 'text-[#10B981]' : lp.survived7d >= 20 ? 'text-amber-300' : 'text-[#EF4444]'
                   }`}
                 >
                   {pct(lp.survived7d)}
                 </td>
                 <td
-                  className={`px-2 py-3 text-right font-bold ${
+                  className={`px-2 py-3.5 text-right font-bold tabular-nums ${
                     lp.survived30d === null ? 'text-[#9CA3AF]' : lp.survived30d >= 50 ? 'text-[#10B981]' : lp.survived30d >= 20 ? 'text-amber-300' : 'text-[#EF4444]'
                   }`}
                 >
                   {pct(lp.survived30d)}
                 </td>
-                <td className="px-2 py-3 text-right">{pct(lp.traded7d)}</td>
-                <td className="py-3 pl-2 text-right font-mono">
+                <td className="px-2 py-3.5 text-right tabular-nums">{pct(lp.traded7d)}</td>
+                <td className="py-3.5 pl-2 text-right font-medium tabular-nums">
                   {lp.medianFdv7d !== null ? formatLargeNumber(lp.medianFdv7d) : '—'}
                 </td>
               </tr>

@@ -184,7 +184,7 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
           : null;
 
   return (
-    <section className="rounded-xl border border-white/10 bg-[#111827] p-5">
+    <section className="glass-card p-6">
       <h2 className="section-title mb-1">Trade {token.symbol}</h2>
       <p className="mb-4 text-sm text-[#9CA3AF]">
         Swap on Solana via Jupiter. Your wallet signs — WatchThis never holds your funds.
@@ -197,15 +197,15 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
         </div>
       ) : (
         <>
-          <div className="mb-4 flex gap-2">
+          <div className="mb-4 flex gap-1 rounded-xl bg-black/30 p-1 ring-1 ring-white/[0.06]">
             <button
               type="button"
               onClick={() => {
                 setSide('buy');
                 reset();
               }}
-              className={`min-h-11 flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                side === 'buy' ? 'bg-[#10B981] text-black' : 'bg-white/5 text-[#9CA3AF] hover:text-white'
+              className={`min-h-10 flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-all ${
+                side === 'buy' ? 'bg-[#10B981] text-[#06281c] shadow-lg shadow-[#10B981]/20' : 'text-[#9CA3AF] hover:text-white'
               }`}
             >
               Buy
@@ -216,8 +216,8 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
                 setSide('sell');
                 reset();
               }}
-              className={`min-h-11 flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                side === 'sell' ? 'bg-[#EF4444] text-white' : 'bg-white/5 text-[#9CA3AF] hover:text-white'
+              className={`min-h-10 flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-all ${
+                side === 'sell' ? 'bg-[#EF4444] text-white shadow-lg shadow-[#EF4444]/20' : 'text-[#9CA3AF] hover:text-white'
               }`}
             >
               Sell
@@ -238,7 +238,7 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
                 step="0.01"
                 value={buyAmount}
                 onChange={(e) => setBuyAmount(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 font-mono text-lg outline-none focus:border-[#10B981]"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-lg font-semibold tabular-nums outline-none transition-all focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
               />
               <div className="mt-2 flex gap-2">
                 {BUY_CHIPS.map((chip) => (
@@ -280,7 +280,7 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
             </div>
           )}
 
-          <div className="mt-4 rounded-lg bg-black/30 p-3 text-sm">
+          <div className="mt-4 rounded-xl border border-white/[0.06] bg-white/[0.03] p-3.5 text-sm">
             {quoteLoading ? (
               <p className="text-[#9CA3AF]">Fetching quote…</p>
             ) : quoteError ? (
@@ -306,8 +306,8 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
             type="button"
             onClick={() => void handleSwap()}
             disabled={!canSwap}
-            className={`mt-4 w-full rounded-lg px-4 py-3 text-sm font-bold ${
-              side === 'buy' ? 'bg-[#10B981] text-black' : 'bg-[#EF4444] text-white'
+            className={`mt-4 w-full rounded-xl px-4 py-3 text-sm font-bold transition-all ${
+              side === 'buy' ? 'bg-[#10B981] text-[#06281c] hover:brightness-110' : 'bg-[#EF4444] text-white hover:brightness-110'
             } disabled:cursor-not-allowed disabled:opacity-40`}
           >
             {status === 'building' || status === 'signing' || status === 'sending'

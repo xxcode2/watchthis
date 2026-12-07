@@ -1,31 +1,37 @@
 @import 'tailwindcss';
 
+@theme {
+  /* Inter (loaded via next/font in layout.tsx) becomes the default sans. */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
   }
   body {
     background:
-      radial-gradient(900px 500px at 85% -10%, rgba(16, 185, 129, 0.12), transparent 60%),
-      radial-gradient(700px 400px at -10% 20%, rgba(6, 214, 160, 0.07), transparent 60%),
-      linear-gradient(135deg, #0b0f14, #0f1419 55%, #1a1f2e);
+      radial-gradient(1000px 520px at 80% -10%, rgba(16, 185, 129, 0.1), transparent 60%),
+      radial-gradient(700px 420px at -10% 15%, rgba(6, 214, 160, 0.05), transparent 60%),
+      linear-gradient(180deg, #0a0e13, #0b0f14 60%, #0d1117);
     background-attachment: fixed;
     color: #f3f4f6;
     font-feature-settings: 'tnum';
+    -webkit-font-smoothing: antialiased;
   }
   input,
   textarea,
   select {
-    @apply rounded border border-[#1F2937] bg-[#111827] px-3 py-2 text-[#F3F4F6] placeholder-[#9CA3AF] transition-all duration-300;
+    @apply rounded-xl border border-white/10 bg-[#111827] px-3 py-2 text-[#F3F4F6] placeholder-[#9CA3AF] transition-colors duration-200;
   }
   input:focus,
   textarea:focus,
   select:focus {
-    @apply border-[#10B981] outline-none;
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+    @apply border-[#10B981]/60 outline-none;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
   }
   button {
-    @apply transition-all duration-300;
+    @apply transition-all duration-200;
   }
   ::selection {
     background: rgba(16, 185, 129, 0.35);
@@ -56,20 +62,36 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] px-4 py-2 text-sm font-semibold text-[#0B0F14] transition-all duration-300 hover:scale-[1.03] hover:shadow-lg hover:shadow-[#10B981]/30 active:scale-[0.98];
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] px-4 py-2 text-sm font-semibold text-[#06281c] transition-all duration-200 hover:brightness-110 hover:shadow-lg hover:shadow-[#10B981]/25 active:translate-y-px;
   }
   .btn-ghost {
-    @apply inline-flex items-center gap-2 rounded-xl border border-white/10 px-3.5 py-2 text-sm font-medium text-[#F3F4F6] transition-all duration-300 hover:border-[#10B981]/50 hover:bg-white/5 active:scale-[0.98];
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2 text-sm font-medium text-[#F3F4F6] transition-all duration-200 hover:border-white/20 hover:bg-white/[0.05] active:translate-y-px;
   }
   .stat-card {
-    @apply rounded-xl border border-white/10 bg-gradient-to-br from-[#111827] to-[#0F1419] p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#10B981]/40 hover:shadow-lg hover:shadow-[#10B981]/10;
+    @apply rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.03] to-white/[0.01] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#10B981]/30 hover:shadow-lg hover:shadow-black/40;
   }
   .section-title {
-    @apply bg-gradient-to-r from-[#10B981] to-[#059669] bg-clip-text text-sm font-bold uppercase tracking-widest text-transparent;
+    @apply bg-gradient-to-r from-[#10B981] to-[#059669] bg-clip-text text-[11px] font-bold uppercase tracking-[0.14em] text-transparent;
   }
   .glass-card {
-    @apply rounded-xl border border-white/10 bg-[#111827]/60 backdrop-blur-xl;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    @apply rounded-[20px] border border-white/[0.08] bg-gradient-to-b from-[#10161d] to-[#0c1116];
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.03),
+      0 16px 40px -16px rgba(0, 0, 0, 0.6);
+  }
+  /* Soft change pills: green/red on a tinted background instead of bare text. */
+  .pill-up {
+    @apply inline-flex items-center whitespace-nowrap rounded-full bg-[#10B981]/[0.12] px-2 py-0.5 text-xs font-bold tabular-nums text-[#34D399];
+  }
+  .pill-down {
+    @apply inline-flex items-center whitespace-nowrap rounded-full bg-[#EF4444]/[0.12] px-2 py-0.5 text-xs font-bold tabular-nums text-[#F87171];
+  }
+  .pill-flat {
+    @apply inline-flex items-center whitespace-nowrap rounded-full bg-white/[0.06] px-2 py-0.5 text-xs font-bold tabular-nums text-[#9CA3AF];
+  }
+  /* Hover lift for interactive cards. */
+  .card-hover {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:border-white/[0.14] hover:shadow-xl hover:shadow-black/40;
   }
   .hero-3d {
     transform-style: preserve-3d;
@@ -127,7 +149,7 @@
   font-weight: 600 !important;
   height: 40px !important;
   padding: 0 16px !important;
-  color: #ffffff !important;
+  color: #06281c !important;
 }
 .wallet-adapter-button:hover {
   background: #059669 !important;

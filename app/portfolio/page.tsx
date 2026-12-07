@@ -151,6 +151,12 @@ export default function PortfolioPage() {
 
         {!connected ? (
           <div className="glass-card animate-fade-up p-6 text-center sm:p-10">
+            <span aria-hidden="true" className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#10B981]/10 ring-1 ring-[#10B981]/30">
+              <svg viewBox="0 0 24 24" className="h-6 w-6 text-[#34D399]" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="6" width="18" height="14" rx="3" />
+                <path d="M3 10h18" />
+              </svg>
+            </span>
             <h2 className="text-xl font-bold">Connect your Solana wallet</h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-[#D1D5DB]">
               Connect Phantom, Solflare or Backpack to see your token balances, live prices and total portfolio
@@ -164,13 +170,13 @@ export default function PortfolioPage() {
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="stat-card">
-                <p className="text-sm text-[#9CA3AF]">Total value</p>
-                <p className="mt-2 font-mono text-2xl font-bold">{formatLargeNumber(totalValue)}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">Total value</p>
+                <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight">{formatLargeNumber(totalValue)}</p>
               </div>
               <div className="stat-card">
-                <p className="text-sm text-[#9CA3AF]">24h change</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">24h change</p>
                 <p
-                  className={`mt-2 font-mono text-2xl font-bold ${
+                  className={`mt-2 text-2xl font-bold tabular-nums tracking-tight ${
                     change.color === 'green' ? 'text-[#10B981]' : change.color === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'
                   }`}
                 >
@@ -178,7 +184,7 @@ export default function PortfolioPage() {
                 </p>
               </div>
               <div className="stat-card">
-                <p className="text-sm text-[#9CA3AF]">Wallet</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">Wallet</p>
                 <p className="mt-2 break-all font-mono text-sm font-bold text-[#34D399]">
                   {publicKey ? `${publicKey.toBase58().slice(0, 6)}…${publicKey.toBase58().slice(-4)}` : '—'}
                 </p>
@@ -189,38 +195,47 @@ export default function PortfolioPage() {
             {loading && holdings.length === 0 ? (
               <SkeletonTable />
             ) : error ? (
-              <div className="rounded-xl border border-red-800/60 bg-red-900/20 p-6" role="alert">
-                <h2 className="text-lg font-bold">Could not load your portfolio</h2>
-                <p className="mt-2 text-[#D1D5DB]">{error}</p>
-                <button type="button" onClick={() => void fetchHoldings()} className="btn-primary mt-4">
-                  Retry
-                </button>
+              <div className="flex items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-5" role="alert">
+                <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-sm font-bold text-[#FCA5A5]">!</span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-bold text-[#F3F4F6]">Could not load your portfolio</h2>
+                  <p className="mt-1 text-sm text-[#D1D5DB]">{error}</p>
+                  <button type="button" onClick={() => void fetchHoldings()} className="btn-primary mt-4">
+                    Retry
+                  </button>
+                </div>
               </div>
             ) : holdings.length === 0 ? (
               <div className="glass-card p-6 text-center">
+                <span aria-hidden="true" className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.05] ring-1 ring-white/10">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#9CA3AF]" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="3" y="6" width="18" height="14" rx="3" />
+                    <path d="M3 10h18" />
+                  </svg>
+                </span>
                 <p className="font-semibold">No tokens found in this wallet</p>
                 <p className="mt-1 text-sm text-[#9CA3AF]">
                   This wallet holds no SPL tokens with a balance above zero (and no SOL).
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-white/10">
+              <div className="overflow-x-auto rounded-[20px] border border-white/[0.08] bg-gradient-to-b from-[#10161d] to-[#0c1116] shadow-[0_16px_40px_-16px_rgba(0,0,0,0.6)]">
                 <table className="w-full min-w-[640px] text-left text-sm">
                   <thead>
-                    <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-[#9CA3AF]">
-                      <th className="px-4 py-3 font-medium">Token</th>
-                      <th className="px-4 py-3 text-right font-medium">Balance</th>
-                      <th className="px-4 py-3 text-right font-medium">Price</th>
-                      <th className="px-4 py-3 text-right font-medium">24h</th>
-                      <th className="px-4 py-3 text-right font-medium">Value</th>
+                    <tr className="border-b border-white/[0.08] bg-white/[0.02] text-[11px] uppercase tracking-[0.12em] text-[#9CA3AF]">
+                      <th className="px-4 py-3.5 font-semibold">Token</th>
+                      <th className="px-4 py-3.5 text-right font-semibold">Balance</th>
+                      <th className="px-4 py-3.5 text-right font-semibold">Price</th>
+                      <th className="px-4 py-3.5 text-right font-semibold">24h</th>
+                      <th className="px-4 py-3.5 text-right font-semibold">Value</th>
                     </tr>
                   </thead>
                   <tbody>
                     {holdings.map((h) => {
                       const c = formatPercent(h.change24h);
                       return (
-                        <tr key={h.mint} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]">
-                          <td className="px-4 py-3">
+                        <tr key={h.mint} className="border-b border-white/5 transition-colors last:border-0 hover:bg-white/[0.03]">
+                          <td className="px-4 py-4">
                             <Link href={`/token/${h.mint}`} className="flex items-center gap-3 hover:underline">
                               {h.image ? (
                                 <Image src={h.image} alt="" width={32} height={32} unoptimized className="h-8 w-8 rounded-full bg-[#1F2937] object-cover" />
@@ -235,18 +250,16 @@ export default function PortfolioPage() {
                               </span>
                             </Link>
                           </td>
-                          <td className="px-4 py-3 text-right font-mono">
+                          <td className="px-4 py-4 text-right tabular-nums">
                             {h.balance.toLocaleString('en-US', { maximumFractionDigits: 4 })}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono">{formatPrice(h.price)}</td>
-                          <td
-                            className={`px-4 py-3 text-right font-semibold ${
-                              c.color === 'green' ? 'text-[#10B981]' : c.color === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'
-                            }`}
-                          >
-                            {c.text}
+                          <td className="px-4 py-4 text-right tabular-nums">{formatPrice(h.price)}</td>
+                          <td className="px-4 py-4 text-right">
+                            <span className={c.color === 'green' ? 'pill-up' : c.color === 'red' ? 'pill-down' : 'pill-flat'}>
+                              {c.text}
+                            </span>
                           </td>
-                          <td className="px-4 py-3 text-right font-mono font-bold">{formatLargeNumber(h.value)}</td>
+                          <td className="px-4 py-4 text-right font-bold tabular-nums">{formatLargeNumber(h.value)}</td>
                         </tr>
                       );
                     })}
@@ -261,7 +274,7 @@ export default function PortfolioPage() {
           ← Back to Dashboard
         </Link>
       </main>
-      <footer className="mt-12 border-t border-white/10 py-6 text-center text-sm text-[#9CA3AF]">
+      <footer className="mt-12 border-t border-white/[0.06] px-4 py-6 text-center text-sm text-[#9CA3AF]">
         <p>
           Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-[#10B981] hover:underline">CoinGecko</a> · Built for the Superteam Earn Long Tail Hackathon
         </p>

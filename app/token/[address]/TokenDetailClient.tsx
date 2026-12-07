@@ -165,12 +165,15 @@ function TokenDetailContent() {
       <div className="min-h-screen text-[#F3F4F6]">
         <Header onRefresh={() => void fetchData()} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
         <div className="mx-auto max-w-7xl px-6 py-12">
-          <div className="rounded-xl border border-red-800/60 bg-red-900/20 p-6" role="alert">
-            <h2 className="text-lg font-bold">Could not load this token</h2>
-            <p className="mt-2 text-[#D1D5DB]">{error}</p>
-            <div className="mt-4 flex gap-3">
-              <button type="button" onClick={() => void fetchData()} className="btn-primary">Retry</button>
-              <Link href="/" className="btn-ghost">Back to Dashboard</Link>
+          <div className="flex items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-5" role="alert">
+            <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-sm font-bold text-[#FCA5A5]">!</span>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-bold text-[#F3F4F6]">Could not load this token</h2>
+              <p className="mt-1 text-sm text-[#D1D5DB]">{error}</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button type="button" onClick={() => void fetchData()} className="btn-primary">Retry</button>
+                <Link href="/" className="btn-ghost">Back to Dashboard</Link>
+              </div>
             </div>
           </div>
         </div>
@@ -217,9 +220,9 @@ function TokenDetailContent() {
                 <p className="text-[#9CA3AF]">{token.symbol.toUpperCase()}{pool.dex ? ` · ${pool.dex}` : ''}</p>
               </div>
             </div>
-            <div className="mt-5 flex flex-wrap items-baseline gap-4">
-              <span className="font-mono text-4xl font-bold">{formatPrice(pool.price_usd)}</span>
-              <span className={`text-xl font-semibold ${changeColor === 'green' ? 'text-[#10B981]' : changeColor === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'}`}>{changeText}</span>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <span className="text-5xl font-extrabold tabular-nums tracking-tight">{formatPrice(pool.price_usd)}</span>
+              <span className={changeColor === 'green' ? 'pill-up !px-3 !py-1 !text-sm' : changeColor === 'red' ? 'pill-down !px-3 !py-1 !text-sm' : 'pill-flat !px-3 !py-1 !text-sm'}>{changeText}</span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981]/40 bg-[#10B981]/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#34D399]">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-60" />
@@ -270,8 +273,8 @@ function TokenDetailContent() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {stats.map((s) => (
               <div key={s.label} className="stat-card">
-                <p className="text-sm text-[#9CA3AF]">{s.label}</p>
-                <p className="mt-2 font-mono text-2xl font-bold">{s.value}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">{s.label}</p>
+                <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight">{s.value}</p>
               </div>
             ))}
             <div className="stat-card sm:col-span-2 lg:col-span-3">
@@ -299,7 +302,7 @@ function TokenDetailContent() {
         </section>
         <Link href="/" className="btn-ghost inline-flex">← Back to Dashboard</Link>
       </main>
-      <footer className="mt-12 border-t border-white/10 py-6 text-center text-sm text-[#9CA3AF]">
+      <footer className="mt-12 border-t border-white/[0.06] px-4 py-6 text-center text-sm text-[#9CA3AF]">
         <p>Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-[#10B981] hover:underline">CoinGecko</a> · Built for the Superteam Earn Long Tail Hackathon</p>
       </footer>
     </div>

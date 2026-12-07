@@ -1,11 +1,11 @@
 export function SkeletonRow() {
   return (
-    <div className="px-4 py-3 border-b border-[#1F2937] animate-pulse">
+    <div className="px-4 py-4 border-b border-white/5 animate-pulse">
       <div className="flex gap-4">
-        <div className="h-4 bg-[#1F2937] rounded w-24" />
-        <div className="h-4 bg-[#1F2937] rounded flex-1" />
-        <div className="h-4 bg-[#1F2937] rounded w-16" />
-        <div className="h-4 bg-[#1F2937] rounded w-16" />
+        <div className="h-4 bg-white/[0.06] rounded w-24" />
+        <div className="h-4 bg-white/[0.06] rounded flex-1" />
+        <div className="h-4 bg-white/[0.06] rounded w-16" />
+        <div className="h-4 bg-white/[0.06] rounded w-16" />
       </div>
     </div>
   );
@@ -13,9 +13,9 @@ export function SkeletonRow() {
 
 export function SkeletonTable() {
   return (
-    <div className="bg-[#111827] border border-[#1F2937] rounded-lg overflow-hidden">
-      <div className="px-4 py-3 border-b border-[#1F2937] font-semibold text-[#9CA3AF] text-sm animate-pulse">
-        <div className="h-4 bg-[#1F2937] rounded w-32" />
+    <div className="rounded-[20px] border border-white/[0.08] bg-gradient-to-b from-[#10161d] to-[#0c1116] overflow-hidden">
+      <div className="px-4 py-3.5 border-b border-white/[0.08] font-semibold text-[#9CA3AF] text-sm animate-pulse">
+        <div className="h-4 bg-white/[0.06] rounded w-32" />
       </div>
       {Array.from({ length: 5 }).map((_, i) => (
         <SkeletonRow key={i} />
@@ -26,8 +26,8 @@ export function SkeletonTable() {
 
 export function SkeletonChart() {
   return (
-    <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-6 h-80 animate-pulse">
-      <div className="h-full bg-[#1F2937] rounded" />
+    <div className="rounded-[20px] border border-white/[0.08] bg-gradient-to-b from-[#10161d] to-[#0c1116] p-6 h-80 animate-pulse">
+      <div className="h-full bg-white/[0.06] rounded-xl" />
     </div>
   );
 }

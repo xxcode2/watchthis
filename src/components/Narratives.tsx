@@ -6,7 +6,7 @@ import type { Narratives } from '@/lib/types';
 export function NarrativesCard({ data, loading }: { data: Narratives | null; loading: boolean }) {
   if (loading) {
     return (
-      <section aria-label="Narrative rotation loading" className="glass-card animate-pulse p-5 sm:p-6">
+      <section aria-label="Narrative rotation loading" className="glass-card animate-pulse p-6">
         <div className="h-5 w-48 rounded bg-white/10" />
         <div className="mt-3 h-7 w-2/3 rounded bg-white/10" />
         <div className="mt-4 space-y-2">
@@ -25,7 +25,7 @@ export function NarrativesCard({ data, loading }: { data: Narratives | null; loa
   const maxShare = Math.max(...data.sectors.map((s) => s.sharePct), 1);
 
   return (
-    <section aria-label="Narrative rotation" className="glass-card animate-fade-up p-5 sm:p-6">
+    <section aria-label="Narrative rotation" className="glass-card animate-fade-up p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="section-title">Narrative Rotation</p>
@@ -60,7 +60,7 @@ export function NarrativesCard({ data, loading }: { data: Narratives | null; loa
                 {sector.topCoin ? ` · top: ${sector.topCoin.symbol}` : ''}
               </p>
               <p
-                className={`w-20 text-right text-sm font-bold ${
+                className={`w-20 text-right text-sm font-bold tabular-nums ${
                   change.color === 'green' ? 'text-[#10B981]' : change.color === 'red' ? 'text-[#EF4444]' : 'text-[#9CA3AF]'
                 }`}
               >

@@ -27,24 +27,31 @@ function StarIcon({ filled }: { filled: boolean }) {
   );
 }
 
+function isActive(pathname: string, href: string): boolean {
+  return pathname === href || (href !== '/' && pathname.startsWith(href));
+}
+
 /**
- * Header with the real WatchThis logo (public/watch.png, the eye + arrow
- * artwork Axell sent) and a subtle 3D tilt on the logo on mouse move.
+ * Single-row sticky header: logo left, nav pills in the middle, search +
+ * refresh + wallet on the right. On phones it folds into logo/wallet,
+ * search, then a horizontally scrollable nav strip.
  */
 export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderProps) {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const pathname = usePathname();
   const navClass = (href: string) =>
-    `btn-ghost ${pathname === href || (href !== '/' && pathname.startsWith(href)) ? 'border-[#10B981]/60 bg-[#10B981]/10 text-white' : ''}`;
-  const navClassPrimary = (href: string) =>
-    `btn-primary relative ${pathname === href || pathname.startsWith(href) ? 'ring-2 ring-[#34D399]/60' : ''}`;
+    `whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors lg:px-3.5 ${
+      isActive(pathname, href)
+        ? 'bg-[#10B981]/15 text-[#34D399] ring-1 ring-inset ring-[#10B981]/30'
+        : 'text-[#9CA3AF] hover:bg-white/5 hover:text-white'
+    }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B0F14]/85 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#0a0e13]/85 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:h-16 lg:flex-nowrap lg:py-0">
         <Link
           href="/"
-          className="group flex items-center gap-3"
+          className="group order-1 flex shrink-0 items-center gap-2.5"
           onMouseMove={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             const px = (e.clientX - rect.left) / rect.width - 0.5;
@@ -64,14 +71,14 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
               width={176}
               height={88}
               priority
-              className="h-11 w-auto drop-shadow-[0_0_18px_rgba(16,185,129,0.45)]"
+              className="h-10 w-auto drop-shadow-[0_0_18px_rgba(16,185,129,0.45)]"
             />
           </span>
           <span className="flex flex-col leading-none">
-            <span className="bg-gradient-to-r from-[#34D399] via-[#10B981] to-[#06D6A0] bg-clip-text text-[22px] font-extrabold tracking-tight text-transparent">
+            <span className="bg-gradient-to-r from-[#34D399] via-[#10B981] to-[#06D6A0] bg-clip-text text-[20px] font-extrabold tracking-tight text-transparent">
               WatchThis
             </span>
-            <span className="mt-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#9CA3AF]">
+            <span className="mt-1 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-[#9CA3AF]">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-60" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
@@ -81,33 +88,18 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
           </span>
         </Link>
 
-        <div className="min-w-[220px] flex-1 sm:max-w-md">
-          <SearchBox />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {lastUpdated > 0 && (
-            <span className="hidden md:block">
-              <LastUpdated lastUpdated={lastUpdated} />
-            </span>
-          )}
-          <button
-            onClick={onRefresh}
-            type="button"
-            className="btn-ghost group"
-            aria-label="Refresh data"
-          >
-            <span className="inline-block transition-transform duration-500 group-hover:rotate-180" aria-hidden="true">↻</span>
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
+        <nav
+          aria-label="Primary"
+          className="order-4 flex w-full items-center gap-1 overflow-x-auto pb-0.5 [mask-image:linear-gradient(to_right,black_88%,transparent)] lg:order-2 lg:w-auto lg:justify-center lg:overflow-visible lg:pb-0 lg:[mask-image:none]"
+        >
           <Link href="/screener" className={navClass('/screener')}>
             Screener
           </Link>
-          <Link href="/watchlist" className={navClassPrimary('/watchlist')}>
+          <Link href="/watchlist" className={`${navClass('/watchlist')} relative inline-flex items-center gap-1.5`}>
             <StarIcon filled={watchlistCount > 0} />
             Watchlist
             {watchlistCount > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[11px] font-bold text-white">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#10B981] px-1.5 text-[11px] font-bold text-[#06281c]">
                 {watchlistCount}
               </span>
             )}
@@ -115,10 +107,31 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
           <Link href="/portfolio" className={navClass('/portfolio')}>
             Portfolio
           </Link>
-          <Link href="/swap" className={navClass('/swap')} aria-label="Swap tokens">
-            <span aria-hidden="true">⇄</span>
+          <Link href="/swap" className={`${navClass('/swap')} inline-flex items-center gap-1.5`}>
+            <span aria-hidden="true" className="hidden lg:inline">⇄</span>
             Swap
           </Link>
+        </nav>
+
+        <div className="order-3 min-w-[200px] w-full lg:w-auto lg:flex-1 lg:max-w-xs">
+          <SearchBox />
+        </div>
+
+        <div className="order-2 ml-auto flex shrink-0 items-center gap-2 lg:order-4 lg:ml-0">
+          {lastUpdated > 0 && (
+            <span className="hidden text-xs text-[#6B7280] xl:block">
+              <LastUpdated lastUpdated={lastUpdated} />
+            </span>
+          )}
+          <button
+            onClick={onRefresh}
+            type="button"
+            className="btn-ghost group !min-h-10 !w-10 !px-0"
+            aria-label="Refresh data"
+            title="Refresh data"
+          >
+            <span className="inline-block transition-transform duration-500 group-hover:rotate-180" aria-hidden="true">↻</span>
+          </button>
           <ConnectWalletButton />
         </div>
       </div>

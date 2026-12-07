@@ -38,7 +38,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
 
   if (loading) {
     return (
-      <section aria-label="Daily brief loading" className="glass-card animate-pulse p-5 sm:p-6">
+      <section aria-label="Daily brief loading" className="glass-card animate-pulse p-6">
         <div className="h-5 w-40 rounded bg-white/10" />
         <div className="mt-3 h-7 w-3/4 rounded bg-white/10" />
         <div className="mt-4 space-y-2">
@@ -60,7 +60,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
   };
 
   return (
-    <section aria-label="Daily brief" className="glass-card animate-fade-up p-5 sm:p-6">
+    <section aria-label="Daily brief" className="glass-card animate-fade-up p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="section-title">Daily Brief</p>

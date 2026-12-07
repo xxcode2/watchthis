@@ -55,7 +55,7 @@ export function PriceChart({ poolAddress }: PriceChartProps) {
 
   if (error || candles.length === 0) {
     return (
-      <div className="flex h-80 items-center justify-center rounded-xl border border-white/10 bg-[#111827] p-6 text-center">
+      <div className="flex h-80 items-center justify-center rounded-[20px] border border-white/[0.08] bg-gradient-to-b from-[#10161d] to-[#0c1116] p-6 text-center">
         <p className="text-[#9CA3AF]">{error ?? 'Chart data not available. Live prices above are real-time.'}</p>
       </div>
     );
@@ -80,7 +80,7 @@ export function PriceChart({ poolAddress }: PriceChartProps) {
   const hoveredCandle = hovered !== null ? candles[hovered] : null;
 
   return (
-    <div className="glass-card p-5 sm:p-6">
+    <div className="glass-card p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2" role="tablist" aria-label="Chart timeframe">
           {(['day', 'week'] as const).map((tf) => (

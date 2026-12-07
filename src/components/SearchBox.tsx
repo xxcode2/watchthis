@@ -77,7 +77,7 @@ export function SearchBox() {
         className="w-full rounded-xl border border-white/10 bg-[#111827]/80 py-2.5 pl-10 pr-4 text-sm text-[#F3F4F6] placeholder-[#9CA3AF] outline-none transition-all focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
       />
       {isOpen && query.trim() && (
-        <div className="animate-fade-up absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-xl border border-white/10 bg-[#111827] shadow-2xl shadow-black/60">
+        <div className="animate-fade-up absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#111827] shadow-2xl shadow-black/60">
           {isLoading ? (
             <div className="p-4 text-center text-sm text-[#9CA3AF]">Searching...</div>
           ) : results.length === 0 ? (

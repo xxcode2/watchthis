@@ -1,6 +1,13 @@
 import type { Metadata, Viewport } from 'next';
+import { Inter } from 'next/font/google';
 import { WalletProvider } from '@/components/WalletProvider';
 import './globals.css';
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'WatchThis - Live Solana Intelligence',
@@ -31,8 +38,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="bg-[#0B0F14] text-[#F3F4F6] antialiased">
+    <html lang="en" className={inter.variable}>
+      <body className="bg-[#0B0F14] font-sans text-[#F3F4F6] antialiased">
         <WalletProvider>
           <div className="flex min-h-screen flex-col">{children}</div>
         </WalletProvider>

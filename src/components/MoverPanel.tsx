@@ -13,7 +13,7 @@ const VERDICT: Record<MoverInsight['verdict'], { label: string; classes: string 
 export function MoverPanel({ insight, loading }: { insight: MoverInsight | null; loading: boolean }) {
   if (loading) {
     return (
-      <section aria-label="Why did it move loading" className="glass-card animate-pulse p-5 sm:p-6">
+      <section aria-label="Why did it move loading" className="glass-card animate-pulse p-6">
         <div className="h-5 w-44 rounded bg-white/10" />
         <div className="mt-3 h-7 w-1/2 rounded bg-white/10" />
         <div className="mt-4 space-y-2">
@@ -28,7 +28,7 @@ export function MoverPanel({ insight, loading }: { insight: MoverInsight | null;
   const verdict = VERDICT[insight.verdict];
 
   return (
-    <section aria-label="Why did it move" className="glass-card animate-fade-up p-5 sm:p-6">
+    <section aria-label="Why did it move" className="glass-card animate-fade-up p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="section-title">Why did it move?</p>

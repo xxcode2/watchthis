@@ -10,7 +10,7 @@ function shortAddress(address: string): string {
 export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; loading: boolean }) {
   if (loading) {
     return (
-      <section aria-label="Smart money loading" className="glass-card animate-pulse p-5 sm:p-6">
+      <section aria-label="Smart money loading" className="glass-card animate-pulse p-6">
         <div className="h-5 w-44 rounded bg-white/10" />
         <div className="mt-3 h-7 w-1/2 rounded bg-white/10" />
         <div className="mt-4 space-y-2">
@@ -25,7 +25,7 @@ export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; lo
   if (!data || data.traders.length === 0) return null;
 
   return (
-    <section aria-label="Smart money" className="glass-card animate-fade-up p-5 sm:p-6">
+    <section aria-label="Smart money" className="glass-card animate-fade-up p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="section-title">Smart Money</p>
@@ -50,18 +50,18 @@ export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; lo
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead>
-            <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-[#9CA3AF]">
-              <th className="py-2 pr-2 font-medium">Wallet</th>
-              <th className="px-2 py-2 text-right font-medium">Realized PnL</th>
-              <th className="px-2 py-2 text-right font-medium">Unrealized PnL</th>
-              <th className="px-2 py-2 text-right font-medium">Buys / Sells</th>
-              <th className="py-2 pl-2 text-right font-medium">Still holds</th>
+            <tr className="border-b border-white/[0.08] text-[11px] uppercase tracking-[0.12em] text-[#9CA3AF]">
+              <th className="py-3 pr-2 font-semibold">Wallet</th>
+              <th className="px-2 py-3 text-right font-semibold">Realized PnL</th>
+              <th className="px-2 py-3 text-right font-semibold">Unrealized PnL</th>
+              <th className="px-2 py-3 text-right font-semibold">Buys / Sells</th>
+              <th className="py-3 pl-2 text-right font-semibold">Still holds</th>
             </tr>
           </thead>
           <tbody>
             {data.traders.map((t) => (
-              <tr key={t.address} className="border-b border-white/5 last:border-0">
-                <td className="py-3 pr-2">
+              <tr key={t.address} className="border-b border-white/5 transition-colors last:border-0 hover:bg-white/[0.03]">
+                <td className="py-3.5 pr-2">
                   {t.explorerUrl ? (
                     <a
                       href={t.explorerUrl}
@@ -76,19 +76,19 @@ export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; lo
                   )}
                 </td>
                 <td
-                  className={`px-2 py-3 text-right font-bold ${
+                  className={`px-2 py-3.5 text-right font-bold tabular-nums ${
                     t.realizedPnlUsd >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'
                   }`}
                 >
                   {formatLargeNumber(t.realizedPnlUsd)}
                 </td>
-                <td className="px-2 py-3 text-right">
+                <td className="px-2 py-3.5 text-right tabular-nums">
                   {t.unrealizedPnlUsd !== null ? formatLargeNumber(t.unrealizedPnlUsd) : '—'}
                 </td>
-                <td className="px-2 py-3 text-right">
+                <td className="px-2 py-3.5 text-right tabular-nums">
                   {t.buyCount} / {t.sellCount}
                 </td>
-                <td className="py-3 pl-2 text-right">
+                <td className="py-3.5 pl-2 text-right">
                   {t.tokenBalance !== null && t.tokenBalance > 0 ? (
                     <span className="text-[#10B981]">Yes</span>
                   ) : (

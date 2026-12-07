@@ -102,7 +102,7 @@ function WatchlistContent() {
           </section>
         )}
       </main>
-      <footer className="mt-12 border-t border-white/10 py-6 text-center text-sm text-[#9CA3AF]">
+      <footer className="mt-12 border-t border-white/10 px-4 py-6 text-center text-sm text-[#9CA3AF]">
         <p>Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-[#10B981] hover:underline">CoinGecko</a> · Built for the Superteam Earn Long Tail Hackathon</p>
       </footer>
     </div>
