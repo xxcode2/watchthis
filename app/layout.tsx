@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
+import { BriefProvider } from '@/components/BriefProvider';
 import { WalletProvider } from '@/components/WalletProvider';
 import './globals.css';
 
@@ -41,7 +42,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={inter.variable}>
       <body className="bg-ink font-sans text-text antialiased">
         <WalletProvider>
-          <div className="flex min-h-screen flex-col">{children}</div>
+          <BriefProvider>
+            <div className="flex min-h-screen flex-col">{children}</div>
+          </BriefProvider>
         </WalletProvider>
       </body>
     </html>

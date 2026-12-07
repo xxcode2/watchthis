@@ -4,11 +4,10 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
-import type { DailyBrief } from '@/lib/types';
 import { SearchBox } from './SearchBox';
 import { LastUpdated } from './LastUpdated';
+import { useBrief } from './BriefProvider';
 
 const ConnectWalletButton = dynamic(
   () => import('./ConnectWalletButton').then((m) => m.ConnectWalletButton),
@@ -35,37 +34,14 @@ function isActive(pathname: string, href: string): boolean {
 
 /**
  * Market strip (scrolls away, not sticky) + sticky 56px nav bar.
- * The strip reads the same /api/brief source as the dashboard, so its
- * numbers always match. On phones the header folds into logo/wallet,
- * search, then a horizontally scrollable nav strip.
+ * The strip reads the shared DailyBrief snapshot from BriefProvider —
+ * the same snapshot the dashboard market strip card and the DailyBrief
+ * card use — so its numbers always match. On phones the header folds
+ * into logo/wallet, search, then a horizontally scrollable nav strip.
  */
 export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderProps) {
   const pathname = usePathname();
-  const [brief, setBrief] = useState<DailyBrief | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function loadBrief() {
-      try {
-        const response = await fetch('/api/brief');
-        const data: unknown = await response.json();
-        if (cancelled) return;
-        const next =
-          typeof data === 'object' && data !== null && 'data' in data
-            ? (data as { data?: DailyBrief }).data
-            : undefined;
-        if (next) setBrief(next);
-      } catch {
-        // Keep the previous brief (or "—" when there is none yet).
-      }
-    }
-    void loadBrief();
-    const id = window.setInterval(() => void loadBrief(), 60000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(id);
-    };
-  }, []);
+  const { brief } = useBrief();
 
   const navClass = (href: string) =>
     `whitespace-nowrap border-b-2 px-1 py-1 text-sm font-medium transition-colors ${

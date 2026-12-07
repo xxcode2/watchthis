@@ -100,7 +100,11 @@ export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = f
   const renderHeader = (label: string, key: SortKey) => {
     const isActive = sortKey === key;
     return (
-      <button type="button" onClick={() => handleSort(key)} className="ml-auto flex items-center gap-1 transition-colors hover:text-text">
+      <button
+        type="button"
+        onClick={() => handleSort(key)}
+        className="ml-auto flex items-center gap-1 whitespace-nowrap uppercase transition-colors hover:text-text"
+      >
         {label}
         {isActive && (
           <svg viewBox="0 0 24 24" className="h-3 w-3 text-brand" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -122,30 +126,36 @@ export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = f
   return (
     <div className="glass-card overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <thead className="sticky top-16 z-10 bg-surface-2">
+        {/* min-w keeps every column readable and the horizontal scroll
+            well-defined on narrow screens; on desktop the table is w-full.
+            Root cause of the clipped Volume column: in the old half-width
+            layout the table's intrinsic width (~618px for the losers list,
+            driven by the untruncated token-name min-content) exceeded the
+            ~604px column, so the last column sat past the card edge. */}
+        <table className="w-full min-w-[600px] border-collapse">
+          <thead className="bg-surface-2">
             <tr className="border-b border-border">
-              {onStarClick && <th className="w-12 px-3 py-3.5" aria-label="Watchlist" />}
+              {onStarClick && <th className="sticky top-14 z-10 w-12 bg-surface-2 px-3 py-3.5" aria-label="Watchlist" />}
               {columns.includes('token') && (
-                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Token</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Token</th>
               )}
               {columns.includes('price') && (
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Price', 'price')}</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Price', 'price')}</th>
               )}
               {columns.includes('change24h') && (
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('24h Change', 'change24h')}</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('24h Change', 'change24h')}</th>
               )}
               {columns.includes('volume24h') && (
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Volume 24h', 'volume24h')}</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Volume 24h', 'volume24h')}</th>
               )}
               {columns.includes('liquidity') && (
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Liquidity', 'liquidity')}</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Liquidity', 'liquidity')}</th>
               )}
               {columns.includes('fdv') && (
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('FDV', 'fdv')}</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('FDV', 'fdv')}</th>
               )}
               {columns.includes('age') && showAge && (
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Age</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Age</th>
               )}
             </tr>
           </thead>

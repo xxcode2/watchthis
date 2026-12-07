@@ -51,7 +51,7 @@ export function SurvivalCard({ data, loading }: { data: SurvivalStudy | null; lo
               : 'Which launchpads produce tokens that survive?'}
           </h2>
           <p className="mt-1 text-xs text-muted">
-            A launch &ldquo;survived&rdquo; if its pool still holds at least $1,000 of liquidity today · Data: CoinGecko megafilter
+            A launch &ldquo;survived&rdquo; if its pool still holds at least $1,000 of liquidity today · Data: CoinGecko&rsquo;s megafilter
           </p>
         </div>
         <span className="text-xs text-muted">

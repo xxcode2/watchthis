@@ -109,6 +109,17 @@ export function PriceChart({ poolAddress, change24h, change7d }: PriceChartProps
   const lastLabelWidth = lastLabel.length * 6.5 + 14;
   const lastLabelY = Math.max(10, Math.min(chartHeight + 2, scaleY(last.close)));
 
+  // Header change: the canonical 24h change from the pool when the caller
+  // passes it (token page), so the chart header, the big price header,
+  // and the % strip below all show the same number. The candle-derived
+  // % (first open -> last close) covers a different window, so it is
+  // only used when no canonical change was passed.
+  const derivedChange = ((last.close - first.open) / first.open) * 100;
+  const headerChange = change24h != null ? formatPercent(change24h) : null;
+  const headerColor = headerChange ? headerChange.color : trendUp ? 'green' : 'red';
+  const headerArrow = headerColor === 'green' ? '▲' : headerColor === 'red' ? '▼' : '';
+  const headerText = headerChange ? headerChange.text : `${derivedChange.toFixed(2)}%`;
+
   const renderChange = (label: string, value: number) => {
     const { text, color } = formatPercent(value);
     const arrow = color === 'green' ? '▲' : color === 'red' ? '▼' : '';
@@ -147,8 +158,8 @@ export function PriceChart({ poolAddress, change24h, change7d }: PriceChartProps
       </div>
       <p className="mb-3 text-xs text-muted">
         {candles.length} candles · {timeframe === 'day' ? '1h' : '4h'} intervals ·{' '}
-        <span className={`font-semibold ${trendUp ? 'text-brand' : 'text-down'}`}>
-          {trendUp ? '▲' : '▼'} {formatPriceFull(last.close)} ({(((last.close - first.open) / first.open) * 100).toFixed(2)}%)
+        <span className={`font-semibold ${headerColor === 'green' ? 'text-brand' : headerColor === 'red' ? 'text-down' : 'text-muted'}`}>
+          {headerArrow} {formatPriceFull(last.close)} ({headerText})
         </span>
       </p>
 

@@ -6,7 +6,6 @@ import { useParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { EmbedSnippet } from '@/components/EmbedSnippet';
 import { HoldersChart } from '@/components/HoldersChart';
 import { MoverPanel } from '@/components/MoverPanel';
 import { PriceChart } from '@/components/PriceChart';
@@ -299,8 +298,8 @@ function TokenDetailContent() {
               </dl>
             </section>
 
-            {/* 10 — pool / mint info */}
-            <div className="order-10 lg:order-none">
+            {/* 9 — pool / mint info */}
+            <div className="order-9 min-w-0 lg:order-none">
               <p className="text-sm text-muted">Pool Address</p>
               <p className="mt-1 truncate font-mono text-sm text-text" title={pool.address}>{pool.address}</p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -352,13 +351,8 @@ function TokenDetailContent() {
             <SmartMoneyPanel data={smartMoney} loading={smartMoneyLoading} />
           </div>
 
-          {/* 9 — embed */}
-          <div className="order-9 lg:order-none lg:col-start-2 lg:row-start-5">
-            <EmbedSnippet poolAddress={pool.address} symbol={token.symbol} />
-          </div>
-
-          {/* 11 — back */}
-          <Link href="/" className="btn-ghost order-11 inline-flex self-start lg:order-none lg:col-start-2 lg:row-start-6">
+          {/* 10 — back */}
+          <Link href="/" className="btn-ghost order-10 inline-flex self-start lg:order-none lg:col-start-2 lg:row-start-5">
             ← Back to Dashboard
           </Link>
         </div>

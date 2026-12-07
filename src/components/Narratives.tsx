@@ -40,7 +40,8 @@ export function NarrativesCard({ data, loading }: { data: Narratives | null; loa
               : 'Which Solana sectors are moving'}
           </h2>
           <p className="mt-1 text-xs text-muted">
-            Sector moves are the market-cap-weighted 24h change of each sector&apos;s top 10 coins · Data: CoinGecko
+            Sector moves are the market-cap-weighted 24h change of each sector&apos;s top 10 coins ·{' '}
+            <span className="whitespace-nowrap">Data: CoinGecko</span>
           </p>
         </div>
         <span className="text-xs text-muted">

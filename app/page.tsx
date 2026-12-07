@@ -2,16 +2,37 @@
 
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useBrief } from '@/components/BriefProvider';
 import { DailyBriefCard } from '@/components/DailyBrief';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { NarrativesCard } from '@/components/Narratives';
 import { SurvivalCard } from '@/components/SurvivalCard';
 import { TokenTable } from '@/components/TokenTable';
+import { TopMovers } from '@/components/TopMovers';
 import { SkeletonTable } from '@/components/Skeleton';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
 import type { DailyBrief, Narratives, NormalizedPool, SurvivalStudy, WatchlistEntry } from '@/lib/types';
 import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
+
+type MarketFilter = 'trending' | 'gainers' | 'losers' | 'fresh';
+
+const MARKET_FILTERS: { value: MarketFilter; label: string }[] = [
+  { value: 'trending', label: 'Trending' },
+  { value: 'gainers', label: 'Top Gainers' },
+  { value: 'losers', label: 'Top Losers' },
+  { value: 'fresh', label: 'Fresh Launches' },
+];
+
+const MARKET_COLUMNS: Record<
+  MarketFilter,
+  ('token' | 'price' | 'change24h' | 'volume24h' | 'liquidity' | 'fdv' | 'age')[]
+> = {
+  trending: ['token', 'price', 'change24h', 'volume24h', 'liquidity', 'fdv'],
+  gainers: ['token', 'price', 'change24h', 'volume24h'],
+  losers: ['token', 'price', 'change24h', 'volume24h'],
+  fresh: ['token', 'price', 'liquidity', 'fdv', 'age'],
+};
 
 type ApiResult = { data?: NormalizedPool[]; error?: string; message?: string };
 
@@ -20,13 +41,6 @@ async function fetchList(path: string): Promise<NormalizedPool[]> {
   const json = (await res.json()) as ApiResult;
   if (json.error) throw new Error(json.message || json.error);
   return Array.isArray(json.data) ? json.data : [];
-}
-
-async function fetchBrief(): Promise<DailyBrief> {
-  const res = await fetch('/api/brief');
-  const json = (await res.json()) as { data?: DailyBrief; error?: string; message?: string };
-  if (json.error || !json.data) throw new Error(json.message || json.error || 'No brief data');
-  return json.data;
 }
 
 async function fetchNarratives(): Promise<Narratives> {
@@ -114,7 +128,6 @@ function DashboardContent() {
   const [newPools, setNewPools] = useState<NormalizedPool[]>([]);
   const [gainers, setGainers] = useState<NormalizedPool[]>([]);
   const [losers, setLosers] = useState<NormalizedPool[]>([]);
-  const [brief, setBrief] = useState<DailyBrief | null>(null);
   const [narratives, setNarratives] = useState<Narratives | null>(null);
   const [survival, setSurvival] = useState<SurvivalStudy | null>(null);
   const [loading, setLoading] = useState(true);
@@ -122,6 +135,11 @@ function DashboardContent() {
   const [errors, setErrors] = useState<string[]>([]);
   const [lastUpdated, setLastUpdated] = useState(() => Date.now());
   const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(() => loadWatchlist());
+  const [marketFilter, setMarketFilter] = useState<MarketFilter>('trending');
+  // The Daily Brief snapshot comes from BriefProvider (mounted in the
+  // root layout): one fetch for the whole app, shared by the header
+  // strip, the market strip card, and the DailyBrief card below.
+  const { brief, loading: briefLoading } = useBrief();
 
   // No synchronous setState before the first await: the effect below only
   // calls this after an await, so react-hooks/set-state-in-effect stays quiet.
@@ -131,25 +149,29 @@ function DashboardContent() {
       fetchList('/api/new-pools'),
       fetchList('/api/gainers'),
       fetchList('/api/losers'),
-      fetchBrief(),
       fetchNarratives(),
       fetchSurvival(),
     ]);
     const failed: string[] = [];
-    const [t, n, g, l, b, nr, sv] = results;
+    const [t, n, g, l, nr, sv] = results;
     if (t.status === 'fulfilled') setTrending(t.value.slice(0, 20));
     else failed.push(`Trending: ${t.reason instanceof Error ? t.reason.message : 'failed'}`);
     if (n.status === 'fulfilled') {
-      // Display rule: dedupe by token address, keeping the first (newest)
-      // occurrence — the API returns newest first.
-      const seen = new Set<string>();
-      const deduped = n.value.filter((p) => {
-        const addr = p.base_token?.address;
-        if (!addr) return true;
-        if (seen.has(addr)) return false;
-        seen.add(addr);
-        return true;
-      });
+      // Display rule: one row per symbol (case-insensitive). The API can
+      // return several copycat mints under the same symbol (e.g. HYO x4),
+      // which address dedupe cannot catch. Keep the most liquid pool per
+      // symbol — the one a reader would actually trade — then restore
+      // newest-first order.
+      const bySymbol = new Map<string, NormalizedPool>();
+      for (const p of n.value) {
+        const key = (p.base_token?.symbol ?? p.base_token?.address ?? '').toLowerCase();
+        if (!key) continue;
+        const prev = bySymbol.get(key);
+        if (!prev || (p.liquidity_usd ?? 0) > (prev.liquidity_usd ?? 0)) bySymbol.set(key, p);
+      }
+      const deduped = [...bySymbol.values()].sort(
+        (a, b) => (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0),
+      );
       setNewPools(deduped.slice(0, 20));
     } else failed.push(`New pools: ${n.reason instanceof Error ? n.reason.message : 'failed'}`);
     // Display rule: a "gainer" must actually be up, a "loser" down.
@@ -159,14 +181,12 @@ function DashboardContent() {
     if (l.status === 'fulfilled') {
       setLosers(l.value.filter((p) => (p.price_change_percentage_24h ?? 0) < 0).slice(0, 10));
     } else failed.push(`Losers: ${l.reason instanceof Error ? l.reason.message : 'failed'}`);
-    if (b.status === 'fulfilled') setBrief(b.value);
-    else failed.push(`Daily Brief: ${b.reason instanceof Error ? b.reason.message : 'failed'}`);
     if (nr.status === 'fulfilled') setNarratives(nr.value);
     else failed.push(`Narratives: ${nr.reason instanceof Error ? nr.reason.message : 'failed'}`);
     if (sv.status === 'fulfilled') setSurvival(sv.value);
     else failed.push(`Survival: ${sv.reason instanceof Error ? sv.reason.message : 'failed'}`);
     setErrors(failed);
-    if (failed.length < 7) setLastUpdated(Date.now());
+    if (failed.length < 6) setLastUpdated(Date.now());
     setLoading(false);
     setRefreshing(false);
   }, []);
@@ -188,14 +208,25 @@ function DashboardContent() {
   }, []);
   const isStarred = useCallback((addr: string) => isInWatchlist(watchlist, addr), [watchlist]);
 
+  const visiblePools =
+    marketFilter === 'trending'
+      ? trending
+      : marketFilter === 'gainers'
+        ? gainers
+        : marketFilter === 'losers'
+          ? losers
+          : newPools;
+
   return (
     <div className="min-h-screen text-text">
       <Header onRefresh={refreshData} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
       <main className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:space-y-6 sm:px-6">
-        <MarketStrip brief={brief} loading={loading} />
+        <MarketStrip brief={brief} loading={briefLoading} />
+
+        <TopMovers gainers={gainers} />
 
         <div className="grid grid-cols-1 items-stretch gap-4 sm:gap-6 lg:grid-cols-2">
-          <DailyBriefCard brief={brief} loading={loading} />
+          <DailyBriefCard brief={brief} loading={briefLoading} />
           <NarrativesCard data={narratives} loading={loading} />
         </div>
 
@@ -222,57 +253,44 @@ function DashboardContent() {
         )}
 
         <section>
-          <div className="mb-4 flex items-baseline justify-between gap-3">
-            <h2 className="section-title">Trending Pools</h2>
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="section-title">Market</h2>
             <Link href="/screener" className="shrink-0 text-xs font-semibold text-text hover:underline">
               Open Screener →
             </Link>
           </div>
+          <div
+            className="mb-4 grid grid-cols-2 gap-1 rounded-[10px] bg-overlay p-1 sm:flex"
+            role="tablist"
+            aria-label="Market list"
+          >
+            {MARKET_FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                role="tab"
+                aria-selected={marketFilter === f.value}
+                onClick={() => setMarketFilter(f.value)}
+                className={`min-h-9 flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors duration-200 ${
+                  marketFilter === f.value
+                    ? 'bg-surface-2 text-text ring-1 ring-border'
+                    : 'text-muted hover:text-text'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
           {loading ? <SkeletonTable /> : (
-            <TokenTable pools={trending} columns={['token', 'price', 'change24h', 'volume24h', 'liquidity', 'fdv']} onStarClick={handleStarClick} isStarred={isStarred} />
+            <TokenTable
+              pools={visiblePools}
+              columns={MARKET_COLUMNS[marketFilter]}
+              onStarClick={handleStarClick}
+              isStarred={isStarred}
+              showAge={marketFilter === 'fresh'}
+            />
           )}
         </section>
-
-        <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
-          <section className="animate-fade-up">
-            <div className="mb-4">
-              <div className="mb-2 h-0.5 w-6 rounded-full bg-brand" aria-hidden="true" />
-              <div className="flex items-baseline justify-between">
-                <h2 className="section-title">New Pools</h2>
-                <span className="text-xs text-muted">Fresh launches</span>
-              </div>
-            </div>
-            {loading ? <SkeletonTable /> : (
-              <TokenTable pools={newPools} columns={['token', 'price', 'liquidity', 'fdv', 'age']} onStarClick={handleStarClick} isStarred={isStarred} showAge />
-            )}
-          </section>
-          <section className="animate-fade-up space-y-4 sm:space-y-6">
-            <div>
-              <div className="mb-4">
-                <div className="mb-2 h-0.5 w-6 rounded-full bg-brand" aria-hidden="true" />
-                <h3 className="flex items-center gap-2 text-sm font-bold text-text">
-                  <span className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
-                  Top Gainers
-                </h3>
-              </div>
-              {loading ? <SkeletonTable /> : (
-                <TokenTable pools={gainers} columns={['token', 'price', 'change24h', 'volume24h']} onStarClick={handleStarClick} isStarred={isStarred} />
-              )}
-            </div>
-            <div>
-              <div className="mb-4">
-                <div className="mb-2 h-0.5 w-6 rounded-full bg-down" aria-hidden="true" />
-                <h3 className="flex items-center gap-2 text-sm font-bold text-text">
-                  <span className="h-2 w-2 rounded-full bg-down" aria-hidden="true" />
-                  Top Losers
-                </h3>
-              </div>
-              {loading ? <SkeletonTable /> : (
-                <TokenTable pools={losers} columns={['token', 'price', 'change24h', 'volume24h']} onStarClick={handleStarClick} isStarred={isStarred} />
-              )}
-            </div>
-          </section>
-        </div>
       </main>
       <Footer />
     </div>

@@ -270,15 +270,21 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
             </div>
             <div className="mt-1 flex items-center gap-2">
               {side === 'buy' ? (
+                // type="text" (not "number") on purpose: a number input is
+                // rendered by the browser in the OS locale, so "0.1"
+                // showed as "0,1" for comma-decimal locales while the
+                // quick chips read "0.1 SOL". A text input always shows
+                // the exact string, dot separator, locale-independent.
+                // Commas typed or pasted in are normalized to dots; the
+                // amount sent to the quote/build APIs is unchanged
+                // (Number(buyAmount)).
                 <input
                   id="swap-buy-amount"
-                  type="number"
+                  type="text"
                   inputMode="decimal"
-                  min="0.001"
-                  max="50"
-                  step="0.01"
+                  autoComplete="off"
                   value={buyAmount}
-                  onChange={(e) => setBuyAmount(e.target.value)}
+                  onChange={(e) => setBuyAmount(e.target.value.replace(/,/g, '.'))}
                   className="min-w-0 flex-1 border-0 bg-transparent p-0 text-2xl font-bold tabular-nums text-text outline-none placeholder-muted"
                 />
               ) : (
