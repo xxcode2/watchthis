@@ -6,23 +6,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NormalizedPool } from '@/lib/types';
 import { formatPriceFull } from './display-format';
 
-/**
- * One-click presets ("Coba: …"). Each entry is the top pool for that
- * symbol as returned by this app's own /api/search, verified live
- * 7 Dec 2026 ~18:00 UTC against the deployed API (pool address, not
- * mint — /token/[address] takes the pool address, same as search
- * results). PQC = pqc.market mint 7K52aYQW…EcxLh; TRUMP = OFFICIAL
- * TRUMP mint 6p6xgHyF…jfGiPN (also CoinGecko-registered); POPPY =
- * highest-volume POPPY pool at check time — note POPPY has many
- * same-symbol copycats, so this preset tracks the top pool, not a
- * canonical mint, and may need re-pointing if that pool dies.
- */
-export const TOKEN_PRESETS = [
-  { symbol: 'PQC', pool: '6qUUCwD9fyRafora8XVmdApQBxCkbUiZTMkcYD47rWsS' },
-  { symbol: 'POPPY', pool: 'Cm497qCQNkBYk94Dhuhtf3y7r44LF4p4cBUrhU1o25q' },
-  { symbol: 'TRUMP', pool: '3C5YE97HADPDxZehYq9Cis8AXr9aNyrUsczKzE1nDbW9' },
-] as const;
-
 /** Monogram fallback for a token logo that fails to load: initial chip, never a broken image. */
 function SearchResultAvatar({ pool }: { pool: NormalizedPool }) {
   const token = pool.base_token;
@@ -155,18 +138,6 @@ export function SearchBox() {
           )}
         </div>
       )}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2 px-1">
-        <span className="text-xs text-muted">Coba:</span>
-        {TOKEN_PRESETS.map((preset) => (
-          <Link
-            key={preset.symbol}
-            href={`/token/${preset.pool}`}
-            className="min-h-7 rounded-full border border-border px-3 py-1 text-xs font-semibold text-body transition-colors hover:border-brand/50 hover:text-text"
-          >
-            {preset.symbol}
-          </Link>
-        ))}
       </div>
     </div>
   );

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
-import { TOKEN_PRESETS } from '@/components/SearchBox';
 import { SwapPanel } from '@/components/SwapPanel';
 import { formatPriceFull } from '@/components/display-format';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
@@ -167,27 +166,6 @@ export default function SwapPage() {
     setLastUpdated(Date.now());
   }, []);
 
-  // One-click preset (same TOKEN_PRESETS as SearchBox): resolve the
-  // preset pool address via the token API and load it into the swap
-  // panel, same path as pasting a mint address.
-  const loadPreset = useCallback(async (poolAddress: string) => {
-    setResolving(true);
-    setResolveError(null);
-    try {
-      const res = await fetch(`/api/token/${encodeURIComponent(poolAddress)}`);
-      const json = (await res.json()) as ApiResult;
-      if (!res.ok || json.error || !json.data || Array.isArray(json.data)) {
-        throw new Error(json.message || json.error || 'Token not found.');
-      }
-      setPool(json.data);
-      setLastUpdated(Date.now());
-    } catch (err) {
-      setResolveError(err instanceof Error ? err.message : 'Token not found.');
-    } finally {
-      setResolving(false);
-    }
-  }, []);
-
   const token = pool?.base_token;
   const { text: changeText, color: changeColor } = formatPercent(pool?.price_change_percentage_24h);
 
@@ -253,26 +231,6 @@ export default function SwapPage() {
                 </div>
               )}
             </div>
-          </div>
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted">Coba:</span>
-            {TOKEN_PRESETS.map((preset) => (
-              <button
-                key={preset.symbol}
-                type="button"
-                onClick={() => void loadPreset(preset.pool)}
-                disabled={resolving}
-                aria-pressed={pool?.address === preset.pool}
-                className={`min-h-7 rounded-full border px-3 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                  pool?.address === preset.pool
-                    ? 'border-text bg-overlay text-text'
-                    : 'border-border text-body hover:text-text'
-                }`}
-              >
-                {preset.symbol}
-              </button>
-            ))}
           </div>
 
           <div className="mt-4">
