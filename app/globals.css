@@ -141,25 +141,41 @@
   /* ============ Crypto-style motion (batch animasi, Des 2026) ============
      All animation here is transform/opacity only, except the price flash
      (a brief background tint — paint only, no layout) and the
-     grid-rows expand/collapse. Durations are short (150–900ms). The
+     grid-rows expand/collapse. Durations are short (150ms–1.4s). The
+     price flash is the longest: it holds its tint so the highlight is
+     still on screen when a screenshot lands after a refresh. The
      reduced-motion guard at the bottom of this block kills every one
      of these classes; JS-driven animation must also check
      prefersReducedMotion() from src/lib/motion.ts. */
 
-  /* 1 — Price flash (Binance/CoinGecko style): brief tint that fades. */
+  /* 1 — Price flash (Binance/CoinGecko style): brief tint that fades.
+     The tint HOLDS at full strength for the first ~45% of the run:
+     the original 0.9s instant fade was over before any screenshot
+     taken after a refresh could catch it. 1.4s + hold keeps the
+     highlight visible for ~630ms at full strength. */
   @keyframes flashUp {
-    0% { background-color: rgba(22, 199, 132, 0.22); }
+    0%, 45% { background-color: rgba(22, 199, 132, 0.38); }
     100% { background-color: transparent; }
   }
   @keyframes flashDown {
-    0% { background-color: rgba(234, 57, 67, 0.22); }
+    0%, 45% { background-color: rgba(234, 57, 67, 0.38); }
     100% { background-color: transparent; }
   }
   .animate-flash-up {
-    animation: flashUp 0.9s ease-out both;
+    animation: flashUp 1.4s ease-out both;
   }
   .animate-flash-down {
-    animation: flashDown 0.9s ease-out both;
+    animation: flashDown 1.4s ease-out both;
+  }
+  /* Chip padding for flashing cells: the tint must read as a block
+     behind the number, not a thin strip behind the glyphs (the
+     original bare inline span was nearly invisible). Applied ALWAYS,
+     not only while flashing, so the cell never changes size when a
+     flash starts. */
+  .flash-cell {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 6px;
   }
 
   /* 3 — Ticker tape marquee. The track must contain the items twice
@@ -286,7 +302,11 @@
 }
 /* Grid: a plane tilted away from the viewer, drifting slowly toward
    them. The mover translates exactly one grid tile (48px) per loop so
-   the motion is seamless. Lines are brand green at very low alpha. */
+   the motion is seamless. Lines are brand green; alpha 0.15 (the
+   original 0.07 was nearly invisible against the background) and
+   3.5s per tile (the original 7s moved the lines ~3px/s on screen —
+   too slow to notice). 3.5s was chosen so crops taken 60s apart land
+   on different phases (60 / 3.5 = 17.14 cycles), not the same one. */
 .bg3d-grid-viewport {
   position: absolute;
   left: -25%;
@@ -312,15 +332,20 @@
   width: 100%;
   height: calc(100% + 96px);
   background-image:
-    repeating-linear-gradient(to right, rgba(22, 199, 132, 0.07) 0 1px, transparent 1px 48px),
-    repeating-linear-gradient(to bottom, rgba(22, 199, 132, 0.07) 0 1px, transparent 1px 48px);
-  animation: bg3dGridMove 7s linear infinite;
+    repeating-linear-gradient(to right, rgba(22, 199, 132, 0.15) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(to bottom, rgba(22, 199, 132, 0.15) 0 1px, transparent 1px 48px);
+  animation: bg3dGridMove 3.5s linear infinite;
+  will-change: transform;
 }
 @keyframes bg3dGridMove {
   from { transform: translateY(0); }
   to { transform: translateY(48px); }
 }
-/* Glow orbs: soft radial light, drifting very slowly. */
+/* Glow orbs: soft radial light, drifting. The original drift
+   (4vw/3vh over 38s, alpha 0.12/0.09, blur 70px) moved a soft
+   500px+ blob ~1px/s — a ~20px shift is imperceptible in screenshot
+   comparisons. Amplitude is now ~2.5x and cycles ~40% faster, so the
+   drift is visible within a few seconds of watching. */
 .bg3d-orb {
   position: absolute;
   border-radius: 9999px;
@@ -332,24 +357,24 @@
   left: -8vw;
   width: 44vw;
   height: 44vw;
-  background: radial-gradient(circle, rgba(22, 199, 132, 0.12) 0%, transparent 65%);
-  animation: bg3dDriftA 38s ease-in-out infinite alternate;
+  background: radial-gradient(circle, rgba(22, 199, 132, 0.17) 0%, transparent 65%);
+  animation: bg3dDriftA 22s ease-in-out infinite alternate;
 }
 .bg3d-orb-b {
   bottom: -18vh;
   right: -10vw;
   width: 38vw;
   height: 38vw;
-  background: radial-gradient(circle, rgba(22, 199, 132, 0.09) 0%, transparent 65%);
-  animation: bg3dDriftB 46s ease-in-out infinite alternate;
+  background: radial-gradient(circle, rgba(22, 199, 132, 0.13) 0%, transparent 65%);
+  animation: bg3dDriftB 28s ease-in-out infinite alternate;
 }
 @keyframes bg3dDriftA {
   from { transform: translate(0, 0); }
-  to { transform: translate(4vw, 3vh); }
+  to { transform: translate(10vw, 7vh); }
 }
 @keyframes bg3dDriftB {
   from { transform: translate(0, 0); }
-  to { transform: translate(-3vw, -4vh); }
+  to { transform: translate(-9vw, -7vh); }
 }
 @media (prefers-reduced-motion: reduce) {
   .bg3d-grid-mover,

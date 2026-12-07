@@ -156,15 +156,16 @@ function TokenRow({
       {columns.includes('price') && (
         <td className="px-4 py-4 text-right font-medium tabular-nums text-text">
           {/* key remounts the span on value change so the flash
-              animation re-triggers; unchanged cells never flash. */}
-          <span key={String(pool.price_usd)} className={priceFlash}>
+              animation re-triggers; unchanged cells never flash.
+              flash-cell gives the tint a visible chip to sit on. */}
+          <span key={String(pool.price_usd)} className={`flash-cell ${priceFlash ?? ''}`}>
             {formatPriceFull(pool.price_usd)}
           </span>
         </td>
       )}
       {columns.includes('change24h') && (
         <td className="px-4 py-4 text-right">
-          <span key={String(pool.price_change_percentage_24h)} className={changeFlash}>
+          <span key={String(pool.price_change_percentage_24h)} className={`flash-cell ${changeFlash ?? ''}`}>
             <span className={changeColor === 'green' ? 'pill-up' : changeColor === 'red' ? 'pill-down' : 'text-xs font-bold tabular-nums text-muted'}>
               {changeColor === 'green' ? '▲ ' : changeColor === 'red' ? '▼ ' : ''}
               {changeText}

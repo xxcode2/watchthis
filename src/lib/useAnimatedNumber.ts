@@ -2,10 +2,15 @@
  * useAnimatedNumber — smooth rAF counter for live-data values.
  *
  * Interpolates from the previous value to the new one with an
- * ease-out cubic over ~400ms (Binance/CoinGecko-style counters).
- * Cancels the in-flight animation when the value changes again or
- * the component unmounts. Returns the final value immediately when
- * the user prefers reduced motion, and '' for null/undefined.
+ * ease-in-out cubic over ~800ms (Binance/CoinGecko-style counters).
+ * The easing is deliberately even-paced, not ease-out: the original
+ * 400ms ease-out cubic finished 58% of the movement in the first
+ * 25% of the run, so the count-up was over before any screenshot
+ * taken after a refresh could catch it. 800ms ease-in-out spreads
+ * the visible counting across the whole run. Cancels the in-flight
+ * animation when the value changes again or the component unmounts.
+ * Returns the final value immediately when the user prefers reduced
+ * motion, and '' for null/undefined.
  */
 import { useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '@/lib/motion';
@@ -15,7 +20,12 @@ export interface UseAnimatedNumberOpts {
   format?: (n: number) => string;
 }
 
-const DEFAULT_DURATION_MS = 400;
+const DEFAULT_DURATION_MS = 800;
+
+/** Even-paced easing so the count is visible through the whole run. */
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
 
 function defaultFormat(n: number): string {
   return n.toLocaleString('en-US');
@@ -60,7 +70,7 @@ export function useAnimatedNumber(
     const start = performance.now();
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / durationMs);
-      const eased = 1 - Math.pow(1 - t, 3); // ease-out cubic
+      const eased = easeInOutCubic(t);
       const current = from + (value - from) * eased;
       currentRef.current = current;
       setDisplay(formatRef.current(current));

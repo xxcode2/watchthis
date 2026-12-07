@@ -170,8 +170,21 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
       return;
     }
     setAnimatedScore(0);
-    const raf = requestAnimationFrame(() => setAnimatedScore(target));
-    return () => cancelAnimationFrame(raf);
+    // Double rAF: a single rAF fires before the browser's first paint
+    // of the ring (React flushes passive effects before painting), so
+    // the empty state was never painted and the 0.8s
+    // stroke-dashoffset transition had no starting frame — the ring
+    // appeared full instantly on every load. The second rAF
+    // guarantees a paint of the empty ring in between, so the sweep
+    // 0 -> score actually plays.
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setAnimatedScore(target));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
   }, [safety?.score, reducedMotion]);
 
   if (loading) {

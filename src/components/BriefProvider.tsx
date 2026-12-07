@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { DailyBrief } from '@/lib/types';
 
 interface BriefContextValue {
@@ -8,6 +8,12 @@ interface BriefContextValue {
   brief: DailyBrief | null;
   /** True only while the first snapshot has not arrived yet. */
   loading: boolean;
+  /** Re-fetch the snapshot now. The manual "Refresh data" button must
+      call this: the MarketStrip counters read the brief, and without
+      it a manual refresh never changed their values, so the counters
+      never counted (the provider's own 60s interval was the only
+      trigger). A failed refresh keeps the previous snapshot. */
+  refresh: () => void;
 }
 
 const BriefContext = createContext<BriefContextValue | null>(null);
@@ -31,33 +37,35 @@ export function BriefProvider({ children }: { children: ReactNode }) {
   const [brief, setBrief] = useState<DailyBrief | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const refresh = useCallback(async () => {
+    try {
+      const response = await fetch('/api/brief');
+      const data: unknown = await response.json();
+      const next =
+        typeof data === 'object' && data !== null && 'data' in data
+          ? (data as { data?: DailyBrief }).data
+          : undefined;
+      if (next) setBrief(next);
+    } catch {
+      // Keep the previous brief (or null while loading).
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     async function loadBrief() {
-      try {
-        const response = await fetch('/api/brief');
-        const data: unknown = await response.json();
-        if (cancelled) return;
-        const next =
-          typeof data === 'object' && data !== null && 'data' in data
-            ? (data as { data?: DailyBrief }).data
-            : undefined;
-        if (next) setBrief(next);
-      } catch {
-        // Keep the previous brief (or null while loading).
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+      await refresh();
+      if (!cancelled) setLoading(false);
     }
     void loadBrief();
-    const id = window.setInterval(() => void loadBrief(), 60000);
+    const id = window.setInterval(() => void refresh(), 60000);
     return () => {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, []);
+  }, [refresh]);
 
-  return <BriefContext.Provider value={{ brief, loading }}>{children}</BriefContext.Provider>;
+  return <BriefContext.Provider value={{ brief, loading, refresh }}>{children}</BriefContext.Provider>;
 }
 
 export function useBrief(): BriefContextValue {

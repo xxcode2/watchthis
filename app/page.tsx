@@ -170,7 +170,7 @@ function DashboardContent() {
   // The Daily Brief snapshot comes from BriefProvider (mounted in the
   // root layout): one fetch for the whole app, shared by the header
   // strip, the market strip card, and the DailyBrief card below.
-  const { brief, loading: briefLoading } = useBrief();
+  const { brief, loading: briefLoading, refresh: refreshBrief } = useBrief();
 
   // No synchronous setState before the first await: the effect below only
   // calls this after an await, so react-hooks/set-state-in-effect stays quiet.
@@ -232,7 +232,11 @@ function DashboardContent() {
   const refreshData = useCallback(() => {
     setRefreshing(true);
     void fetchData();
-  }, [fetchData]);
+    // The MarketStrip counters read the brief, not the market lists —
+    // without this a manual refresh never changed their values, so the
+    // counters never counted (only the provider's own 60s tick did).
+    void refreshBrief();
+  }, [fetchData, refreshBrief]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- polling fetch: all setState calls happen after the awaited network response, not synchronously.
