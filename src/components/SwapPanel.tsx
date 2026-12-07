@@ -4,7 +4,7 @@ import { VersionedTransaction } from '@solana/web3.js';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConnectWalletButton } from '@/components/ConnectWalletButton';
-import { formatPrice } from '@/lib/format';
+import { formatPriceFull } from '@/components/display-format';
 import type { SwapQuote } from '@/lib/swap';
 import type { NormalizedPool } from '@/lib/types';
 
@@ -32,6 +32,7 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
   const [buyAmount, setBuyAmount] = useState('0.1');
   const [sellPercent, setSellPercent] = useState(50);
   const [tokenBalance, setTokenBalance] = useState<number | null>(null);
+  const [solBalance, setSolBalance] = useState<number | null>(null);
   const [quote, setQuote] = useState<SwapQuote | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
@@ -39,9 +40,11 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
   const [error, setError] = useState<string | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
   const [explorerUrl, setExplorerUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const quoteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Wallet's balance of this token, for the sell side.
+  // Wallet's balances, for the "You pay" box (SOL on the buy side,
+  // this token on the sell side). Read from the same balances response.
   useEffect(() => {
     if (!connected || !publicKey) return;
     let cancelled = false;
@@ -52,8 +55,12 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
         if (cancelled) return;
         const row = data.data?.tokens?.find((t) => t.mint === token.address);
         setTokenBalance(row ? row.balance : 0);
+        setSolBalance(data.data?.solBalance ?? null);
       } catch {
-        if (!cancelled) setTokenBalance(null);
+        if (!cancelled) {
+          setTokenBalance(null);
+          setSolBalance(null);
+        }
       }
     })();
     return () => {
@@ -111,6 +118,16 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
     setSignature(null);
     setExplorerUrl(null);
   }, []);
+
+  const copySignature = useCallback(async () => {
+    if (!signature) return;
+    try {
+      await navigator.clipboard.writeText(signature);
+      setCopied(true);
+    } catch {
+      /* Clipboard unavailable — leave the button as-is. */
+    }
+  }, [signature]);
 
   const handleSwap = async () => {
     if (!publicKey || !signTransaction) return;
@@ -183,10 +200,15 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
           ? 'Sending to Solana…'
           : null;
 
+  // Sell side: the amount being sold, derived for display only from the
+  // wallet's token balance and the selected percent (the quote API takes
+  // the percent, not an amount).
+  const sellAmount = tokenBalance === null ? null : (tokenBalance * sellPercent) / 100;
+
   return (
-    <section className="glass-card p-6">
-      <h2 className="section-title mb-1">Trade {token.symbol}</h2>
-      <p className="mb-4 text-sm text-muted">
+    <section className="w-full rounded-2xl border border-border bg-surface-2 p-4">
+      <h2 className="section-title">Trade {token.symbol}</h2>
+      <p className="mb-4 mt-1 text-sm text-muted">
         Swap on Solana via Jupiter. Your wallet signs — WatchThis never holds your funds.
       </p>
 
@@ -197,15 +219,15 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
         </div>
       ) : (
         <>
-          <div className="mb-4 flex gap-1 rounded-xl bg-black/30 p-1 ring-1 ring-border">
+          <div className="mb-4 flex gap-1 rounded-[10px] bg-overlay p-1">
             <button
               type="button"
               onClick={() => {
                 setSide('buy');
                 reset();
               }}
-              className={`min-h-10 flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-all ${
-                side === 'buy' ? 'bg-brand text-on-brand shadow-lg shadow-brand/20' : 'text-muted hover:text-text'
+              className={`min-h-10 flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                side === 'buy' ? 'bg-brand text-on-brand' : 'text-muted hover:text-text'
               }`}
             >
               Buy
@@ -216,87 +238,138 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
                 setSide('sell');
                 reset();
               }}
-              className={`min-h-10 flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-all ${
-                side === 'sell' ? 'bg-down-deep text-text shadow-lg shadow-down-deep/20' : 'text-muted hover:text-text'
+              className={`min-h-10 flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                side === 'sell' ? 'bg-down text-white' : 'text-muted hover:text-text'
               }`}
             >
               Sell
             </button>
           </div>
 
-          {side === 'buy' ? (
-            <div>
-              <label htmlFor="swap-buy-amount" className="text-sm text-muted">
-                Pay (SOL)
-              </label>
-              <input
-                id="swap-buy-amount"
-                type="number"
-                inputMode="decimal"
-                min="0.001"
-                max="50"
-                step="0.01"
-                value={buyAmount}
-                onChange={(e) => setBuyAmount(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-border bg-black/30 px-3 py-2.5 text-lg font-semibold tabular-nums outline-none transition-all focus:border-brand/60 focus:ring-2 focus:ring-brand/20"
-              />
-              <div className="mt-2 flex gap-2">
-                {BUY_CHIPS.map((chip) => (
+          <div className="rounded-xl bg-overlay p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              {side === 'buy' ? (
+                <label htmlFor="swap-buy-amount" className="text-xs text-muted">
+                  You pay
+                </label>
+              ) : (
+                <p className="text-xs text-muted">You pay</p>
+              )}
+              <span className="text-xs text-muted">
+                Balance:{' '}
+                <span className="font-mono tabular-nums text-body">
+                  {side === 'buy'
+                    ? solBalance === null
+                      ? '…'
+                      : `${solBalance.toLocaleString('en-US', { maximumFractionDigits: 4 })} SOL`
+                    : tokenBalance === null
+                      ? '…'
+                      : `${tokenBalance.toLocaleString('en-US', { maximumFractionDigits: 4 })} ${token.symbol}`}
+                </span>
+              </span>
+            </div>
+            <div className="mt-1 flex items-center gap-2">
+              {side === 'buy' ? (
+                <input
+                  id="swap-buy-amount"
+                  type="number"
+                  inputMode="decimal"
+                  min="0.001"
+                  max="50"
+                  step="0.01"
+                  value={buyAmount}
+                  onChange={(e) => setBuyAmount(e.target.value)}
+                  className="min-w-0 flex-1 border-0 bg-transparent p-0 text-2xl font-bold tabular-nums text-text outline-none placeholder-muted"
+                />
+              ) : (
+                <p className="min-w-0 flex-1 truncate text-2xl font-bold tabular-nums text-text">
+                  {sellAmount === null
+                    ? '…'
+                    : sellAmount.toLocaleString('en-US', { maximumFractionDigits: 4 })}
+                </p>
+              )}
+              <span className="shrink-0 text-base font-semibold text-muted">
+                {side === 'buy' ? 'SOL' : token.symbol}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-2 flex gap-2">
+            {side === 'buy'
+              ? BUY_CHIPS.map((chip) => (
                   <button
                     key={chip}
                     type="button"
                     onClick={() => setBuyAmount(chip)}
-                    className="min-h-9 rounded-full border border-border px-3.5 py-1.5 text-xs text-muted transition-colors hover:border-brand hover:text-text"
+                    className={`min-h-9 rounded-full border bg-overlay px-3.5 py-1.5 text-xs transition-colors ${
+                      buyAmount === chip ? 'border-text text-text' : 'border-border text-muted hover:text-text'
+                    }`}
                   >
                     {chip} SOL
                   </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div>
-              <p className="text-sm text-muted">
-                Balance:{' '}
-                <span className="font-mono text-text">
-                  {tokenBalance === null ? '…' : `${tokenBalance.toLocaleString()} ${token.symbol}`}
-                </span>
-              </p>
-              <div className="mt-2 flex gap-2">
-                {SELL_CHIPS.map((pct) => (
+                ))
+              : SELL_CHIPS.map((pct) => (
                   <button
                     key={pct}
                     type="button"
                     onClick={() => setSellPercent(pct)}
-                    className={`min-h-9 rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
-                      sellPercent === pct
-                        ? 'border-down-deep text-text'
-                        : 'border-border text-muted hover:border-down-deep hover:text-text'
+                    className={`min-h-9 rounded-full border bg-overlay px-3.5 py-1.5 text-xs transition-colors ${
+                      sellPercent === pct ? 'border-text text-text' : 'border-border text-muted hover:text-text'
                     }`}
                   >
                     {pct}%
                   </button>
                 ))}
-              </div>
-            </div>
-          )}
+          </div>
 
-          <div className="mt-4 rounded-xl border border-border bg-overlay p-3.5 text-sm">
+          <div className="my-3 flex items-center">
+            <div className="h-px flex-1 bg-border" />
+            <button
+              type="button"
+              onClick={() => {
+                setSide(side === 'buy' ? 'sell' : 'buy');
+                reset();
+              }}
+              aria-label={side === 'buy' ? 'Switch to sell' : 'Switch to buy'}
+              className="mx-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-base text-body transition-colors hover:text-text"
+            >
+              ⇄
+            </button>
+            <div className="h-px flex-1 bg-border" />
+          </div>
+
+          <div className="flex min-h-36 flex-col justify-center rounded-xl border border-border bg-ink-2 p-3.5 text-[13px]">
             {quoteLoading ? (
               <p className="text-muted">Fetching quote…</p>
             ) : quoteError ? (
               <p className="text-down">{quoteError}</p>
             ) : quote ? (
-              <>
-                <p>
-                  You receive:{' '}
-                  <span className="font-mono font-bold text-text">
+              <div className="divide-y divide-border">
+                <p className="flex items-center justify-between gap-3 py-1.5 first:pt-0 last:pb-0">
+                  <span className="text-muted">You receive</span>
+                  <span className="text-right font-mono font-semibold text-text">
                     ~{quote.outAmountUi ?? '…'} {side === 'buy' ? token.symbol : 'SOL'}
                   </span>
                 </p>
-                <p className="mt-1 text-muted">
-                  Price impact: {quote.priceImpactPct === null ? '—' : `${Number(quote.priceImpactPct).toFixed(2)}%`} · Slippage: 2%
+                <p className="flex items-center justify-between gap-3 py-1.5 first:pt-0 last:pb-0">
+                  <span className="text-muted">Price</span>
+                  <span className="text-right font-medium tabular-nums text-text">
+                    {formatPriceFull(pool.price_usd)}
+                  </span>
                 </p>
-              </>
+                <p className="flex items-center justify-between gap-3 py-1.5 first:pt-0 last:pb-0">
+                  <span className="text-muted">Price impact</span>
+                  <span className="text-right font-medium tabular-nums text-text">
+                    {quote.priceImpactPct === null ? '—' : `${Number(quote.priceImpactPct).toFixed(2)}%`}
+                  </span>
+                </p>
+                <p className="flex items-center justify-between gap-3 py-1.5 first:pt-0 last:pb-0">
+                  <span className="text-muted">Slippage</span>
+                  <span className="text-right font-medium tabular-nums text-text">
+                    {quote.slippageBps / 100}%
+                  </span>
+                </p>
+              </div>
             ) : (
               <p className="text-muted">Enter an amount to see a quote.</p>
             )}
@@ -306,50 +379,64 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
             type="button"
             onClick={() => void handleSwap()}
             disabled={!canSwap}
-            className={`mt-4 w-full rounded-xl px-4 py-3 text-sm font-bold transition-all ${
-              side === 'buy' ? 'bg-brand text-on-brand hover:brightness-110' : 'bg-down-deep text-text hover:brightness-110'
+            className={`mt-4 flex h-12 w-full items-center justify-center rounded-xl px-4 text-[15px] font-bold transition-colors ${
+              side === 'buy' ? 'bg-brand text-on-brand' : 'bg-down text-white'
             } disabled:cursor-not-allowed disabled:opacity-40`}
           >
             {status === 'building' || status === 'signing' || status === 'sending'
               ? statusText
               : side === 'buy'
                 ? `Buy ${token.symbol}`
-                : `Sell ${sellPercent}% ${token.symbol}`}
+                : `Sell ${token.symbol}`}
           </button>
 
           {status === 'done' && signature && (
-            <div className="mt-4 rounded-lg border border-brand/40 bg-brand/10 p-3 text-sm">
-              <p className="font-semibold text-brand-soft">Swap sent!</p>
-              <p className="mt-1 break-all font-mono text-xs text-muted">{signature}</p>
+            <div className="mt-4 rounded-lg border border-brand/20 bg-brand/10 p-3 text-sm">
+              <p className="font-semibold text-brand">Swap sent!</p>
+              <p className="mt-1 flex items-center gap-2 font-mono text-xs text-muted">
+                <span className="min-w-0 truncate">
+                  {signature.slice(0, 6)}…{signature.slice(-4)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void copySignature()}
+                  className="shrink-0 font-sans text-xs font-semibold text-text hover:underline"
+                >
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+              </p>
               {explorerUrl && (
                 <a
                   href={explorerUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1 inline-block text-brand-soft hover:underline"
+                  className="mt-1 inline-block text-text hover:underline"
                 >
                   View on Solscan →
                 </a>
               )}
               <button
                 type="button"
-                onClick={reset}
-                className="mt-2 block text-muted hover:text-text"
+                onClick={() => {
+                  reset();
+                  setCopied(false);
+                }}
+                className="mt-2 block text-muted transition-colors hover:text-text"
               >
                 Trade again
               </button>
             </div>
           )}
           {status === 'error' && error && (
-            <div className="mt-4 rounded-lg border border-down-dark/60 bg-down-dark/20 p-3 text-sm text-down-soft" role="alert">
-              {error}
-              <button type="button" onClick={reset} className="ml-2 underline">
+            <div className="mt-4 rounded-lg border border-down/30 bg-down/10 p-3 text-sm" role="alert">
+              <span className="text-text">{error}</span>
+              <button type="button" onClick={reset} className="ml-2 text-text underline">
                 Try again
               </button>
             </div>
           )}
           <p className="mt-3 text-xs text-muted">
-            Price now: {formatPrice(pool.price_usd)} · Always review the transaction in your
+            Price now: {formatPriceFull(pool.price_usd)} · Always review the transaction in your
             wallet before signing.
           </p>
         </>

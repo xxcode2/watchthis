@@ -3,9 +3,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { SkeletonTable } from '@/components/Skeleton';
 import { TokenTable } from '@/components/TokenTable';
+import { formatPriceFull } from '@/components/display-format';
 import {
   DEFAULT_SCREENER_FILTERS,
   SCREENER_DEXES,
@@ -14,7 +16,7 @@ import {
   type ScreenerFilters,
   type ScreenerSort,
 } from '@/lib/screener';
-import { formatAge, formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
+import { formatAge, formatLargeNumber, formatPercent } from '@/lib/format';
 import type { NormalizedPool, WatchlistEntry } from '@/lib/types';
 import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
 
@@ -39,7 +41,7 @@ function money(value: number): string {
 }
 
 const selectClass =
-  'w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-base text-text transition-all focus:border-brand/60 focus:outline-none focus:ring-2 focus:ring-brand/20 sm:py-2 sm:text-sm';
+  'w-full rounded-lg border border-border bg-overlay px-3 py-2.5 text-base text-text transition-colors focus:border-brand/60 focus:outline-none sm:py-2 sm:text-sm';
 
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -69,7 +71,7 @@ function CardAvatar({ pool }: { pool: NormalizedPool }) {
   }
   const initial = (token?.symbol?.[0] ?? token?.name?.[0] ?? '?').toUpperCase();
   return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-brand-glow/10 text-base font-bold text-brand-soft ring-1 ring-brand/30">
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-overlay text-base font-bold text-body ring-1 ring-border">
       {initial}
     </span>
   );
@@ -187,8 +189,8 @@ export default function ScreenerPage() {
         lastUpdated={lastUpdated}
         watchlistCount={watchlist.length}
       />
-      <main className="mx-auto max-w-7xl space-y-6 overflow-x-hidden px-4 py-6 sm:px-6">
-        <section aria-label="Screener" className="glass-card animate-fade-up p-6">
+      <main className="mx-auto max-w-7xl space-y-4 overflow-x-hidden px-4 py-6 sm:space-y-6 sm:px-6">
+        <section aria-label="Screener" className="glass-card p-6">
           <p className="section-title">Screener</p>
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Find pools that match your rules</h1>
           <p className="mt-1 text-sm text-muted">
@@ -201,12 +203,12 @@ export default function ScreenerPage() {
             onClick={() => setFiltersOpen((open) => !open)}
             aria-expanded={filtersOpen}
             aria-controls="screener-filters"
-            className="mt-5 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-border bg-overlay px-4 py-2.5 text-left text-sm font-semibold text-text transition-colors hover:border-brand/50"
+            className="mt-5 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-border bg-overlay px-4 py-2.5 text-left text-sm font-semibold text-text transition-colors hover:bg-surface-2"
           >
             <span className="flex min-w-0 flex-wrap items-center gap-2">
               <span>Filters</span>
               {activeFilters.length > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-black">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-on-brand">
                   {activeFilters.length}
                 </span>
               )}
@@ -355,7 +357,7 @@ export default function ScreenerPage() {
             <p className="mt-1 text-sm text-muted">Loosen a filter — lower the minimums or widen the age range.</p>
           </section>
         ) : (
-          <section aria-label="Screener results" className="glass-card animate-fade-up p-6">
+          <section aria-label="Screener results">
             {/* Desktop: the full sortable table. */}
             <div className="hidden sm:block">
               <TokenTable
@@ -367,12 +369,12 @@ export default function ScreenerPage() {
             </div>
             {/* Mobile: one card per pool — a wide table is unreadable on a phone. */}
             <ul className="space-y-3 sm:hidden">
-              {pools.map((pool, idx) => {
+              {pools.map((pool) => {
                 const token = pool.base_token;
                 const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
                 const starred = isStarred(pool.address);
                 return (
-                  <li key={pool.id} className="animate-fade-up rounded-2xl border border-border bg-overlay p-4" style={{ animationDelay: `${Math.min(idx, 8) * 40}ms` }}>
+                  <li key={pool.id} className="rounded-xl border border-border bg-surface-2 p-4">
                     <div className="flex items-center gap-3">
                       <CardAvatar pool={pool} />
                       <Link href={`/token/${pool.address}`} className="min-w-0 flex-1">
@@ -391,12 +393,13 @@ export default function ScreenerPage() {
                     <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
                       <div>
                         <p className="text-xs uppercase tracking-wider text-muted">Price</p>
-                        <p className="font-mono tabular-nums text-text">{formatPrice(pool.price_usd)}</p>
+                        <p className="font-mono tabular-nums text-text">{formatPriceFull(pool.price_usd)}</p>
                       </div>
                       <div>
                         <p className="text-xs uppercase tracking-wider text-muted">24h change</p>
                         <p className="mt-1">
                           <span className={changeColor === 'green' ? 'pill-up' : changeColor === 'red' ? 'pill-down' : 'pill-flat'}>
+                            {changeColor === 'green' ? '▲ ' : changeColor === 'red' ? '▼ ' : ''}
                             {changeText}
                           </span>
                         </p>
@@ -418,7 +421,7 @@ export default function ScreenerPage() {
                         <p className="text-body">{formatAge(pool.created_at)}</p>
                       </div>
                     </div>
-                    <Link href={`/token/${pool.address}`} className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-border text-sm font-semibold text-brand-soft hover:border-brand/50">
+                    <Link href={`/token/${pool.address}`} className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-border text-sm font-semibold text-text transition-colors hover:bg-overlay">
                       View token →
                     </Link>
                   </li>
@@ -451,6 +454,7 @@ export default function ScreenerPage() {
           </section>
         )}
       </main>
+      <Footer />
     </div>
   );
 }

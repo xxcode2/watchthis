@@ -1,14 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { DailyBriefCard } from '@/components/DailyBrief';
+import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
-import { Hero } from '@/components/Hero';
 import { NarrativesCard } from '@/components/Narratives';
 import { SurvivalCard } from '@/components/SurvivalCard';
 import { TokenTable } from '@/components/TokenTable';
 import { SkeletonTable } from '@/components/Skeleton';
+import { formatLargeNumber, formatPercent } from '@/lib/format';
 import type { DailyBrief, Narratives, NormalizedPool, SurvivalStudy, WatchlistEntry } from '@/lib/types';
 import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
 
@@ -42,6 +43,72 @@ async function fetchSurvival(): Promise<SurvivalStudy> {
   return json.data;
 }
 
+/**
+ * Compact market strip. Values come from the DailyBrief object — the same
+ * single source of truth the DailyBrief card uses — never recomputed here.
+ */
+function MarketStrip({ brief, loading }: { brief: DailyBrief | null; loading: boolean }) {
+  if (loading) {
+    return (
+      <section aria-label="Market overview loading" className="glass-card animate-pulse p-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="h-4 w-32 rounded bg-overlay" />
+            <div className="mt-2 h-3 w-72 max-w-full rounded bg-overlay" />
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="border-l border-border pl-4 first:border-l-0 first:pl-0">
+                <div className="h-2.5 w-16 rounded bg-overlay" />
+                <div className="mt-2 h-6 w-20 rounded bg-overlay" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const topChange = formatPercent(brief?.topGainer?.price_change_percentage_24h ?? null);
+  const topChangeClass =
+    topChange.color === 'green' ? 'text-brand' : topChange.color === 'red' ? 'text-down' : 'text-text';
+
+  return (
+    <section aria-label="Market overview" className="glass-card animate-fade-up p-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-base font-semibold text-text">Solana Long Tail</p>
+          <p className="mt-0.5 text-xs text-muted">
+            Trending pools, fresh launches, and top movers — live from CoinGecko, refreshed every 60s.
+          </p>
+        </div>
+        <dl className="flex flex-wrap gap-x-6 gap-y-3">
+          <div className="border-l border-border pl-4 first:border-l-0 first:pl-0">
+            <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Trending Pools</dt>
+            <dd className="mt-0.5 text-xl font-bold tabular-nums text-text">
+              {brief ? brief.trackedCount.toLocaleString('en-US') : '—'}
+            </dd>
+          </div>
+          <div className="border-l border-border pl-4">
+            <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">24h Volume</dt>
+            <dd className="mt-0.5 text-xl font-bold tabular-nums text-text">
+              {brief ? formatLargeNumber(brief.totalVolume24h) : '—'}
+            </dd>
+          </div>
+          <div className="border-l border-border pl-4">
+            <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Top Gainer</dt>
+            <dd className={`mt-0.5 text-xl font-bold tabular-nums ${topChangeClass}`}>
+              {brief?.topGainer
+                ? `${brief.topGainer.base_token.symbol.toUpperCase()} ${topChange.text}`
+                : '—'}
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  );
+}
+
 function DashboardContent() {
   const [trending, setTrending] = useState<NormalizedPool[]>([]);
   const [newPools, setNewPools] = useState<NormalizedPool[]>([]);
@@ -72,12 +139,26 @@ function DashboardContent() {
     const [t, n, g, l, b, nr, sv] = results;
     if (t.status === 'fulfilled') setTrending(t.value.slice(0, 20));
     else failed.push(`Trending: ${t.reason instanceof Error ? t.reason.message : 'failed'}`);
-    if (n.status === 'fulfilled') setNewPools(n.value.slice(0, 20));
-    else failed.push(`New pools: ${n.reason instanceof Error ? n.reason.message : 'failed'}`);
-    if (g.status === 'fulfilled') setGainers(g.value.slice(0, 10));
-    else failed.push(`Gainers: ${g.reason instanceof Error ? g.reason.message : 'failed'}`);
-    if (l.status === 'fulfilled') setLosers(l.value.slice(0, 10));
-    else failed.push(`Losers: ${l.reason instanceof Error ? l.reason.message : 'failed'}`);
+    if (n.status === 'fulfilled') {
+      // Display rule: dedupe by token address, keeping the first (newest)
+      // occurrence — the API returns newest first.
+      const seen = new Set<string>();
+      const deduped = n.value.filter((p) => {
+        const addr = p.base_token?.address;
+        if (!addr) return true;
+        if (seen.has(addr)) return false;
+        seen.add(addr);
+        return true;
+      });
+      setNewPools(deduped.slice(0, 20));
+    } else failed.push(`New pools: ${n.reason instanceof Error ? n.reason.message : 'failed'}`);
+    // Display rule: a "gainer" must actually be up, a "loser" down.
+    if (g.status === 'fulfilled') {
+      setGainers(g.value.filter((p) => (p.price_change_percentage_24h ?? 0) > 0).slice(0, 10));
+    } else failed.push(`Gainers: ${g.reason instanceof Error ? g.reason.message : 'failed'}`);
+    if (l.status === 'fulfilled') {
+      setLosers(l.value.filter((p) => (p.price_change_percentage_24h ?? 0) < 0).slice(0, 10));
+    } else failed.push(`Losers: ${l.reason instanceof Error ? l.reason.message : 'failed'}`);
     if (b.status === 'fulfilled') setBrief(b.value);
     else failed.push(`Daily Brief: ${b.reason instanceof Error ? b.reason.message : 'failed'}`);
     if (nr.status === 'fulfilled') setNarratives(nr.value);
@@ -107,34 +188,24 @@ function DashboardContent() {
   }, []);
   const isStarred = useCallback((addr: string) => isInWatchlist(watchlist, addr), [watchlist]);
 
-  const totalVolume = useMemo(
-    () => trending.reduce((sum, p) => sum + (p.volume_usd_24h || 0), 0),
-    [trending],
-  );
-  const topGainer = gainers[0];
-
   return (
     <div className="min-h-screen text-text">
       <Header onRefresh={refreshData} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
-      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
-        <Hero
-          trendingCount={trending.length}
-          totalVolume24h={totalVolume}
-          topGainerSymbol={topGainer?.base_token.symbol}
-          topGainerChange={topGainer?.price_change_percentage_24h}
-        />
+      <main className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:space-y-6 sm:px-6">
+        <MarketStrip brief={brief} loading={loading} />
 
-        <DailyBriefCard brief={brief} loading={loading} />
-
-        <NarrativesCard data={narratives} loading={loading} />
+        <div className="grid grid-cols-1 items-stretch gap-4 sm:gap-6 lg:grid-cols-2">
+          <DailyBriefCard brief={brief} loading={loading} />
+          <NarrativesCard data={narratives} loading={loading} />
+        </div>
 
         <SurvivalCard data={survival} loading={loading} />
 
         {errors.length > 0 && (
-          <div className="animate-fade-up flex items-start gap-3 rounded-2xl border border-down/20 bg-down/[0.06] p-4" role="alert">
-            <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-down/15 text-sm font-bold text-down-soft">!</span>
+          <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2 p-4" role="alert">
+            <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-down/10 text-sm font-bold text-down">!</span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-down-soft">Some sections failed to load</p>
+              <p className="text-sm font-semibold text-text">Some sections failed to load</p>
               <p className="mt-0.5 text-xs leading-relaxed text-body">
                 {errors.map((e) => e.split(':')[0]).join(' · ')} — data may be incomplete.
               </p>
@@ -145,7 +216,7 @@ function DashboardContent() {
 
         {refreshing && !loading && (
           <p className="flex items-center gap-2 text-xs text-muted" aria-live="polite">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-brand" />
+            <span className="h-2 w-2 rounded-full bg-brand" />
             Refreshing live data...
           </p>
         )}
@@ -153,7 +224,7 @@ function DashboardContent() {
         <section>
           <div className="mb-4 flex items-baseline justify-between gap-3">
             <h2 className="section-title">Trending Pools</h2>
-            <Link href="/screener" className="shrink-0 text-xs font-semibold text-brand-soft hover:underline">
+            <Link href="/screener" className="shrink-0 text-xs font-semibold text-text hover:underline">
               Open Screener →
             </Link>
           </div>
@@ -162,31 +233,40 @@ function DashboardContent() {
           )}
         </section>
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <section className="animate-fade-up" style={{ animationDelay: '80ms' }}>
-            <div className="mb-4 flex items-baseline justify-between">
-              <h2 className="section-title">New Pools</h2>
-              <span className="text-xs text-muted">Fresh launches</span>
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+          <section className="animate-fade-up">
+            <div className="mb-4">
+              <div className="mb-2 h-0.5 w-6 rounded-full bg-brand" aria-hidden="true" />
+              <div className="flex items-baseline justify-between">
+                <h2 className="section-title">New Pools</h2>
+                <span className="text-xs text-muted">Fresh launches</span>
+              </div>
             </div>
             {loading ? <SkeletonTable /> : (
               <TokenTable pools={newPools} columns={['token', 'price', 'liquidity', 'fdv', 'age']} onStarClick={handleStarClick} isStarred={isStarred} showAge />
             )}
           </section>
-          <section className="animate-fade-up space-y-6" style={{ animationDelay: '160ms' }}>
+          <section className="animate-fade-up space-y-4 sm:space-y-6">
             <div>
-              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-text">
-                <span className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
-                Top Gainers
-              </h3>
+              <div className="mb-4">
+                <div className="mb-2 h-0.5 w-6 rounded-full bg-brand" aria-hidden="true" />
+                <h3 className="flex items-center gap-2 text-sm font-bold text-text">
+                  <span className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
+                  Top Gainers
+                </h3>
+              </div>
               {loading ? <SkeletonTable /> : (
                 <TokenTable pools={gainers} columns={['token', 'price', 'change24h', 'volume24h']} onStarClick={handleStarClick} isStarred={isStarred} />
               )}
             </div>
             <div>
-              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-text">
-                <span className="h-2 w-2 rounded-full bg-down-deep" aria-hidden="true" />
-                Top Losers
-              </h3>
+              <div className="mb-4">
+                <div className="mb-2 h-0.5 w-6 rounded-full bg-down" aria-hidden="true" />
+                <h3 className="flex items-center gap-2 text-sm font-bold text-text">
+                  <span className="h-2 w-2 rounded-full bg-down" aria-hidden="true" />
+                  Top Losers
+                </h3>
+              </div>
               {loading ? <SkeletonTable /> : (
                 <TokenTable pools={losers} columns={['token', 'price', 'change24h', 'volume24h']} onStarClick={handleStarClick} isStarred={isStarred} />
               )}
@@ -194,12 +274,7 @@ function DashboardContent() {
           </section>
         </div>
       </main>
-      <footer className="mt-12 border-t border-border px-4 py-6 text-center text-sm text-muted">
-        <p>
-          Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">CoinGecko</a>
-          {' · Built for the Superteam Earn Long Tail Hackathon'}
-        </p>
-      </footer>
+      <Footer />
     </div>
   );
 }

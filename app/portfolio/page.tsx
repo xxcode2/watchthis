@@ -6,9 +6,11 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import type { WalletBalances } from '@/lib/wallet';
+import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { SkeletonTable } from '@/components/Skeleton';
-import { formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
+import { formatPriceFull } from '@/components/display-format';
+import { formatLargeNumber, formatPercent } from '@/lib/format';
 import type { TokenPrice } from '@/lib/types';
 import type { TokenMeta } from '@/lib/coingecko';
 import { loadWatchlist } from '@/lib/watchlist';
@@ -139,8 +141,8 @@ export default function PortfolioPage() {
   return (
     <div className="min-h-screen text-text">
       <Header onRefresh={() => void fetchHoldings()} lastUpdated={lastUpdated} watchlistCount={watchlistCount} />
-      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
-        <div className="animate-fade-up">
+      <main className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:space-y-6 sm:px-6">
+        <div>
           <p className="section-title">Portfolio</p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight">My Wallet</h1>
           <p className="mt-1 text-sm text-muted">
@@ -150,9 +152,9 @@ export default function PortfolioPage() {
         </div>
 
         {!connected ? (
-          <div className="glass-card animate-fade-up p-6 text-center sm:p-10">
-            <span aria-hidden="true" className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 ring-1 ring-brand/30">
-              <svg viewBox="0 0 24 24" className="h-6 w-6 text-brand-soft" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className="glass-card p-6 text-center sm:p-10">
+            <span aria-hidden="true" className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-overlay ring-1 ring-border">
+              <svg viewBox="0 0 24 24" className="h-6 w-6 text-muted" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="3" y="6" width="18" height="14" rx="3" />
                 <path d="M3 10h18" />
               </svg>
@@ -170,11 +172,11 @@ export default function PortfolioPage() {
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="stat-card">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Total value</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Total value</p>
                 <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight">{formatLargeNumber(totalValue)}</p>
               </div>
               <div className="stat-card">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">24h change</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">24h change</p>
                 <p
                   className={`mt-2 text-2xl font-bold tabular-nums tracking-tight ${
                     change.color === 'green' ? 'text-brand' : change.color === 'red' ? 'text-down' : 'text-muted'
@@ -184,8 +186,8 @@ export default function PortfolioPage() {
                 </p>
               </div>
               <div className="stat-card">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Wallet</p>
-                <p className="mt-2 break-all font-mono text-sm font-bold text-brand-soft">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Wallet</p>
+                <p className="mt-2 break-all font-mono text-sm font-bold text-text">
                   {publicKey ? `${publicKey.toBase58().slice(0, 6)}…${publicKey.toBase58().slice(-4)}` : '—'}
                 </p>
                 <p className="mt-1 text-sm text-muted">{holdings.length} holding{holdings.length === 1 ? '' : 's'}</p>
@@ -195,8 +197,8 @@ export default function PortfolioPage() {
             {loading && holdings.length === 0 ? (
               <SkeletonTable />
             ) : error ? (
-              <div className="flex items-start gap-3 rounded-2xl border border-down/20 bg-down/[0.06] p-5" role="alert">
-                <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-down/15 text-sm font-bold text-down-soft">!</span>
+              <div className="flex items-start gap-3 rounded-xl border border-down/30 bg-down/10 p-5" role="alert">
+                <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-down/15 text-sm font-bold text-down">!</span>
                 <div className="min-w-0 flex-1">
                   <h2 className="font-bold text-text">Could not load your portfolio</h2>
                   <p className="mt-1 text-sm text-body">{error}</p>
@@ -219,7 +221,7 @@ export default function PortfolioPage() {
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-[20px] border border-border bg-gradient-to-b from-surface to-ink-2 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.6)]">
+              <div className="overflow-x-auto rounded-xl border border-border bg-surface-2">
                 <table className="w-full min-w-[640px] text-left text-sm">
                   <thead>
                     <tr className="border-b border-border bg-overlay text-[11px] uppercase tracking-[0.12em] text-muted">
@@ -240,7 +242,7 @@ export default function PortfolioPage() {
                               {h.image ? (
                                 <Image src={h.image} alt="" width={32} height={32} unoptimized className="h-8 w-8 rounded-full bg-surface-2 object-cover" />
                               ) : (
-                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-brand-glow/10 text-xs font-bold text-brand-soft">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-overlay text-xs font-bold text-body">
                                   {h.symbol[0] ?? '?'}
                                 </span>
                               )}
@@ -253,9 +255,10 @@ export default function PortfolioPage() {
                           <td className="px-4 py-4 text-right tabular-nums">
                             {h.balance.toLocaleString('en-US', { maximumFractionDigits: 4 })}
                           </td>
-                          <td className="px-4 py-4 text-right tabular-nums">{formatPrice(h.price)}</td>
+                          <td className="px-4 py-4 text-right tabular-nums">{formatPriceFull(h.price)}</td>
                           <td className="px-4 py-4 text-right">
                             <span className={c.color === 'green' ? 'pill-up' : c.color === 'red' ? 'pill-down' : 'pill-flat'}>
+                              {c.color === 'green' ? '▲ ' : c.color === 'red' ? '▼ ' : ''}
                               {c.text}
                             </span>
                           </td>
@@ -274,11 +277,7 @@ export default function PortfolioPage() {
           ← Back to Dashboard
         </Link>
       </main>
-      <footer className="mt-12 border-t border-border px-4 py-6 text-center text-sm text-muted">
-        <p>
-          Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">CoinGecko</a> · Built for the Superteam Earn Long Tail Hackathon
-        </p>
-      </footer>
+      <Footer />
     </div>
   );
 }

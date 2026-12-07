@@ -6,26 +6,26 @@ import type { SafetyStatus, TokenSafety } from '@/lib/types';
 const VERDICT: Record<TokenSafety['verdict'], { label: string; classes: string; note: string }> = {
   healthy: {
     label: 'Looks healthy',
-    classes: 'border-brand/40 bg-brand/10 text-brand-pale',
+    classes: 'bg-brand/10 text-brand',
     note: 'No red flags found in the checks below. This is not investment advice — always do your own research.',
   },
   caution: {
     label: 'Proceed with caution',
-    classes: 'border-amber-400/40 bg-amber-400/10 text-amber-300',
+    classes: 'bg-amber-400/10 text-amber-300',
     note: 'Some risks found. Read the checks below before you buy.',
   },
   risk: {
     label: 'High risk',
-    classes: 'border-down/40 bg-down-deep/10 text-down-soft',
+    classes: 'bg-down/10 text-down',
     note: 'Several serious red flags. Think twice before putting money in.',
   },
 };
 
 const STATUS_ICON: Record<SafetyStatus, { mark: string; classes: string }> = {
-  pass: { mark: '✓', classes: 'bg-brand/15 text-brand-pale' },
-  warn: { mark: '!', classes: 'bg-amber-400/15 text-amber-300' },
-  fail: { mark: '✕', classes: 'bg-down-deep/15 text-down-soft' },
-  unknown: { mark: '?', classes: 'bg-overlay-strong text-muted' },
+  pass: { mark: '✓', classes: 'bg-brand/10 text-brand' },
+  warn: { mark: '!', classes: 'bg-amber-400/10 text-amber-300' },
+  fail: { mark: '✕', classes: 'bg-down/10 text-down' },
+  unknown: { mark: '?', classes: 'bg-overlay text-muted' },
 };
 
 const STATUS_WORD: Record<SafetyStatus, string> = {
@@ -68,7 +68,7 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
 
   if (loading) {
     return (
-      <section aria-label="Safety check loading" className="glass-card animate-pulse-soft p-6">
+      <section aria-label="Safety check loading" className="glass-card h-full animate-pulse-soft p-5">
         <div className="h-5 w-44 rounded bg-overlay-strong" />
         <div className="mt-3 h-7 w-1/2 rounded bg-overlay-strong" />
         <div className="mt-4 space-y-2">
@@ -85,28 +85,28 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
   const unknowns = safety.checks.filter((c) => c.status === 'unknown').length;
 
   return (
-    <section aria-label="Token safety check" className="glass-card animate-fade-up p-6">
+    <section aria-label="Token safety check" className="glass-card flex h-full animate-fade-up flex-col p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="section-title">Safety Check</p>
-          <h2 className="mt-1 text-xl font-bold sm:text-2xl">
+          <h2 className="mt-1 text-lg font-semibold">
             Safety score: {safety.score}
             <span className="text-muted">/100</span>
           </h2>
         </div>
-        <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${verdict.classes}`}>
+        <span className={`rounded-lg px-3 py-1 text-xs font-semibold ${verdict.classes}`}>
           {verdict.label}
         </span>
       </div>
 
-      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-overlay-strong" aria-hidden="true">
+      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-overlay" aria-hidden="true">
         <div
           className={`h-full rounded-full ${
             safety.verdict === 'healthy'
-              ? 'bg-gradient-to-r from-brand to-brand-deep'
+              ? 'bg-brand'
               : safety.verdict === 'caution'
-                ? 'bg-gradient-to-r from-amber-400 to-amber-500'
-                : 'bg-gradient-to-r from-down-deep to-down-dark'
+                ? 'bg-[#F0B90B]'
+                : 'bg-down'
           }`}
           style={{ width: `${safety.score}%` }}
         />

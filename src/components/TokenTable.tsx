@@ -4,7 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { NormalizedPool } from '@/lib/types';
-import { formatAge, formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
+import { formatAge, formatLargeNumber, formatPercent } from '@/lib/format';
+import { formatPriceFull } from '@/components/display-format';
 
 type Pool = NormalizedPool;
 
@@ -26,8 +27,8 @@ function StarButton({ filled, onClick, label }: { filled: boolean; onClick: () =
       onClick={onClick}
       aria-label={label}
       aria-pressed={filled}
-      className={`flex min-h-10 min-w-10 items-center justify-center rounded-md p-2 transition-all duration-200 active:scale-95 ${
-        filled ? 'text-amber-400' : 'text-faint hover:text-amber-300'
+      className={`flex min-h-10 min-w-10 items-center justify-center rounded-md p-2 transition-colors duration-200 ${
+        filled ? 'text-amber-400' : 'text-muted hover:text-amber-300'
       }`}
     >
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -55,7 +56,7 @@ function TokenAvatar({ pool }: { pool: Pool }) {
   }
   const initial = (token?.symbol?.[0] ?? token?.name?.[0] ?? '?').toUpperCase();
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-brand-glow/10 text-sm font-bold text-brand-soft ring-1 ring-brand/30">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-overlay text-sm font-bold text-muted ring-1 ring-border">
       {initial}
     </span>
   );
@@ -101,66 +102,62 @@ export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = f
     return (
       <button type="button" onClick={() => handleSort(key)} className="ml-auto flex items-center gap-1 transition-colors hover:text-text">
         {label}
-        {isActive && <span className="text-brand">{sortDir === 'asc' ? '▲' : '▼'}</span>}
+        {isActive && (
+          <svg viewBox="0 0 24 24" className="h-3 w-3 text-brand" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {sortDir === 'asc' ? <path d="M6 15l6-6 6 6" /> : <path d="M6 9l6 6 6-6" />}
+          </svg>
+        )}
       </button>
     );
   };
 
   if (sortedPools.length === 0) {
     return (
-      <div className="glass-card p-10 text-center">
-        <span aria-hidden="true" className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-overlay ring-1 ring-border">
-          <svg viewBox="0 0 24 24" className="h-5 w-5 text-muted" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M21 21l-4.3-4.3" />
-          </svg>
-        </span>
-        <p className="font-semibold text-text">No pools available</p>
-        <p className="mt-1 text-sm text-muted">Try refreshing, or check back in a minute.</p>
+      <div className="glass-card p-4">
+        <p className="text-sm text-muted">No data yet — check back in a minute</p>
       </div>
     );
   }
 
   return (
-    <div className="glass-card animate-fade-up overflow-hidden">
+    <div className="glass-card overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
-          <thead>
-            <tr className="border-b border-border bg-overlay">
+          <thead className="sticky top-16 z-10 bg-surface-2">
+            <tr className="border-b border-border">
               {onStarClick && <th className="w-12 px-3 py-3.5" aria-label="Watchlist" />}
               {columns.includes('token') && (
-                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Token</th>
+                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Token</th>
               )}
               {columns.includes('price') && (
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{renderHeader('Price', 'price')}</th>
+                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Price', 'price')}</th>
               )}
               {columns.includes('change24h') && (
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{renderHeader('24h Change', 'change24h')}</th>
+                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('24h Change', 'change24h')}</th>
               )}
               {columns.includes('volume24h') && (
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{renderHeader('Volume 24h', 'volume24h')}</th>
+                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Volume 24h', 'volume24h')}</th>
               )}
               {columns.includes('liquidity') && (
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{renderHeader('Liquidity', 'liquidity')}</th>
+                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Liquidity', 'liquidity')}</th>
               )}
               {columns.includes('fdv') && (
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{renderHeader('FDV', 'fdv')}</th>
+                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('FDV', 'fdv')}</th>
               )}
               {columns.includes('age') && showAge && (
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Age</th>
+                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Age</th>
               )}
             </tr>
           </thead>
           <tbody>
-            {sortedPools.map((pool, idx) => {
+            {sortedPools.map((pool) => {
               const token = pool.base_token;
               const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
               const starred = isStarred?.(pool.address) ?? false;
               return (
                 <tr
                   key={pool.id}
-                  className="animate-fade-up border-b border-border transition-colors last:border-0 hover:bg-overlay active:bg-overlay"
-                  style={{ animationDelay: `${Math.min(idx, 12) * 35}ms` }}
+                  className="border-b border-border transition-colors duration-200 last:border-0 hover:bg-overlay"
                 >
                   {onStarClick && (
                     <td className="px-3 py-4 text-center">
@@ -176,7 +173,7 @@ export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = f
                       <Link href={`/token/${pool.address}`} className="group flex items-center gap-3">
                         <TokenAvatar pool={pool} />
                         <span className="min-w-0">
-                          <span className="block truncate font-semibold text-text transition-colors group-hover:text-brand-soft">
+                          <span className="block truncate text-sm font-semibold text-text group-hover:underline">
                             {token?.name ?? 'Unknown Token'}
                           </span>
                           <span className="block text-xs text-muted">
@@ -188,23 +185,24 @@ export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = f
                     </td>
                   )}
                   {columns.includes('price') && (
-                    <td className="px-4 py-4 text-right font-medium tabular-nums text-text">{formatPrice(pool.price_usd)}</td>
+                    <td className="px-4 py-4 text-right font-medium tabular-nums text-text">{formatPriceFull(pool.price_usd)}</td>
                   )}
                   {columns.includes('change24h') && (
                     <td className="px-4 py-4 text-right">
-                      <span className={changeColor === 'green' ? 'pill-up' : changeColor === 'red' ? 'pill-down' : 'pill-flat'}>
+                      <span className={changeColor === 'green' ? 'pill-up' : changeColor === 'red' ? 'pill-down' : 'text-xs font-bold tabular-nums text-muted'}>
+                        {changeColor === 'green' ? '▲ ' : changeColor === 'red' ? '▼ ' : ''}
                         {changeText}
                       </span>
                     </td>
                   )}
                   {columns.includes('volume24h') && (
-                    <td className="px-4 py-4 text-right tabular-nums text-body">{formatLargeNumber(pool.volume_usd_24h)}</td>
+                    <td className="px-4 py-4 text-right tabular-nums text-muted">{formatLargeNumber(pool.volume_usd_24h)}</td>
                   )}
                   {columns.includes('liquidity') && (
-                    <td className="px-4 py-4 text-right tabular-nums text-body">{formatLargeNumber(pool.liquidity_usd)}</td>
+                    <td className="px-4 py-4 text-right tabular-nums text-muted">{formatLargeNumber(pool.liquidity_usd)}</td>
                   )}
                   {columns.includes('fdv') && (
-                    <td className="px-4 py-4 text-right tabular-nums text-body">{formatLargeNumber(pool.fdv_usd)}</td>
+                    <td className="px-4 py-4 text-right tabular-nums text-muted">{formatLargeNumber(pool.fdv_usd)}</td>
                   )}
                   {columns.includes('age') && showAge && (
                     <td className="px-4 py-4 text-right text-sm text-muted">{formatAge(pool.created_at)}</td>

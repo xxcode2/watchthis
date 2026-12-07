@@ -4,36 +4,35 @@
   /* Inter (loaded via next/font in layout.tsx) becomes the default sans. */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* ---- Single source of truth for color ---- */
-  /* Ink / surfaces: soft blue-slate, never pure black. */
-  --color-ink: #0b1018;
-  --color-ink-2: #0d141d;
-  --color-surface: #101825;
-  --color-surface-2: #141e2d;
-  /* Translucent slate overlays, used for fills and hovers. */
-  --color-overlay: rgb(148 163 184 / 0.06);
-  --color-overlay-strong: rgb(148 163 184 / 0.12);
-  /* Borders: slate-tinted and consistent everywhere. */
-  --color-border: rgb(148 163 184 / 0.13);
-  --color-border-strong: rgb(148 163 184 / 0.24);
-  /* Text: near-white headings, slate body, soft muted (never darker than #94a3b8). */
-  --color-text: #f8fafc;
-  --color-body: #cbd5e1;
-  --color-muted: #94a3b8;
-  --color-faint: #64748b;
-  /* Brand emerald: soft scale with a teal-leaning deep end. */
-  --color-brand: #10b981;
+  /* ---- Single source of truth for color (flat, Binance-style) ---- */
+  /* Backgrounds: flat dark, never pure black. */
+  --color-ink: #0b0e11;
+  --color-ink-2: #12161c;
+  --color-surface: #12161c;
+  --color-surface-2: #171c22;
+  /* Flat fills and hovers. */
+  --color-overlay: #1e2329;
+  --color-overlay-strong: #232a33;
+  /* Borders: 1px, flat. */
+  --color-border: #232a33;
+  --color-border-strong: #2e3742;
+  /* Text: near-white headings, muted body — never pure white on pure black. */
+  --color-text: #eaecef;
+  --color-body: #9aa4b2;
+  --color-muted: #6b7684;
+  --color-faint: #525c68;
+  /* Brand green: flat #16C784, used only for primary CTA, active nav,
+     live dot, and positive numbers. */
+  --color-brand: #16c784;
   --color-brand-soft: #34d399;
   --color-brand-pale: #6ee7b7;
-  --color-brand-deep: #059669;
-  --color-brand-teal: #0d9488;
-  --color-brand-glow: #06d6a0;
+  --color-brand-deep: #0e9e6b;
   --color-on-brand: #06281c;
-  /* Data down: softened reds, never pure #ef4444 for text. */
-  --color-down: #f87171;
-  --color-down-soft: #fca5a5;
-  --color-down-deep: #dc2626;
-  --color-down-dark: #991b1b;
+  /* Data down: flat red. */
+  --color-down: #ea3943;
+  --color-down-soft: #f27a82;
+  --color-down-deep: #b02a33;
+  --color-down-dark: #7a1f26;
 }
 
 @layer base {
@@ -41,14 +40,8 @@
     scroll-behavior: smooth;
   }
   body {
-    /* Big, dim radial glows over a multi-stop slate gradient — no hard
-       banding, no visible edge where a glow ends. */
-    background:
-      radial-gradient(1200px 620px at 82% -12%, rgba(52, 211, 153, 0.07), transparent 65%),
-      radial-gradient(900px 520px at -12% 12%, rgba(45, 212, 191, 0.045), transparent 65%),
-      radial-gradient(900px 520px at 50% 115%, rgba(13, 148, 136, 0.05), transparent 65%),
-      linear-gradient(180deg, #0c1219 0%, #0d141d 42%, #0e1621 72%, #0c1219 100%);
-    background-attachment: fixed;
+    /* Flat background — no gradients, no glows. */
+    background: #0b0e11;
     color: var(--color-text);
     font-feature-settings: 'tnum';
     -webkit-font-smoothing: antialiased;
@@ -56,38 +49,41 @@
   input,
   textarea,
   select {
-    @apply rounded-xl border border-border bg-surface px-3 py-2 text-text placeholder-muted transition-colors duration-200;
+    @apply rounded-lg border border-border bg-overlay px-3 py-2 text-text placeholder-muted transition-colors duration-200 ease-out;
   }
   input:focus,
   textarea:focus,
   select:focus {
     @apply border-brand/60 outline-none;
-    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.28);
+    box-shadow: 0 0 0 3px rgba(22, 199, 132, 0.25);
   }
   button {
-    @apply transition-all duration-200;
+    @apply transition-colors duration-200 ease-out;
   }
   ::selection {
-    background: rgba(52, 211, 153, 0.28);
+    background: rgba(234, 236, 239, 0.18);
   }
   /* Keyboard focus must always be visible; mouse users get the cleaner look. */
   :focus-visible {
-    outline: 2px solid rgba(52, 211, 153, 0.65);
+    outline: 2px solid rgba(22, 199, 132, 0.6);
     outline-offset: 2px;
     border-radius: 6px;
   }
-  /* Slim, theme-matched scrollbars so overflow areas feel intentional. */
+  /* Slim, neutral scrollbars. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(52, 211, 153, 0.35) transparent;
+    scrollbar-color: #232a33 transparent;
   }
   *::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
   *::-webkit-scrollbar-thumb {
-    background: rgba(52, 211, 153, 0.38);
+    background: #232a33;
     border-radius: 8px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: #2e3742;
   }
   *::-webkit-scrollbar-track {
     background: transparent;
@@ -96,64 +92,38 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-soft via-brand to-brand-teal px-4 py-2 text-sm font-semibold text-on-brand transition-all duration-200 hover:brightness-110 hover:shadow-lg hover:shadow-brand/25 active:translate-y-px;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-on-brand transition-[filter] duration-200 ease-out hover:brightness-105;
   }
   .btn-ghost {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-overlay px-3.5 py-2 text-sm font-medium text-text transition-all duration-200 hover:border-border-strong hover:bg-overlay-strong active:translate-y-px;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-transparent px-3.5 py-2 text-sm font-medium text-text transition-colors duration-200 ease-out hover:bg-overlay;
   }
   .stat-card {
-    @apply rounded-2xl border border-border bg-gradient-to-b from-overlay/50 to-transparent p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_12px_32px_-12px_rgba(2,6,12,0.7)];
+    @apply rounded-xl border border-border bg-surface-2 p-5;
   }
   .section-title {
-    @apply bg-gradient-to-r from-brand-soft to-brand-teal bg-clip-text text-[11px] font-bold uppercase tracking-[0.14em] text-transparent;
+    @apply text-[15px] font-semibold text-text;
   }
   .glass-card {
-    @apply rounded-[20px] border border-border bg-gradient-to-b from-surface to-ink-2;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.04),
-      0 1px 2px rgb(2 6 12 / 0.5),
-      0 16px 40px -16px rgb(2 6 12 / 0.7);
+    @apply rounded-xl border border-border bg-surface-2;
   }
-  /* Soft change pills: green/red on a tinted background instead of bare text. */
+  /* Plain-text change indicators: color only, no pill background. */
   .pill-up {
-    @apply inline-flex items-center whitespace-nowrap rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold tabular-nums text-brand-soft;
+    @apply inline-flex items-center whitespace-nowrap text-sm font-semibold tabular-nums text-brand;
   }
   .pill-down {
-    @apply inline-flex items-center whitespace-nowrap rounded-full bg-down/10 px-2 py-0.5 text-xs font-bold tabular-nums text-down;
+    @apply inline-flex items-center whitespace-nowrap text-sm font-semibold tabular-nums text-down;
   }
   .pill-flat {
-    @apply inline-flex items-center whitespace-nowrap rounded-full bg-overlay px-2 py-0.5 text-xs font-bold tabular-nums text-muted;
-  }
-  /* Hover lift for interactive cards. */
-  .card-hover {
-    @apply transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-[0_12px_32px_-12px_rgba(2,6,12,0.7)];
-  }
-  .hero-3d {
-    transform-style: preserve-3d;
-  }
-  .logo-3d {
-    transform-style: preserve-3d;
+    @apply inline-flex items-center whitespace-nowrap text-sm font-semibold tabular-nums text-muted;
   }
   @keyframes fadeUp {
     from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: translateY(0); }
   }
   .animate-fade-up {
-    animation: fadeUp 0.5s ease-out both;
+    animation: fadeUp 0.3s ease-out both;
   }
-  @keyframes floatY {
-    0%, 100% { transform: translateY(0) rotateX(0deg); }
-    50% { transform: translateY(-10px) rotateX(4deg); }
-  }
-  .animate-float {
-    animation: floatY 6s ease-in-out infinite;
-    transform-style: preserve-3d;
-  }
-  @keyframes shimmer {
-    0% { background-position: -600px 0; }
-    100% { background-position: 600px 0; }
-  }
-  /* Gentler skeleton pulse: fades to 55% instead of 50%, slower cycle. */
+  /* Neutral skeleton pulse: opacity only, no color shift. */
   @keyframes pulseSoft {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.55; }
@@ -163,43 +133,26 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .animate-fade-up,
-    .animate-float,
     .animate-pulse-soft {
       animation: none;
     }
   }
 }
 
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: #0b1018;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(52, 211, 153, 0.38);
-  border-radius: 8px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(52, 211, 153, 0.6);
-}
-
-/* Solana wallet adapter button, themed to match WatchThis. */
+/* Solana wallet adapter button: flat ghost, same as .btn-ghost. */
 .wallet-adapter-button {
-  background: var(--color-brand) !important;
-  border-radius: 0.75rem !important;
+  background: transparent !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: 8px !important;
   font-family: inherit !important;
   font-weight: 600 !important;
   height: 40px !important;
   padding: 0 16px !important;
-  color: var(--color-on-brand) !important;
+  color: var(--color-text) !important;
 }
-.wallet-adapter-button:hover {
-  background: var(--color-brand-deep) !important;
-}
+.wallet-adapter-button:hover,
 .wallet-adapter-button:not([disabled]):hover {
-  background: var(--color-brand-deep) !important;
+  background: var(--color-overlay) !important;
 }
 .wallet-adapter-modal-wrapper {
   background: var(--color-surface) !important;

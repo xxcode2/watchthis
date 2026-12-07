@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { TokenTable } from '@/components/TokenTable';
 import { SkeletonTable } from '@/components/Skeleton';
@@ -88,11 +89,11 @@ function WatchlistContent() {
         ) : (
           <section>
             <div className="mb-6">
-              <h1 className="text-3xl font-extrabold tracking-tight">Your Watchlist</h1>
+              <h1 className="text-xl font-semibold sm:text-2xl">Your Watchlist</h1>
               <p className="mt-1 text-muted">{entries.length} token(s) tracked · prices refresh every 60s</p>
             </div>
             {error && (
-              <div className="mb-6 rounded-xl border border-down-dark/60 bg-down-dark/20 p-4" role="alert">
+              <div className="mb-6 rounded-xl border border-down/30 bg-down/10 p-4" role="alert">
                 <p className="text-body">{error}</p>
               </div>
             )}
@@ -102,9 +103,7 @@ function WatchlistContent() {
           </section>
         )}
       </main>
-      <footer className="mt-12 border-t border-border px-4 py-6 text-center text-sm text-muted">
-        <p>Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">CoinGecko</a> · Built for the Superteam Earn Long Tail Hackathon</p>
-      </footer>
+      <Footer />
     </div>
   );
 }

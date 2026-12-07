@@ -4,7 +4,9 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { formatLargeNumber, formatPercent } from '@/lib/format';
+import type { DailyBrief } from '@/lib/types';
 import { SearchBox } from './SearchBox';
 import { LastUpdated } from './LastUpdated';
 
@@ -32,109 +34,142 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 /**
- * Single-row sticky header: logo left, nav pills in the middle, search +
- * refresh + wallet on the right. On phones it folds into logo/wallet,
+ * Market strip (scrolls away, not sticky) + sticky 56px nav bar.
+ * The strip reads the same /api/brief source as the dashboard, so its
+ * numbers always match. On phones the header folds into logo/wallet,
  * search, then a horizontally scrollable nav strip.
  */
 export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderProps) {
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const pathname = usePathname();
+  const [brief, setBrief] = useState<DailyBrief | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadBrief() {
+      try {
+        const response = await fetch('/api/brief');
+        const data: unknown = await response.json();
+        if (cancelled) return;
+        const next =
+          typeof data === 'object' && data !== null && 'data' in data
+            ? (data as { data?: DailyBrief }).data
+            : undefined;
+        if (next) setBrief(next);
+      } catch {
+        // Keep the previous brief (or "—" when there is none yet).
+      }
+    }
+    void loadBrief();
+    const id = window.setInterval(() => void loadBrief(), 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, []);
+
   const navClass = (href: string) =>
-    `whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors lg:px-3.5 ${
+    `whitespace-nowrap border-b-2 px-1 py-1 text-sm font-medium transition-colors ${
       isActive(pathname, href)
-        ? 'bg-brand/15 text-brand-soft ring-1 ring-inset ring-brand/30'
-        : 'text-muted hover:bg-overlay hover:text-text'
+        ? 'border-brand text-text'
+        : 'border-transparent text-body hover:text-text'
     }`;
 
+  const topGainer = brief?.topGainer ?? null;
+  const topGainerChange = formatPercent(topGainer?.price_change_percentage_24h ?? null);
+  const topGainerChangeClass =
+    topGainerChange.color === 'green'
+      ? 'text-brand'
+      : topGainerChange.color === 'red'
+        ? 'text-down'
+        : 'text-muted';
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-ink/85 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:h-16 lg:flex-nowrap lg:py-0">
-        <Link
-          href="/"
-          className="group order-1 flex shrink-0 items-center gap-2.5"
-          onMouseMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const px = (e.clientX - rect.left) / rect.width - 0.5;
-            const py = (e.clientY - rect.top) / rect.height - 0.5;
-            setTilt({ x: -py * 10, y: px * 14 });
-          }}
-          onMouseLeave={() => setTilt({ x: 0, y: 0 })}
-          aria-label="WatchThis home"
-        >
-          <span
-            className="logo-3d block transition-transform duration-200 ease-out will-change-transform"
-            style={{ transform: `perspective(600px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}
-          >
-            <Image
-              src="/watch.png"
-              alt="WatchThis — eye and rising arrow logo"
-              width={176}
-              height={88}
-              priority
-              className="h-10 w-auto drop-shadow-[0_0_18px_rgba(52,211,153,0.32)]"
-            />
-          </span>
-          <span className="flex flex-col leading-none">
-            <span className="bg-gradient-to-r from-brand-soft via-brand to-brand-teal bg-clip-text text-[20px] font-extrabold tracking-tight text-transparent">
-              WatchThis
-            </span>
-            <span className="mt-1 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-muted">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
-              </span>
-              Live Solana Intel
-            </span>
-          </span>
-        </Link>
-
-        <nav
-          aria-label="Primary"
-          className="order-4 flex w-full items-center gap-1 overflow-x-auto pb-0.5 [mask-image:linear-gradient(to_right,black_88%,transparent)] lg:order-2 lg:w-auto lg:justify-center lg:overflow-visible lg:pb-0 lg:[mask-image:none]"
-        >
-          <Link href="/screener" className={navClass('/screener')}>
-            Screener
-          </Link>
-          <Link href="/watchlist" className={`${navClass('/watchlist')} relative inline-flex items-center gap-1.5`}>
-            <StarIcon filled={watchlistCount > 0} />
-            Watchlist
-            {watchlistCount > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-on-brand">
-                {watchlistCount}
-              </span>
-            )}
-          </Link>
-          <Link href="/portfolio" className={navClass('/portfolio')}>
-            Portfolio
-          </Link>
-          <Link href="/swap" className={`${navClass('/swap')} inline-flex items-center gap-1.5`}>
-            <span aria-hidden="true" className="hidden lg:inline">⇄</span>
-            Swap
-          </Link>
-        </nav>
-
-        <div className="order-3 min-w-[200px] w-full lg:w-auto lg:flex-1 lg:max-w-xs">
-          <SearchBox />
-        </div>
-
-        <div className="order-2 ml-auto flex shrink-0 items-center gap-2 lg:order-4 lg:ml-0">
-          {lastUpdated > 0 && (
-            <span className="hidden text-xs text-faint xl:block">
-              <LastUpdated lastUpdated={lastUpdated} />
-            </span>
+    <>
+      <div className="border-b border-border bg-ink">
+        <div className="mx-auto max-w-7xl overflow-x-auto whitespace-nowrap px-4 py-1.5 text-xs text-muted sm:px-6">
+          {brief ? (
+            <>
+              Trending: {brief.trackedCount} · 24h Volume: {formatLargeNumber(brief.totalVolume24h)} · Top Gainer:{' '}
+              {topGainer ? (
+                <>
+                  {topGainer.base_token.symbol.toUpperCase()}{' '}
+                  <span className={topGainerChangeClass}>{topGainerChange.text}</span>
+                </>
+              ) : (
+                '—'
+              )}
+            </>
+          ) : (
+            '—'
           )}
-          <button
-            onClick={onRefresh}
-            type="button"
-            className="btn-ghost group !min-h-10 !w-10 !px-0"
-            aria-label="Refresh data"
-            title="Refresh data"
-          >
-            <span className="inline-block transition-transform duration-300 group-hover:rotate-180" aria-hidden="true">↻</span>
-          </button>
-          <ConnectWalletButton />
         </div>
       </div>
-    </header>
+
+      <header className="sticky top-0 z-40 border-b border-border bg-ink/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:h-14 lg:flex-nowrap lg:gap-x-4 lg:py-0">
+          <Link href="/" className="order-1 flex shrink-0 items-center gap-2.5" aria-label="WatchThis home">
+            <Image
+              src="/watchthis.png"
+              alt="WatchThis logo"
+              width={512}
+              height={512}
+              priority
+              className="h-8 w-8"
+            />
+            <span className="flex flex-col leading-none">
+              <span className="text-base font-bold tracking-tight text-text">WatchThis</span>
+              <span className="mt-1 text-[10px] font-medium text-muted">Live Solana Intel</span>
+            </span>
+          </Link>
+
+          <nav
+            aria-label="Primary"
+            className="order-4 flex w-full items-center gap-4 overflow-x-auto pb-0.5 lg:order-2 lg:w-auto lg:justify-center lg:overflow-visible lg:pb-0"
+          >
+            <Link href="/screener" className={navClass('/screener')}>
+              Screener
+            </Link>
+            <Link href="/watchlist" className={`${navClass('/watchlist')} relative inline-flex items-center gap-1.5`}>
+              <StarIcon filled={watchlistCount > 0} />
+              Watchlist
+              {watchlistCount > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-on-brand">
+                  {watchlistCount}
+                </span>
+              )}
+            </Link>
+            <Link href="/portfolio" className={navClass('/portfolio')}>
+              Portfolio
+            </Link>
+            <Link href="/swap" className={`${navClass('/swap')} inline-flex items-center gap-1.5`}>
+              <span aria-hidden="true" className="hidden lg:inline">⇄</span>
+              Swap
+            </Link>
+          </nav>
+
+          <div className="order-3 w-full lg:w-[260px] lg:shrink-0">
+            <SearchBox />
+          </div>
+
+          <div className="order-2 ml-auto flex shrink-0 items-center gap-2 lg:order-4 lg:ml-0">
+            {lastUpdated > 0 && (
+              <span className="hidden text-xs text-faint xl:block">
+                <LastUpdated lastUpdated={lastUpdated} />
+              </span>
+            )}
+            <button
+              onClick={onRefresh}
+              type="button"
+              className="btn-ghost !min-h-10 !w-10 !px-0"
+              aria-label="Refresh data"
+              title="Refresh data"
+            >
+              <span aria-hidden="true">↻</span>
+            </button>
+            <ConnectWalletButton />
+          </div>
+        </div>
+      </header>
+    </>
   );
 }

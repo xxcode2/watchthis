@@ -4,11 +4,11 @@ import { useState } from 'react';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
 import type { DailyBrief } from '@/lib/types';
 
-const MOOD_STYLE: Record<DailyBrief['mood'], { label: string; classes: string }> = {
-  bullish: { label: 'Market leans green', classes: 'border-brand/40 bg-brand/10 text-brand-pale' },
-  bearish: { label: 'Market leans red', classes: 'border-down/40 bg-down-deep/10 text-down-soft' },
-  mixed: { label: 'Market is split', classes: 'border-border-strong bg-overlay text-body' },
-  quiet: { label: 'Quiet market', classes: 'border-border-strong bg-overlay text-muted' },
+const MOOD_STYLE: Record<DailyBrief['mood'], { label: string; classes: string; dot: string }> = {
+  bullish: { label: 'Market leans green', classes: 'bg-brand/10 text-brand', dot: 'bg-brand' },
+  bearish: { label: 'Market leans red', classes: 'bg-down/10 text-down', dot: 'bg-down' },
+  mixed: { label: 'Market is split', classes: 'bg-overlay text-body', dot: 'bg-muted' },
+  quiet: { label: 'Quiet market', classes: 'bg-overlay text-muted', dot: 'bg-muted' },
 };
 
 async function copyText(text: string): Promise<boolean> {
@@ -38,13 +38,21 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
 
   if (loading) {
     return (
-      <section aria-label="Daily brief loading" className="glass-card animate-pulse-soft p-6">
-        <div className="h-5 w-40 rounded bg-overlay-strong" />
-        <div className="mt-3 h-7 w-3/4 rounded bg-overlay-strong" />
-        <div className="mt-4 space-y-2">
+      <section aria-label="Daily brief loading" className="glass-card flex h-full animate-pulse flex-col p-5">
+        <div className="h-4 w-24 rounded bg-overlay" />
+        <div className="mt-2 h-5 w-3/4 rounded bg-overlay" />
+        <div className="mt-1 h-3 w-1/2 rounded bg-overlay" />
+        <div className="mt-4 space-y-3 border-y border-border py-3">
+          <div className="h-4 w-full rounded bg-overlay" />
+          <div className="h-4 w-full rounded bg-overlay" />
+        </div>
+        <div className="mt-4 flex-1 space-y-2 pb-4">
           <div className="h-4 w-full rounded bg-overlay" />
           <div className="h-4 w-5/6 rounded bg-overlay" />
           <div className="h-4 w-2/3 rounded bg-overlay" />
+        </div>
+        <div className="mt-auto border-t border-border pt-4">
+          <div className="h-9 w-40 rounded-lg bg-overlay" />
         </div>
       </section>
     );
@@ -52,6 +60,9 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
 
   if (!brief) return null;
   const mood = MOOD_STYLE[brief.mood];
+  const topChange = formatPercent(brief.topGainer?.price_change_percentage_24h ?? null);
+  const topChangeClass =
+    topChange.color === 'green' ? 'text-brand' : topChange.color === 'red' ? 'text-down' : 'text-muted';
 
   const handleCopy = async () => {
     const ok = await copyText(brief.shareText);
@@ -60,59 +71,61 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
   };
 
   return (
-    <section aria-label="Daily brief" className="glass-card animate-fade-up p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section aria-label="Daily brief" className="glass-card flex h-full animate-fade-up flex-col p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="section-title">Daily Brief</p>
-          <h2 className="mt-1 text-xl font-bold sm:text-2xl">{brief.headline}</h2>
+          <h2 className="mt-1 text-lg font-semibold">{brief.headline}</h2>
           <p className="mt-1 text-xs text-muted">
             {brief.date} · Every number below comes from live CoinGecko data
           </p>
         </div>
-        <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${mood.classes}`}>
+        <span className={`rounded-lg px-3 py-1 text-xs font-semibold ${mood.classes}`}>
           {mood.label}
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="stat-card">
-          <p className="text-xs text-muted">24h volume tracked</p>
-          <p className="mt-1 text-lg font-bold">{formatLargeNumber(brief.totalVolume24h)}</p>
-        </div>
-        <div className="stat-card">
-          <p className="text-xs text-muted">Gainers / Losers</p>
-          <p className="mt-1 text-lg font-bold">
-            <span className="text-brand">{brief.gainersCount}</span>
-            {' / '}
-            <span className="text-down">{brief.losersCount}</span>
-          </p>
-        </div>
-        <div className="stat-card">
-          <p className="text-xs text-muted">Top gainer</p>
-          <p className="mt-1 truncate text-lg font-bold">
-            {brief.topGainer ? brief.topGainer.base_token.symbol.toUpperCase() : '—'}{' '}
-            <span className="text-brand">
-              {formatPercent(brief.topGainer?.price_change_percentage_24h ?? null).text}
+      <div className="mt-4 divide-y divide-border border-y border-border">
+        <div className="grid grid-cols-2 gap-x-6">
+          <div className="flex items-center justify-between gap-2 py-3">
+            <span className="text-xs text-muted">24h volume tracked</span>
+            <span className="truncate text-sm font-bold tabular-nums">{formatLargeNumber(brief.totalVolume24h)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-3">
+            <span className="text-xs text-muted">Gainers / Losers</span>
+            <span className="text-sm font-bold tabular-nums">
+              <span className="text-brand">{brief.gainersCount}</span>
+              {' / '}
+              <span className="text-down">{brief.losersCount}</span>
             </span>
-          </p>
+          </div>
         </div>
-        <div className="stat-card">
-          <p className="text-xs text-muted">New pools (24h)</p>
-          <p className="mt-1 text-lg font-bold">{brief.newPoolsToday}</p>
+        <div className="grid grid-cols-2 gap-x-6">
+          <div className="flex items-center justify-between gap-2 py-3">
+            <span className="text-xs text-muted">Top gainer</span>
+            <span className="min-w-0 truncate text-sm font-bold tabular-nums">
+              {brief.topGainer ? brief.topGainer.base_token.symbol.toUpperCase() : '—'}{' '}
+              <span className={topChangeClass}>{topChange.text}</span>
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-3">
+            <span className="text-xs text-muted">New pools (24h)</span>
+            <span className="text-sm font-bold tabular-nums">{brief.newPoolsToday}</span>
+          </div>
         </div>
       </div>
 
-      <ul className="mt-4 space-y-2 text-sm leading-relaxed text-body">
-        {brief.lines.map((line) => (
+      <ul className="mt-4 flex-1 space-y-2 pb-4 text-sm leading-snug text-body">
+        {brief.lines.slice(0, 4).map((line) => (
           <li key={line} className="flex gap-2">
-            <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
+            <span aria-hidden="true" className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${mood.dot}`} />
             <span>{line}</span>
           </li>
         ))}
       </ul>
 
-      <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
-        <button type="button" onClick={() => void handleCopy()} className="btn-primary">
+      <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-border pt-4">
+        <button type="button" onClick={() => void handleCopy()} className="btn-ghost !min-h-9 px-3 py-1.5 text-xs">
           {copied ? 'Copied — paste it on X' : 'Copy summary for X'}
         </button>
         <p className="text-xs text-muted">

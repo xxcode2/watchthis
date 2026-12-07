@@ -108,14 +108,14 @@ export function HoldersChart({ tokenAddress }: HoldersChartProps) {
     12 + (1 - (holders - chartMinY) / (chartMaxY - chartMinY)) * (chartHeight - 24);
 
   const activeDays = DAY_OPTIONS.find((o) => o.value === days) ?? DAY_OPTIONS[1];
-  const lineColor = trendUp ? '#34d399' : '#f87171';
+  const lineColor = trendUp ? '#16C784' : '#EA3943';
 
   return (
-    <section aria-label="Holders chart" className="glass-card animate-fade-up p-6">
+    <section aria-label="Holders chart" className="glass-card animate-fade-up p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="section-title">Holders</p>
-          <h2 className="mt-1 text-xl font-bold sm:text-2xl">Holder growth</h2>
+          <h2 className="mt-1 text-lg font-semibold">Holder growth</h2>
         </div>
         <div className="flex gap-2" role="tablist" aria-label="Holders chart range">
           {DAY_OPTIONS.map((opt) => (
@@ -125,10 +125,10 @@ export function HoldersChart({ tokenAddress }: HoldersChartProps) {
               role="tab"
               aria-selected={days === opt.value}
               onClick={() => { setLoading(true); setDays(opt.value); }}
-              className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-all ${
+              className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors duration-200 ${
                 days === opt.value
-                  ? 'bg-brand text-on-brand shadow-lg shadow-brand/30'
-                  : 'bg-overlay text-muted hover:bg-overlay-strong hover:text-text'
+                  ? 'bg-brand text-on-brand'
+                  : 'text-muted hover:bg-overlay hover:text-text'
               }`}
             >
               {opt.label}
@@ -186,8 +186,8 @@ export function HoldersChart({ tokenAddress }: HoldersChartProps) {
             const value = chartMinY + (chartMaxY - chartMinY) * ratio;
             return (
               <g key={ratio}>
-                <line x1="48" y1={y} x2={chartWidth - 20} y2={y} stroke="rgba(148,163,184,0.14)" strokeWidth="0.5" />
-                <text x="42" y={y + 4} fontSize="10" fill="#94a3b8" textAnchor="end">
+                <line x1="48" y1={y} x2={chartWidth - 20} y2={y} stroke="#232A33" strokeWidth="0.5" />
+                <text x="42" y={y + 4} fontSize="10" fill="#6B7684" textAnchor="end">
                   {formatHolders(value)}
                 </text>
               </g>
@@ -213,18 +213,18 @@ export function HoldersChart({ tokenAddress }: HoldersChartProps) {
             const y = scaleY(p.holders);
             return (
               <g key={idx} onMouseEnter={() => setHovered(idx)} opacity={hovered === null || hovered === idx ? 1 : 0.55}>
-                <circle cx={x} cy={y} r={hovered === idx ? 5 : 3} fill={lineColor} stroke="#0b1018" strokeWidth="1.5" />
+                <circle cx={x} cy={y} r={hovered === idx ? 5 : 3} fill={lineColor} stroke="#0B0E11" strokeWidth="1.5" />
                 <rect x={x - 10} y={0} width="20" height={chartHeight + 12} fill="transparent" />
               </g>
             );
           })}
-          <text x="48" y={chartHeight + 30} fontSize="11" fill="#94a3b8">
+          <text x="48" y={chartHeight + 30} fontSize="11" fill="#6B7684">
             {formatDay(first.time)}
           </text>
-          <text x={chartWidth - 20} y={chartHeight + 30} fontSize="11" fill="#94a3b8" textAnchor="end">
+          <text x={chartWidth - 20} y={chartHeight + 30} fontSize="11" fill="#6B7684" textAnchor="end">
             {formatDay(last.time)}
           </text>
-          <text x={chartWidth / 2} y={chartHeight + 48} fontSize="12" fill="#94a3b8" textAnchor="middle">
+          <text x={chartWidth / 2} y={chartHeight + 48} fontSize="12" fill="#6B7684" textAnchor="middle">
             {days === 'max' ? 'Full history (weekly)' : `Last ${days} days (${activeDays.hint})`}
           </text>
         </svg>

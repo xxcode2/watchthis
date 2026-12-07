@@ -10,7 +10,7 @@ function shortAddress(address: string): string {
 export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; loading: boolean }) {
   if (loading) {
     return (
-      <section aria-label="Smart money loading" className="glass-card animate-pulse-soft p-6">
+      <section aria-label="Smart money loading" className="glass-card animate-pulse-soft p-5">
         <div className="h-5 w-44 rounded bg-overlay-strong" />
         <div className="mt-3 h-7 w-1/2 rounded bg-overlay-strong" />
         <div className="mt-4 space-y-2">
@@ -25,11 +25,11 @@ export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; lo
   if (!data || data.traders.length === 0) return null;
 
   return (
-    <section aria-label="Smart money" className="glass-card animate-fade-up p-6">
+    <section aria-label="Smart money" className="glass-card animate-fade-up p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="section-title">Smart Money</p>
-          <h2 className="mt-1 text-xl font-bold sm:text-2xl">Who made the most on this token</h2>
+          <h2 className="mt-1 text-lg font-semibold">Who made the most on this token</h2>
         </div>
         <span className="text-xs text-muted">
           Top {data.traders.length} by realized PnL · {data.stillHolding} still holding
@@ -61,13 +61,13 @@ export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; lo
           <tbody>
             {data.traders.map((t) => (
               <tr key={t.address} className="border-b border-border transition-colors last:border-0 hover:bg-overlay">
-                <td className="py-3.5 pr-2">
+                <td className="py-3 pr-2">
                   {t.explorerUrl ? (
                     <a
                       href={t.explorerUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-mono text-brand-soft hover:underline"
+                      className="font-mono text-text hover:underline"
                     >
                       {shortAddress(t.address)}
                     </a>
@@ -76,21 +76,21 @@ export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; lo
                   )}
                 </td>
                 <td
-                  className={`px-2 py-3.5 text-right font-bold tabular-nums ${
+                  className={`px-2 py-3 text-right font-bold tabular-nums ${
                     t.realizedPnlUsd >= 0 ? 'text-brand' : 'text-down'
                   }`}
                 >
                   {formatLargeNumber(t.realizedPnlUsd)}
                 </td>
-                <td className="px-2 py-3.5 text-right tabular-nums">
+                <td className="px-2 py-3 text-right tabular-nums">
                   {t.unrealizedPnlUsd !== null ? formatLargeNumber(t.unrealizedPnlUsd) : '—'}
                 </td>
-                <td className="px-2 py-3.5 text-right tabular-nums">
+                <td className="px-2 py-3 text-right tabular-nums">
                   {t.buyCount} / {t.sellCount}
                 </td>
-                <td className="py-3.5 pl-2 text-right">
+                <td className="py-3 pl-2 text-right">
                   {t.tokenBalance !== null && t.tokenBalance > 0 ? (
-                    <span className="text-brand">Yes</span>
+                    <span className="text-text">Yes</span>
                   ) : (
                     <span className="text-muted">No</span>
                   )}

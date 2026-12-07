@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
+import { Footer } from '@/components/Footer';
 import { EmbedSnippet } from '@/components/EmbedSnippet';
 import { HoldersChart } from '@/components/HoldersChart';
 import { MoverPanel } from '@/components/MoverPanel';
@@ -13,8 +14,9 @@ import { SafetyPanel } from '@/components/SafetyPanel';
 import { SwapPanel } from '@/components/SwapPanel';
 import { SkeletonChart } from '@/components/Skeleton';
 import { SmartMoneyPanel } from '@/components/SmartMoneyPanel';
+import { formatPriceFull } from '@/components/display-format';
 import type { MoverInsight, NormalizedPool, SmartMoney, TokenSafety, WatchlistEntry } from '@/lib/types';
-import { formatAge, formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
+import { formatAge, formatLargeNumber, formatPercent } from '@/lib/format';
 import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
 
 function TokenDetailContent() {
@@ -166,9 +168,9 @@ function TokenDetailContent() {
     return (
       <div className="min-h-screen text-text">
         <Header onRefresh={() => void fetchData()} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
-        <div className="mx-auto max-w-7xl px-6 py-12">
-          <div className="flex items-start gap-3 rounded-2xl border border-down/20 bg-down/[0.06] p-5" role="alert">
-            <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-down/15 text-sm font-bold text-down-soft">!</span>
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+          <div className="flex items-start gap-3 rounded-xl border border-down/20 bg-down/[0.06] p-5" role="alert">
+            <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-down/15 text-sm font-bold text-down">!</span>
             <div className="min-w-0 flex-1">
               <h2 className="font-bold text-text">Could not load this token</h2>
               <p className="mt-1 text-sm text-body">{error}</p>
@@ -187,13 +189,14 @@ function TokenDetailContent() {
     return (
       <div className="min-h-screen text-text">
         <Header onRefresh={() => void fetchData()} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
-        <div className="mx-auto max-w-7xl px-6 py-12"><SkeletonChart /></div>
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6"><SkeletonChart /></div>
       </div>
     );
   }
 
   const token = pool.base_token;
   const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
+  const changeArrow = changeColor === 'green' ? '▲' : changeColor === 'red' ? '▼' : '';
   const stats: { label: string; value: string }[] = [
     { label: 'Liquidity', value: formatLargeNumber(pool.liquidity_usd) },
     { label: 'FDV', value: formatLargeNumber(pool.fdv_usd) },
@@ -206,86 +209,100 @@ function TokenDetailContent() {
   return (
     <div className="min-h-screen text-text">
       <Header onRefresh={() => void fetchData()} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
-      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
-        <div className="animate-fade-up flex flex-wrap items-start justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-4">
-              {token.image ? (
-                <Image src={token.image} alt="" width={56} height={56} unoptimized className="h-14 w-14 rounded-full bg-surface-2 object-cover ring-2 ring-brand/30" />
-              ) : (
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-brand-glow/10 text-2xl font-bold text-brand-soft ring-2 ring-brand/30">
-                  {(token.symbol?.[0] ?? '?').toUpperCase()}
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <nav aria-label="Breadcrumb" className="text-xs text-muted">
+          <Link href="/" className="text-text hover:underline">Home</Link>
+          <span aria-hidden="true"> / </span>
+          <span>{token.name}</span>
+        </nav>
+
+        <div className="mt-4 flex flex-col gap-6 lg:grid lg:grid-cols-[340px_minmax(0,1fr)]">
+          {/* Left sidebar (desktop): sticky column. On mobile the wrapper
+              is `contents`, so its children become flex items of the outer
+              container and take their mobile order classes. */}
+          <div className="contents lg:col-start-1 lg:row-start-1 lg:block lg:sticky lg:top-20 lg:self-start lg:space-y-6">
+            {/* 1 — identity + price */}
+            <div className="order-1 lg:order-none">
+              <div className="flex items-center gap-3">
+                {token.image ? (
+                  <Image src={token.image} alt="" width={40} height={40} unoptimized className="h-10 w-10 rounded-full bg-surface-2 object-cover" />
+                ) : (
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-lg font-bold text-text">
+                    {(token.symbol?.[0] ?? '?').toUpperCase()}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <h1 className="truncate text-xl font-bold tracking-tight">{token.name}</h1>
+                  <p className="text-sm text-muted">{token.symbol.toUpperCase()}{pool.dex ? ` · ${pool.dex}` : ''}</p>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="text-4xl font-extrabold tabular-nums tracking-tight">{formatPriceFull(pool.price_usd)}</span>
+                <span className={`text-sm font-semibold ${changeColor === 'green' ? 'text-brand' : changeColor === 'red' ? 'text-down' : 'text-muted'}`}>
+                  {changeArrow} {changeText}
                 </span>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
+                  Live
+                </span>
+              </div>
+              {mover?.positionInRange != null && (
+                <div className="mt-4">
+                  <p className="text-xs text-muted">7d Range</p>
+                  <div className="relative mt-2 h-1 w-full rounded-full bg-border">
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-text"
+                      style={{ left: `${mover.positionInRange}%` }}
+                    />
+                  </div>
+                </div>
               )}
-              <div>
-                <h1 className="text-3xl font-extrabold tracking-tight">{token.name}</h1>
-                <p className="text-muted">{token.symbol.toUpperCase()}{pool.dex ? ` · ${pool.dex}` : ''}</p>
+              <div className="mt-4 space-y-2">
+                <button
+                  type="button"
+                  onClick={handleStarClick}
+                  aria-pressed={starred}
+                  className={`btn-ghost min-h-11 w-full ${starred ? 'border-amber-400/50 text-amber-300' : ''}`}
+                >
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill={starred ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <path strokeLinejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
+                  </svg>
+                  {starred ? 'In Watchlist' : 'Add to Watchlist'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyBlink}
+                  className="btn-ghost min-h-11 w-full"
+                  title="Copy this page's link — pasted on X it unfurls as a trade Blink"
+                >
+                  {blinkCopied ? 'Blink link copied!' : 'Copy Blink link'}
+                </button>
               </div>
             </div>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <span className="text-5xl font-extrabold tabular-nums tracking-tight">{formatPrice(pool.price_usd)}</span>
-              <span className={changeColor === 'green' ? 'pill-up !px-3 !py-1 !text-sm' : changeColor === 'red' ? 'pill-down !px-3 !py-1 !text-sm' : 'pill-flat !px-3 !py-1 !text-sm'}>{changeText}</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/40 bg-brand/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-soft">
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
-                </span>
-                Live
-              </span>
+
+            {/* 3 — swap */}
+            <div className="order-3 lg:order-none">
+              <SwapPanel pool={pool} />
             </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={handleCopyBlink}
-              className="btn-ghost min-h-11"
-              title="Copy this page's link — pasted on X it unfurls as a trade Blink"
-            >
-              {blinkCopied ? 'Blink link copied!' : 'Copy Blink link'}
-            </button>
-            <button
-              type="button"
-              onClick={handleStarClick}
-              aria-pressed={starred}
-              className={`btn-ghost min-h-11 ${starred ? 'border-amber-400/50 text-amber-300' : ''}`}
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill={starred ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path strokeLinejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
-              </svg>
-              {starred ? 'In Watchlist' : 'Add to Watchlist'}
-            </button>
-          </div>
-        </div>
 
-        <EmbedSnippet poolAddress={pool.address} symbol={token.symbol} />
+            {/* 5 — statistics */}
+            <section className="order-5 lg:order-none">
+              <h2 className="section-title">Statistics</h2>
+              <dl className="mt-3 divide-y divide-border">
+                {stats.map((s) => (
+                  <div key={s.label} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                    <dt className="text-sm text-muted">{s.label}</dt>
+                    <dd className="text-sm font-semibold tabular-nums">{s.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
 
-        <section>
-          <h2 className="section-title mb-4">Price Chart</h2>
-          <PriceChart poolAddress={pool.address} />
-        </section>
-
-        <MoverPanel insight={mover} loading={moverLoading} />
-
-        <SafetyPanel safety={safety} loading={safetyLoading} />
-
-        <HoldersChart tokenAddress={token.address} />
-
-        <SwapPanel pool={pool} />
-
-        <SmartMoneyPanel data={smartMoney} loading={smartMoneyLoading} />
-
-        <section>
-          <h2 className="section-title mb-4">Statistics</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {stats.map((s) => (
-              <div key={s.label} className="stat-card">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">{s.label}</p>
-                <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight">{s.value}</p>
-              </div>
-            ))}
-            <div className="stat-card sm:col-span-2 lg:col-span-3">
+            {/* 10 — pool / mint info */}
+            <div className="order-10 lg:order-none">
               <p className="text-sm text-muted">Pool Address</p>
-              <p className="mt-2 break-all font-mono text-sm text-brand-soft">{pool.address}</p>
+              <p className="mt-1 truncate font-mono text-sm text-text" title={pool.address}>{pool.address}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -302,15 +319,51 @@ function TokenDetailContent() {
                   {copiedField === 'mint' ? 'Copied!' : 'Copy token mint'}
                 </button>
               </div>
-              <p className="mt-3 break-all font-mono text-xs text-muted">Token mint: {token.address}</p>
+              <p className="mt-3 truncate font-mono text-xs text-muted" title={token.address}>Token mint: {token.address}</p>
             </div>
           </div>
-        </section>
-        <Link href="/" className="btn-ghost inline-flex">← Back to Dashboard</Link>
+
+          {/* 2 — price chart */}
+          <div className="order-2 lg:order-none lg:col-start-2 lg:row-start-1">
+            <PriceChart
+              poolAddress={pool.address}
+              change24h={pool.price_change_percentage_24h}
+              change7d={mover?.change7d}
+            />
+          </div>
+
+          {/* 4 + 6 — mover + safety, equal height on desktop */}
+          <div className="contents lg:col-start-2 lg:row-start-2 lg:grid lg:grid-cols-2 lg:gap-6">
+            <div className="order-4 lg:order-none">
+              <MoverPanel insight={mover} loading={moverLoading} />
+            </div>
+            <div className="order-6 lg:order-none">
+              <SafetyPanel safety={safety} loading={safetyLoading} />
+            </div>
+          </div>
+
+          {/* 7 — holders */}
+          <div className="order-7 lg:order-none lg:col-start-2 lg:row-start-3">
+            <HoldersChart tokenAddress={token.address} />
+          </div>
+
+          {/* 8 — smart money */}
+          <div className="order-8 lg:order-none lg:col-start-2 lg:row-start-4">
+            <SmartMoneyPanel data={smartMoney} loading={smartMoneyLoading} />
+          </div>
+
+          {/* 9 — embed */}
+          <div className="order-9 lg:order-none lg:col-start-2 lg:row-start-5">
+            <EmbedSnippet poolAddress={pool.address} symbol={token.symbol} />
+          </div>
+
+          {/* 11 — back */}
+          <Link href="/" className="btn-ghost order-11 inline-flex self-start lg:order-none lg:col-start-2 lg:row-start-6">
+            ← Back to Dashboard
+          </Link>
+        </div>
       </main>
-      <footer className="mt-12 border-t border-border px-4 py-6 text-center text-sm text-muted">
-        <p>Powered by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">CoinGecko</a> · Built for the Superteam Earn Long Tail Hackathon</p>
-      </footer>
+      <Footer />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NormalizedPool } from '@/lib/types';
+import { formatPriceFull } from './display-format';
 
 export function SearchBox() {
   const [query, setQuery] = useState('');
@@ -74,10 +75,10 @@ export function SearchBox() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onFocus={() => query && setIsOpen(true)}
-        className="w-full rounded-xl border border-border bg-surface/80 py-2.5 pl-10 pr-4 text-sm text-text placeholder-muted outline-none transition-all focus:border-brand/60 focus:ring-2 focus:ring-brand/20"
+        className="h-9 w-full rounded-full border border-border bg-overlay py-2 pl-10 pr-4 text-sm text-text placeholder-muted outline-none transition-colors focus:border-brand/60 focus:ring-2 focus:ring-brand/20"
       />
       {isOpen && query.trim() && (
-        <div className="animate-fade-up absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-border bg-surface shadow-2xl shadow-black/60">
+        <div className="animate-fade-up absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-xl border border-border bg-surface-2 shadow-2xl shadow-black/60">
           {isLoading ? (
             <div className="p-4 text-center text-sm text-muted">Searching...</div>
           ) : results.length === 0 ? (
@@ -93,12 +94,12 @@ export function SearchBox() {
                       setIsOpen(false);
                       setResults([]);
                     }}
-                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-brand/10"
+                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-overlay"
                   >
                     {pool.base_token.image ? (
                       <Image src={pool.base_token.image} alt="" width={28} height={28} unoptimized className="h-7 w-7 rounded-full bg-surface-2 object-cover" />
                     ) : (
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand/20 text-xs font-bold text-brand-soft">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-overlay-strong text-xs font-bold text-body">
                         {(pool.base_token.symbol?.[0] ?? '?').toUpperCase()}
                       </span>
                     )}
@@ -109,7 +110,7 @@ export function SearchBox() {
                       </span>
                     </span>
                     <span className="ml-auto shrink-0 font-mono text-sm text-body">
-                      ${pool.price_usd < 0.01 ? pool.price_usd.toFixed(6) : pool.price_usd.toFixed(4)}
+                      {formatPriceFull(pool.price_usd)}
                     </span>
                   </Link>
                 </li>

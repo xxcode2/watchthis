@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getPoolForAddress } from '@/lib/coingecko';
-import { formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
+import { formatLargeNumber, formatPercent } from '@/lib/format';
+import { formatPriceFull } from '@/components/display-format';
 import { parseEmbedChart } from '@/lib/embeds';
 import { HoldersChart } from '@/components/HoldersChart';
 import { PriceChart } from '@/components/PriceChart';
@@ -79,7 +80,7 @@ export default async function EmbedTokenPage({
             {token.image ? (
               <Image src={token.image} alt="" width={40} height={40} unoptimized className="h-10 w-10 rounded-full bg-surface-2 object-cover ring-2 ring-brand/30" />
             ) : (
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-brand-glow/10 text-lg font-bold text-brand-soft ring-2 ring-brand/30">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-overlay text-lg font-bold text-muted ring-1 ring-border">
                 {(token.symbol?.[0] ?? '?').toUpperCase()}
               </span>
             )}
@@ -88,7 +89,7 @@ export default async function EmbedTokenPage({
                 {token.name} <span className="text-muted">({token.symbol.toUpperCase()})</span>
               </p>
               <p className="text-sm tabular-nums">
-                <span className="font-bold">{formatPrice(pool.price_usd)}</span>{' '}
+                <span className="font-bold">{formatPriceFull(pool.price_usd)}</span>{' '}
                 <span className={changeColor === 'green' ? 'font-semibold text-brand' : changeColor === 'red' ? 'font-semibold text-down' : 'font-semibold text-muted'}>
                   {changeText}
                 </span>

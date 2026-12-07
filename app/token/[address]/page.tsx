@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { getPoolForAddress } from '@/lib/coingecko';
-import { formatLargeNumber, formatPercent, formatPrice } from '@/lib/format';
+import { formatLargeNumber, formatPercent } from '@/lib/format';
+import { formatPriceFull } from '@/components/display-format';
 import TokenDetailClient from './TokenDetailClient';
 
 const SITE_URL = 'https://watch-this-five-lac.vercel.app';
@@ -29,8 +30,8 @@ export async function generateMetadata({
     const token = pool.base_token;
     const change = pool.price_change_percentage_24h ?? null;
     const changeText = change === null ? '' : ` (${formatPercent(change).text})`;
-    const title = `${token.symbol} · ${formatPrice(pool.price_usd)}${changeText} — WatchThis`;
-    const description = `Price ${formatPrice(pool.price_usd)} · 24h volume ${formatLargeNumber(pool.volume_usd_24h)} · Liquidity ${formatLargeNumber(pool.liquidity_usd)}. Live Solana long-tail intelligence from WatchThis.`;
+    const title = `${token.symbol} · ${formatPriceFull(pool.price_usd)}${changeText} — WatchThis`;
+    const description = `Price ${formatPriceFull(pool.price_usd)} · 24h volume ${formatLargeNumber(pool.volume_usd_24h)} · Liquidity ${formatLargeNumber(pool.liquidity_usd)}. Live Solana long-tail intelligence from WatchThis.`;
     const image = token.image ?? fallbackImage;
     return {
       title,

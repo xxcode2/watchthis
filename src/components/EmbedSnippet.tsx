@@ -57,10 +57,10 @@ export function EmbedSnippet({ poolAddress, symbol }: { poolAddress: string; sym
                 role="tab"
                 aria-selected={chart === o.value}
                 onClick={() => setChart(o.value)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-all duration-200 ${
+                className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors duration-200 ${
                   chart === o.value
-                    ? 'bg-brand text-on-brand shadow-lg shadow-brand/30'
-                    : 'bg-overlay text-muted hover:bg-overlay-strong hover:text-text'
+                    ? 'bg-brand text-on-brand'
+                    : 'text-muted hover:bg-overlay hover:text-text'
                 }`}
               >
                 {o.label}
