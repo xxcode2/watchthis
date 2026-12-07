@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     title: 'WatchThis - Live Solana Intelligence',
     description: 'Trending pools, new launches, top movers, and your watchlist - live from CoinGecko.',
     type: 'website',
-    images: [{ url: 'https://watch-this-five-lac.vercel.app/watch.png', alt: 'WatchThis' }],
+    images: [{ url: 'https://watch-this-five-lac.vercel.app/watch.png', width: 1774, height: 887, alt: 'WatchThis' }],
   },
   twitter: {
     card: 'summary_large_image',
