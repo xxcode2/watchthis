@@ -290,11 +290,14 @@ function DashboardContent() {
           </div>
           {loading ? <SkeletonTable /> : (
             <TokenTable
+              key={marketFilter}
               pools={visiblePools}
               columns={MARKET_COLUMNS[marketFilter]}
               onStarClick={handleStarClick}
               isStarred={isStarred}
               showAge={marketFilter === 'fresh'}
+              defaultSortKey={marketFilter === 'gainers' || marketFilter === 'losers' ? 'change24h' : 'price'}
+              defaultSortDir={marketFilter === 'losers' ? 'asc' : 'desc'}
             />
           )}
         </section>

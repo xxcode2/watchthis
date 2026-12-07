@@ -15,6 +15,13 @@ interface TokenTableProps {
   onStarClick?: (pool: Pool) => void;
   isStarred?: (poolAddress: string) => boolean;
   showAge?: boolean;
+  // Initial sort when the table mounts. The Market section passes a
+  // per-tab default (Top Gainers: biggest change first, Top Losers:
+  // deepest drop first) and remounts the table per tab via key, so the
+  // default applies on every tab switch. Without this the table always
+  // falls back to price desc and silently overrides the caller's order.
+  defaultSortKey?: SortKey;
+  defaultSortDir?: SortDir;
 }
 
 type SortKey = 'price' | 'change24h' | 'volume24h' | 'liquidity' | 'fdv';
@@ -66,9 +73,9 @@ function num(value: number | null | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = false }: TokenTableProps) {
-  const [sortKey, setSortKey] = useState<SortKey>('price');
-  const [sortDir, setSortDir] = useState<SortDir>('desc');
+export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = false, defaultSortKey = 'price', defaultSortDir = 'desc' }: TokenTableProps) {
+  const [sortKey, setSortKey] = useState<SortKey>(defaultSortKey);
+  const [sortDir, setSortDir] = useState<SortDir>(defaultSortDir);
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) {
