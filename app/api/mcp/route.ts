@@ -14,6 +14,11 @@ async function handle(request: Request): Promise<Response> {
   const server = createMcpServer();
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
+    // JSON responses instead of SSE streams: a stateless server has no
+    // server-initiated notifications to stream, and plain JSON avoids
+    // streaming-response buffering issues on serverless hosts (the
+    // live MCP handshake timed out with SSE on Vercel).
+    enableJsonResponse: true,
   });
   await server.connect(transport);
   return transport.handleRequest(request);
