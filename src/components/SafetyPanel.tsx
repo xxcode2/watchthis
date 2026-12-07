@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import type { SafetyStatus, TokenSafety } from '@/lib/types';
 
 const VERDICT: Record<TokenSafety['verdict'], { label: string; classes: string; note: string }> = {
@@ -27,7 +28,44 @@ const STATUS_ICON: Record<SafetyStatus, { mark: string; classes: string }> = {
   unknown: { mark: '?', classes: 'bg-overlay-strong text-muted' },
 };
 
+const STATUS_WORD: Record<SafetyStatus, string> = {
+  pass: 'Pass',
+  warn: 'Warning',
+  fail: 'Fail',
+  unknown: 'Unknown',
+};
+
+/**
+ * The scoring rules, kept next to the panel so the methodology shown to
+ * the user can never drift from what safety.ts actually deducts.
+ * Every token starts at 100; a check that cannot be verified deducts 0.
+ */
+const METHOD_RULES: Record<string, { question: string; deductions: string }> = {
+  mint: {
+    question: 'Can the creator mint new tokens?',
+    deductions: 'Live authority −25 · Renounced 0',
+  },
+  freeze: {
+    question: 'Can the creator freeze token accounts?',
+    deductions: 'Live authority −20 · Renounced 0',
+  },
+  holders: {
+    question: 'How much of the supply do the top 10 holders own?',
+    deductions: '≤30% 0 · 30–50% −10 · >50% −20',
+  },
+  liquidity: {
+    question: 'How deep is the pool?',
+    deductions: '≥$100k 0 · $10k–$100k −10 · <$10k −20',
+  },
+  age: {
+    question: 'How old is the pool?',
+    deductions: '≥30 days 0 · 7–30 days −5 · <7 days −10',
+  },
+};
+
 export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; loading: boolean }) {
+  const [showMethod, setShowMethod] = useState(false);
+
   if (loading) {
     return (
       <section aria-label="Safety check loading" className="glass-card animate-pulse-soft p-6">
@@ -93,6 +131,64 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
           );
         })}
       </ul>
+
+      <div className="mt-4 border-t border-border pt-3">
+        <button
+          type="button"
+          onClick={() => setShowMethod((v) => !v)}
+          aria-expanded={showMethod}
+          className="flex w-full items-center justify-between gap-2 rounded-lg py-1 text-left text-sm font-semibold text-body transition-colors duration-200 hover:text-text"
+        >
+          How is this score calculated?
+          <svg
+            viewBox="0 0 24 24"
+            className={`h-4 w-4 shrink-0 text-muted transition-transform duration-200 ${showMethod ? 'rotate-180' : ''}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+        {showMethod && (
+          <div className="mt-2">
+            <p className="text-sm text-body">
+              Every token starts at 100. Each of the 5 checks deducts points when it finds risk.
+              A check that cannot be verified deducts nothing and is marked unknown, so treat the
+              score as a floor, not a guarantee. Verdicts: 80–100 healthy · 50–79 caution · below 50 high risk.
+            </p>
+            <ul className="mt-3 space-y-3">
+              {safety.checks.map((check) => {
+                const rule = METHOD_RULES[check.id];
+                const icon = STATUS_ICON[check.status];
+                return (
+                  <li key={check.id} className="flex items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${icon.classes}`}
+                    >
+                      {icon.mark}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                        <span className="font-semibold">{check.label}</span>
+                        <span className="text-xs font-semibold text-muted">{STATUS_WORD[check.status]}</span>
+                      </p>
+                      {rule && (
+                        <>
+                          <p className="text-sm text-body">{rule.question}</p>
+                          <p className="text-xs text-muted">{rule.deductions}</p>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </div>
 
       {safety.topHolders.length > 0 && (
         <div className="mt-4 border-t border-border pt-3">
