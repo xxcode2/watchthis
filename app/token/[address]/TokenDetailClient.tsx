@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
+import { EmbedSnippet } from '@/components/EmbedSnippet';
 import { HoldersChart } from '@/components/HoldersChart';
 import { MoverPanel } from '@/components/MoverPanel';
 import { PriceChart } from '@/components/PriceChart';
@@ -255,6 +256,8 @@ function TokenDetailContent() {
             </button>
           </div>
         </div>
+
+        <EmbedSnippet poolAddress={pool.address} symbol={token.symbol} />
 
         <section>
           <h2 className="section-title mb-4">Price Chart</h2>
