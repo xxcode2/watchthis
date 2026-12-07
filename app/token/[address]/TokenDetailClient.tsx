@@ -322,39 +322,50 @@ function TokenDetailContent() {
             </div>
           </div>
 
-          {/* 2 — price chart */}
-          <div className="order-2 lg:order-none lg:col-start-2 lg:row-start-1">
-            <PriceChart
-              poolAddress={pool.address}
-              change24h={pool.price_change_percentage_24h}
-              change7d={mover?.change7d}
-            />
-          </div>
-
-          {/* 4 + 6 — mover + safety, equal height on desktop */}
-          <div className="contents lg:col-start-2 lg:row-start-2 lg:grid lg:grid-cols-2 lg:gap-6">
-            <div className="order-4 lg:order-none">
-              <MoverPanel insight={mover} loading={moverLoading} />
+          {/* Right column (desktop): ONE wrapper so the grid has a single
+              row-1 item on the right. Before, each right-column section was
+              its own grid item in rows 1..5, and row 1 was sized by the
+              taller sidebar (~1000px) while the chart card is only ~500px —
+              the chart's stretched wrapper left a big void below it before
+              row 2. Inside this flex column the sections flow with gap-6
+              and no void. On mobile the wrapper is `contents`, so its
+              children stay flex items of the outer container with their
+              mobile order classes. */}
+          <div className="contents min-w-0 lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-6">
+            {/* 2 — price chart */}
+            <div className="order-2 min-w-0 lg:order-none">
+              <PriceChart
+                poolAddress={pool.address}
+                change24h={pool.price_change_percentage_24h}
+                change7d={mover?.change7d}
+              />
             </div>
-            <div className="order-6 lg:order-none">
-              <SafetyPanel safety={safety} loading={safetyLoading} />
+
+            {/* 4 + 6 — mover + safety, equal height on desktop */}
+            <div className="contents lg:grid lg:grid-cols-2 lg:gap-6">
+              <div className="order-4 lg:order-none">
+                <MoverPanel insight={mover} loading={moverLoading} />
+              </div>
+              <div className="order-6 lg:order-none">
+                <SafetyPanel safety={safety} loading={safetyLoading} />
+              </div>
             </div>
-          </div>
 
-          {/* 7 — holders */}
-          <div className="order-7 lg:order-none lg:col-start-2 lg:row-start-3">
-            <HoldersChart tokenAddress={token.address} />
-          </div>
+            {/* 7 — holders */}
+            <div className="order-7 min-w-0 lg:order-none">
+              <HoldersChart tokenAddress={token.address} />
+            </div>
 
-          {/* 8 — smart money */}
-          <div className="order-8 lg:order-none lg:col-start-2 lg:row-start-4">
-            <SmartMoneyPanel data={smartMoney} loading={smartMoneyLoading} />
-          </div>
+            {/* 8 — smart money */}
+            <div className="order-8 min-w-0 lg:order-none">
+              <SmartMoneyPanel data={smartMoney} loading={smartMoneyLoading} />
+            </div>
 
-          {/* 10 — back */}
-          <Link href="/" className="btn-ghost order-10 inline-flex self-start lg:order-none lg:col-start-2 lg:row-start-5">
-            ← Back to Dashboard
-          </Link>
+            {/* 10 — back */}
+            <Link href="/" className="btn-ghost order-10 inline-flex self-start lg:order-none">
+              ← Back to Dashboard
+            </Link>
+          </div>
         </div>
       </main>
       <Footer />

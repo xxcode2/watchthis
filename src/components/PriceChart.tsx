@@ -175,10 +175,14 @@ export function PriceChart({ poolAddress, change24h, change7d }: PriceChartProps
       )}
 
       <div className="overflow-x-auto rounded-xl bg-ink-2 p-3">
+        {/* The svg scales to the container width via viewBox: on desktop
+            (~820px) a 24-candle chart no longer leaves ~180px of empty
+            space on the right. minWidth keeps the natural width on narrow
+            screens, so the chart stays readable and scrolls horizontally
+            instead of shrinking to an unreadable size. */}
         <svg
-          width={chartWidth}
-          height={chartHeight + 56}
-          style={{ display: 'block' }}
+          viewBox={`0 0 ${chartWidth} ${chartHeight + 56}`}
+          style={{ display: 'block', width: '100%', minWidth: chartWidth, height: 'auto' }}
           onMouseLeave={() => setHovered(null)}
           role="img"
           aria-label={`Line chart, ${candles.length} candles`}

@@ -175,8 +175,15 @@ function DashboardContent() {
       setNewPools(deduped.slice(0, 20));
     } else failed.push(`New pools: ${n.reason instanceof Error ? n.reason.message : 'failed'}`);
     // Display rule: a "gainer" must actually be up, a "loser" down.
+    // Display rule: show gainers biggest-first. The API returns them
+    // unsorted (e.g. FARTCOIN +2.21% first, POPPY +1025% seventh).
     if (g.status === 'fulfilled') {
-      setGainers(g.value.filter((p) => (p.price_change_percentage_24h ?? 0) > 0).slice(0, 10));
+      setGainers(
+        g.value
+          .filter((p) => (p.price_change_percentage_24h ?? 0) > 0)
+          .sort((a, b) => (b.price_change_percentage_24h ?? 0) - (a.price_change_percentage_24h ?? 0))
+          .slice(0, 10),
+      );
     } else failed.push(`Gainers: ${g.reason instanceof Error ? g.reason.message : 'failed'}`);
     if (l.status === 'fulfilled') {
       setLosers(l.value.filter((p) => (p.price_change_percentage_24h ?? 0) < 0).slice(0, 10));
