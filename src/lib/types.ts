@@ -31,6 +31,27 @@ export interface NormalizedPool {
   created_at?: string;
   tx_buys_24h?: number;
   tx_sells_24h?: number;
+  /**
+   * Per-window activity straight from the megafilter response
+   * (transactions + volume_usd + price_change_percentage). Every value
+   * is nullable — a window may be missing or report null buyers /
+   * sellers. Used by the trading-screener momentum segment; the
+   * 24h fields above stay the canonical source for the rest of the UI.
+   */
+  frames?: Record<PoolFrameKey, PoolFrame>;
+}
+
+/** Time windows carried by every pool response. */
+export type PoolFrameKey = 'm5' | 'm15' | 'm30' | 'h1' | 'h6' | 'h24';
+
+/** One window of pool activity: trades, unique traders, volume, price move. */
+export interface PoolFrame {
+  buys: number | null;
+  sells: number | null;
+  buyers: number | null;
+  sellers: number | null;
+  volumeUsd: number | null;
+  priceChangePct: number | null;
 }
 
 export interface OhlcvCandle {
@@ -195,6 +216,13 @@ export interface TokenSafety {
   verdict: 'healthy' | 'caution' | 'risk';
   checks: SafetyCheck[];
   top10Share: number | null;
+  /**
+   * Top-10 share excluding liquidity pools (recipe rule: drop rows
+   * whose label contains "LP" + the pool's own row, sum the first 10
+   * remaining). Informational only — the token-page score still uses
+   * `top10Share` above; the screener uses this one.
+   */
+  top10ShareExLp: number | null;
   holderCount: number | null;
   topHolders: TopHolder[];
   /** Mint authority address, null = renounced, undefined = could not verify. */

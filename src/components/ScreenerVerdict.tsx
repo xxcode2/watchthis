@@ -2,9 +2,16 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
-import { SCREEN_SCORE_CONFIG, type ScreenSegmentId } from '@/lib/screen-score';
+import {
+  logEntry,
+  SCREEN_SCORE_CONFIG,
+  type FullChecksResult,
+  type ScreenScore,
+  type ScreenSegmentId,
+} from '@/lib/screen-score';
+import { detectLookalike } from '@/lib/token-quality';
 import type { ScoredPool } from '@/lib/screener';
 
 /** Top candidates shown in the decision log (UX study §d.3). */
@@ -75,13 +82,44 @@ function SegmentedBar({ scored }: { scored: ScoredPool }) {
   );
 }
 
-function CandidateCard({ scored }: { scored: ScoredPool }) {
+/** Per-pool state of the on-demand full checks (route /api/screener/checks). */
+export type ChecksStatus = 'idle' | 'loading' | 'full' | 'partial' | 'timeout' | 'unavailable' | 'error';
+
+export interface ChecksState {
+  status: ChecksStatus;
+  /** Which checks calls failed (e.g. ['traders']); empty when all succeeded. */
+  failed: string[];
+}
+
+const CHECKS_STATUS_LABEL: Record<Exclude<ChecksStatus, 'idle' | 'loading'>, string> = {
+  full: 'Full checks',
+  partial: 'Full checks (partial)',
+  timeout: 'Checks timed out',
+  unavailable: 'Checks unavailable',
+  error: 'Checks failed to load',
+};
+
+function CandidateCard({
+  scored,
+  checks,
+  onRunChecks,
+}: {
+  scored: ScoredPool;
+  checks: ChecksState;
+  onRunChecks: () => void;
+}) {
   const { pool, score } = scored;
   const [showLog, setShowLog] = useState(false);
   const logId = useId();
   const token = pool.base_token;
   const decision = DECISION_STYLE[score.decision];
+  // Impersonation flag (same check as the market table). The card stays
+  // visible; the decision is AVOID via the hard gate in screen-score.ts,
+  // and this badge is the visual flag.
+  const lookalike = detectLookalike(token?.symbol);
   const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
+  const entry = useMemo(() => logEntry(score, pool), [score, pool]);
+  const logTime = entry.at.slice(11, 19);
 
   return (
     <article className="rounded-xl border border-border bg-surface-2 p-4">
@@ -93,6 +131,14 @@ function CandidateCard({ scored }: { scored: ScoredPool }) {
               {token?.name ?? 'Unknown Token'}
             </Link>
             <span className="text-xs text-muted">{(token?.symbol ?? 'UNKNOWN').toUpperCase()}</span>
+            {lookalike && (
+              <span
+                title="This symbol looks like a well-known token but uses non-Latin lookalike characters — possible impersonation."
+                className="rounded bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300 ring-1 ring-amber-400/40"
+              >
+                Possible impersonation
+              </span>
+            )}
             <span
               className={`rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide ${decision.badge}`}
             >
@@ -106,6 +152,9 @@ function CandidateCard({ scored }: { scored: ScoredPool }) {
               {changeText}
             </span>
           </p>
+          {score.headline && (
+            <p className="mt-1 text-xs font-medium text-text">{score.headline}</p>
+          )}
         </div>
         <div className="shrink-0 text-right">
           <p className="font-mono text-xl font-bold tabular-nums text-text">{score.total}</p>
@@ -140,6 +189,49 @@ function CandidateCard({ scored }: { scored: ScoredPool }) {
         </ul>
       </div>
 
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {checks.status === 'idle' && (
+          <>
+            <button type="button" onClick={onRunChecks} className="btn-ghost min-h-9 px-3 py-1.5 text-xs">
+              Run checks
+            </button>
+            <span className="text-[11px] text-muted">
+              Full checks verify GT score, authorities, top-10 ex-LP, wallet profiles and 6-window momentum
+              (up to 6 CoinGecko calls).
+            </span>
+          </>
+        )}
+        {checks.status === 'loading' && (
+          <span className="text-xs text-muted">Checking… (up to ~12s)</span>
+        )}
+        {(checks.status === 'full' || checks.status === 'partial') && (
+          <>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide ${
+                checks.status === 'full'
+                  ? 'bg-brand text-on-brand'
+                  : 'bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/40'
+              }`}
+            >
+              ✓ {CHECKS_STATUS_LABEL[checks.status]}
+            </span>
+            {checks.failed.length > 0 && (
+              <span className="text-[11px] text-muted">
+                {checks.failed.join(', ')} failed — those segments scored neutral.
+              </span>
+            )}
+          </>
+        )}
+        {(checks.status === 'timeout' || checks.status === 'unavailable' || checks.status === 'error') && (
+          <>
+            <span className="text-xs text-muted">{CHECKS_STATUS_LABEL[checks.status]} — showing the light score.</span>
+            <button type="button" onClick={onRunChecks} className="btn-ghost min-h-9 px-3 py-1.5 text-xs">
+              Retry checks
+            </button>
+          </>
+        )}
+      </div>
+
       <div className="mt-3 rounded-lg border border-border bg-overlay px-3 py-2">
         <button
           type="button"
@@ -162,32 +254,31 @@ function CandidateCard({ scored }: { scored: ScoredPool }) {
         </button>
         <div className="collapse-panel" data-open={showLog} id={logId}>
           <div className="collapse-inner">
+            <p className="mt-2 text-xs text-muted">
+              <time className="font-mono tabular-nums text-text">{logTime}Z</time>
+              {' — '}
+              <span className="font-semibold text-text">{score.rule}</span>
+            </p>
             <ul className="mt-2 space-y-1.5 text-xs text-muted">
-              {score.triggeredRules.map((r, i) => (
-                <li key={i} className="flex flex-wrap gap-x-2">
-                  <span className="font-semibold text-text">{r.rule}</span>
-                  <span className="font-mono tabular-nums">{r.effect}</span>
-                  <span className="w-full text-[11px]">{r.detail}</span>
+              {score.segments.map((s) => (
+                <li key={s.id}>
+                  <span className="font-semibold text-text">
+                    {s.label} {s.score}
+                  </span>
+                  {': '}
+                  {s.reasons.join('; ')}
                 </li>
               ))}
             </ul>
-            <p className="mt-2 border-t border-border pt-2 font-mono text-[11px] tabular-nums text-muted">
-              Raw: liquidity {formatLargeNumber(score.raw.liquidityUsd)} · volume 24h{' '}
-              {formatLargeNumber(score.raw.volume24hUsd)} · change 24h{' '}
-              {score.raw.change24hPct === null ? 'n/a' : `${score.raw.change24hPct.toFixed(2)}%`} · buy share{' '}
-              {score.raw.buySharePct === null ? 'n/a' : `${score.raw.buySharePct.toFixed(0)}%`} · FDV{' '}
-              {formatLargeNumber(score.raw.fdvUsd)} · age{' '}
-              {score.raw.ageDays === null ? 'n/a' : `${score.raw.ageDays.toFixed(1)}d`}
-            </p>
-            <p className="mt-1 text-[11px] text-muted">
-              Weights: Safety {Math.round(SCREEN_SCORE_CONFIG.weights.safety * 100)}% · Smart money{' '}
-              {Math.round(SCREEN_SCORE_CONFIG.weights.smartMoney * 100)}% · Momentum{' '}
-              {Math.round(SCREEN_SCORE_CONFIG.weights.momentum * 100)}% · Liquidity{' '}
-              {Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100)}%. BUY ≥{' '}
-              {SCREEN_SCORE_CONFIG.decisions.buyAt} · WATCH ≥ {SCREEN_SCORE_CONFIG.decisions.watchAt} · AVOID
-              below that, or liquidity under{' '}
-              {formatLargeNumber(SCREEN_SCORE_CONFIG.hardGate.minLiquidityUsd)}.
-            </p>
+            {score.momentumFallback && (
+              <p className="mt-2 text-[11px] text-muted">
+                Momentum fell back to the 24h formula — this pool has no per-window data in the megafilter
+                response.
+              </p>
+            )}
+            <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded border border-border bg-surface-2 p-2 font-mono text-[11px] leading-relaxed text-muted">
+              {JSON.stringify(entry)}
+            </pre>
           </div>
         </div>
       </div>
@@ -195,10 +286,74 @@ function CandidateCard({ scored }: { scored: ScoredPool }) {
   );
 }
 
+/** Decision rank for the log order: BUY first, then WATCH, then AVOID; score desc inside each group. */
+const DECISION_RANK: Record<string, number> = { BUY: 0, WATCH: 1, AVOID: 2 };
+
 export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
   const [showMethod, setShowMethod] = useState(false);
   const methodId = useId();
-  const top = [...scored].sort((a, b) => b.score.total - a.score.total).slice(0, TOP_CANDIDATES);
+  const [fullScores, setFullScores] = useState<Record<string, ScreenScore>>({});
+  const [checksState, setChecksState] = useState<Record<string, ChecksState>>({});
+
+  const runChecks = useCallback(async (poolAddress: string) => {
+    setChecksState((prev) => ({ ...prev, [poolAddress]: { status: 'loading', failed: [] } }));
+    try {
+      const res = await fetch(`/api/screener/checks?pool=${encodeURIComponent(poolAddress)}`);
+      const json = (await res.json()) as { data?: FullChecksResult; error?: string };
+      if (!res.ok || !json.data) throw new Error(json.error ?? 'Checks failed');
+      const data = json.data;
+      if (data.checks === 'full' || data.checks === 'partial') {
+        setFullScores((prev) => ({ ...prev, [poolAddress]: data.score }));
+      }
+      setChecksState((prev) => ({
+        ...prev,
+        [poolAddress]: { status: data.checks, failed: data.failed ?? [] },
+      }));
+    } catch {
+      setChecksState((prev) => ({ ...prev, [poolAddress]: { status: 'error', failed: [] } }));
+    }
+  }, []);
+
+  // Effective scores: the full score replaces the light one once its
+  // checks return. Ordered Buy → Watch → Avoid, score desc in-group.
+  const top = useMemo(() => {
+    const effective = scored.map((s) => ({
+      ...s,
+      score: fullScores[s.pool.address] ?? s.score,
+    }));
+    return effective
+      .sort(
+        (a, b) =>
+          (DECISION_RANK[a.score.decision] ?? 2) - (DECISION_RANK[b.score.decision] ?? 2) ||
+          b.score.total - a.score.total,
+      )
+      .slice(0, TOP_CANDIDATES);
+  }, [scored, fullScores]);
+  const firstAddress = top[0]?.pool.address;
+
+  // New screen results (filters/page change) reset the per-pool
+  // checks — a full score from the old list must not survive.
+  const scoredKey = scored.map((s) => s.pool.address).join(',');
+  const prevScoredKeyRef = useRef(scoredKey);
+  useEffect(() => {
+    if (prevScoredKeyRef.current === scoredKey) return;
+    prevScoredKeyRef.current = scoredKey;
+    setFullScores({});
+    setChecksState({});
+  }, [scoredKey]);
+
+  // The #1 candidate runs its full checks automatically on open; the
+  // rest wait for "Run checks". The guard (no state yet for this pool)
+  // is what stops this from re-firing when a full score re-orders
+  // the list and a different pool becomes #1 — that pool then gets
+  // exactly one automatic run too, and no pool is ever run twice.
+  useEffect(() => {
+    if (firstAddress && !checksState[firstAddress] && !fullScores[firstAddress]) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- data-load effect: auto-run the top candidate's full checks once on open, same pattern as the token detail page.
+      void runChecks(firstAddress);
+    }
+  }, [firstAddress, checksState, fullScores, runChecks]);
+
   if (top.length === 0) return null;
   const buy = top.filter((s) => s.score.decision === 'BUY').length;
   const watch = top.filter((s) => s.score.decision === 'WATCH').length;
@@ -215,7 +370,9 @@ export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
         {' · '}
         <span className="font-semibold text-down">{avoid} AVOID</span>
         {' — '}
-        ranked by WatchThis score (0–100) from Safety, Smart money, Momentum and Liquidity.
+        ranked by WatchThis score (0–100) from Safety, Smart money, Momentum and Liquidity. The list shows
+        the light (megafilter-only) score first; run the full checks on a candidate to re-score it from
+        per-token data.
       </p>
       <p className="mt-1 text-xs text-muted">
         Scores and decisions are WatchThis&apos;s own calculation from CoinGecko data — not a CoinGecko
@@ -224,7 +381,12 @@ export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
 
       <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
         {top.map((s) => (
-          <CandidateCard key={s.pool.id} scored={s} />
+          <CandidateCard
+            key={s.pool.id}
+            scored={s}
+            checks={checksState[s.pool.address] ?? { status: 'idle', failed: [] }}
+            onRunChecks={() => void runChecks(s.pool.address)}
+          />
         ))}
       </div>
 
@@ -252,26 +414,56 @@ export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
           <div className="collapse-inner">
             <div className="mt-2 space-y-1 text-xs text-muted">
               <p>
-                Each segment scores 0–100 from the data the CoinGecko megafilter already returns per pool —
-                no extra calls. Safety starts at 100 and loses points for thin liquidity (same bands as the
-                token page&apos;s Safety Check) and a young pool; mint authority, freeze authority and top-10
-                holders are <strong className="text-text">not checked here</strong> because they need a
-                per-token lookup — open the token page for the full Safety Check.
+                <strong className="text-text">Changed 8 Dec 2026 (from batch-1):</strong> weights moved
+                from Safety 30 / Smart money 25 / Momentum 25 / Liquidity 20 to Safety{' '}
+                {Math.round(SCREEN_SCORE_CONFIG.weights.safety * 100)} / Smart money{' '}
+                {Math.round(SCREEN_SCORE_CONFIG.weights.smartMoney * 100)} / Momentum{' '}
+                {Math.round(SCREEN_SCORE_CONFIG.weights.momentum * 100)} / Liquidity{' '}
+                {Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100)}, and the lines from BUY ≥ 75 /
+                WATCH ≥ 55 to BUY ≥ {SCREEN_SCORE_CONFIG.decisions.buyAt} / WATCH ≥{' '}
+                {SCREEN_SCORE_CONFIG.decisions.watchAt}. Smart money is now computed from real wallet
+                profiles instead of a neutral 50, so it earns its full weight; the thresholds match the
+                trading-screener recipe so scores are comparable. Long-tail strictness is now carried by
+                the hard gates instead of a higher BUY line.
               </p>
               <p>
-                Smart money is neutral (50) in the screener: top-trader data is per token, not per pool, so it
-                is not fetched for every row. Momentum reads the 24h price change plus the buy share of 24h
-                trades. Liquidity reads pool depth plus 24h volume vs liquidity.
+                <strong className="text-text">Light score (shown first, no extra calls):</strong> Safety
+                starts at 100 and loses points for thin liquidity (same bands as the token page&apos;s
+                Safety Check) and a young pool; Smart money is neutral (50) — top-trader data is per
+                token, not per pool. Momentum reads the 24h price change plus the buy share of 24h trades.
+                Liquidity reads pool depth plus 24h volume vs liquidity.
               </p>
               <p>
-                Total = Safety {Math.round(SCREEN_SCORE_CONFIG.weights.safety * 100)}% + Smart money{' '}
+                <strong className="text-text">Full checks (“Run checks”, up to 6 CoinGecko calls per
+                token):</strong> Safety is re-scored from Token Info — GT score (35%), mint + freeze
+                authority (25%), top-10 holders excluding the LP (25%, full marks at 15%, zero at 60%),
+                holder count on a log scale (15%). Smart money profiles the top 3 non-bot traders by
+                lifetime PnL (proven/profitable/high-churn/unreliable/unprofitable) and their stance
+                (accumulating/holding/exited), plus the share of real top traders still holding.
+                Momentum uses the 6 windows from the megafilter (buyers&apos; share 1h+6h, last-hour volume
+                vs the 24h hourly average, 6h price trend). Liquidity uses log depth plus turnover — over
+                5× turnover scores down (possible wash trading). Pool age is <strong className="text-text">not
+                scored</strong> in the full version: the recipe does not score it, and counting it in
+                Safety while Liquidity already prices thin pools would double-count it.
+              </p>
+              <p>
+                <strong className="text-text">Hard gates (any one forces AVOID):</strong> mint authority
+                still live, freeze authority still live, honeypot, top-10 ex-LP over{' '}
+                {SCREEN_SCORE_CONFIG.gates.top10ExLpMaxPct}%, developer holding over{' '}
+                {SCREEN_SCORE_CONFIG.gates.developerMaxPct}%, or liquidity under{' '}
+                {formatLargeNumber(SCREEN_SCORE_CONFIG.hardGate.minLiquidityUsd)} (a WatchThis addition).
+                A check that could not run (endpoint failed or unsupported for the token) scores neutral
+                and says so — it is never silently treated as a pass.
+              </p>
+              <p>
+                <strong className="text-text">Not checked:</strong> LP token burn/lock, contract audits,
+                and the Solana RPC authorities (full checks use the Token Info strings). Wallet PnL is
+                best-effort — a wallet whose PnL endpoint fails simply has no profile. Total = Safety{' '}
+                {Math.round(SCREEN_SCORE_CONFIG.weights.safety * 100)}% + Smart money{' '}
                 {Math.round(SCREEN_SCORE_CONFIG.weights.smartMoney * 100)}% + Momentum{' '}
                 {Math.round(SCREEN_SCORE_CONFIG.weights.momentum * 100)}% + Liquidity{' '}
-                {Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100)}%. BUY ≥{' '}
-                {SCREEN_SCORE_CONFIG.decisions.buyAt}, WATCH ≥ {SCREEN_SCORE_CONFIG.decisions.watchAt},
-                otherwise AVOID; a pool under{' '}
-                {formatLargeNumber(SCREEN_SCORE_CONFIG.hardGate.minLiquidityUsd)} liquidity is always AVOID.
-                All thresholds and weights live in <code>src/lib/screen-score.ts</code>.
+                {Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100)}%. All thresholds and weights
+                live in <code>src/lib/screen-score.ts</code>.
               </p>
             </div>
           </div>

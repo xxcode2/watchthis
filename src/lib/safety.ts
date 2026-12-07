@@ -1,6 +1,7 @@
 import { PublicKey } from '@solana/web3.js';
 import { getMint } from '@solana/spl-token';
 import { getPoolForAddress, getTokenHolderInfo, getTopHolders } from './coingecko';
+import type { TopHolderRow } from './coingecko';
 import { createWorkingConnection } from './rpc';
 import type { SafetyCheck, TokenSafety } from './types';
 
@@ -42,6 +43,24 @@ function poolAgeDays(createdAt: string | undefined, now: number): number | null 
 }
 
 /**
+ * Top-10 share excluding liquidity pools (trading-screener recipe
+ * rule): drop rows whose label contains "LP" (case-insensitive) and
+ * the row whose address is the pool itself, take the first 10
+ * remaining rows, sum their `percentage`. Returns null when there are
+ * no usable rows. Pure function — no fetch.
+ */
+export function calcTop10ExLp(holders: TopHolderRow[], poolAddress: string | null): number | null {
+  const filtered = holders.filter(
+    (h) =>
+      !(h.label !== null && h.label.toLowerCase().includes('lp')) &&
+      (poolAddress === null || h.address !== poolAddress),
+  );
+  const top10 = filtered.slice(0, 10);
+  if (top10.length === 0) return null;
+  return top10.reduce((s, h) => s + h.percentage, 0);
+}
+
+/**
  * Safety check for one token. The `address` param accepts a pool or a
  * token mint address (same as the token detail page). Every source is
  * fetched best-effort: if the RPC is down or an endpoint needs a plan
@@ -61,7 +80,11 @@ export async function getTokenSafety(address: string): Promise<TokenSafety> {
 
   const top10Share =
     holderInfo.top10Share ??
-    (holders.length > 0 ? holders.reduce((s, h) => s + h.percentage, 0) : null);
+    (holders.length > 0 ? holders.slice(0, 10).reduce((s, h) => s + h.percentage, 0) : null);
+
+  // Ex-LP concentration for the screener (informational here — the
+  // score below still uses top10Share, exactly as before).
+  const top10ShareExLp = calcTop10ExLp(holders, pool.address);
 
   let score = 100;
   const checks: SafetyCheck[] = [];
@@ -220,8 +243,13 @@ export async function getTokenSafety(address: string): Promise<TokenSafety> {
     verdict,
     checks,
     top10Share,
+    top10ShareExLp,
     holderCount: holderInfo.holderCount,
-    topHolders: holders.map((h) => ({ rank: h.rank, address: h.address, percentage: h.percentage })),
+    // The panel shows the first 5 rows; getTopHolders now fetches 20
+    // for the screener, so slice here to keep the page unchanged.
+    topHolders: holders
+      .slice(0, 5)
+      .map((h) => ({ rank: h.rank, address: h.address, percentage: h.percentage })),
     mintAuthority: authorities.mintAuthority,
     freezeAuthority: authorities.freezeAuthority,
   };

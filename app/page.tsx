@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useBrief } from '@/components/BriefProvider';
 import { DailyBriefCard } from '@/components/DailyBrief';
 import { Footer } from '@/components/Footer';
@@ -13,6 +13,7 @@ import { TokenTable } from '@/components/TokenTable';
 import { TopMovers } from '@/components/TopMovers';
 import { SkeletonTable } from '@/components/Skeleton';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
+import { assessTokenQuality } from '@/lib/token-quality';
 import { useAnimatedNumber } from '@/lib/useAnimatedNumber';
 import type { DailyBrief, Narratives, NormalizedPool, SurvivalStudy, WatchlistEntry } from '@/lib/types';
 import { entryFromPool, isInWatchlist, loadWatchlist, toggleEntry } from '@/lib/watchlist';
@@ -245,7 +246,13 @@ function DashboardContent() {
   }, []);
   const isStarred = useCallback((addr: string) => isInWatchlist(watchlist, addr), [watchlist]);
 
-  const visiblePools =
+  // Token-quality filter: pools whose 24h change is implausible
+  // (|change| > 1,000,000% — bad data, e.g. a fake "USDT" at
+  // +95,325,377,213%) are dropped from every homepage list and counted,
+  // so the reader sees the footnote instead of a garbage row. Lookalike
+  // symbols are NOT hidden — they get a "Possible impersonation" badge
+  // in the row instead (see TokenTable).
+  const visiblePoolsRaw =
     marketFilter === 'trending'
       ? trending
       : marketFilter === 'gainers'
@@ -253,8 +260,21 @@ function DashboardContent() {
         : marketFilter === 'losers'
           ? losers
           : newPools;
+  const visiblePools = useMemo(
+    () => visiblePoolsRaw.filter((p) => !assessTokenQuality(p).implausible),
+    [visiblePoolsRaw],
+  );
+  const hiddenImplausibleCount = visiblePoolsRaw.length - visiblePools.length;
+  const displayGainers = useMemo(
+    () => gainers.filter((p) => !assessTokenQuality(p).implausible),
+    [gainers],
+  );
+  const displayLosers = useMemo(
+    () => losers.filter((p) => !assessTokenQuality(p).implausible),
+    [losers],
+  );
 
-  const tickerItems = [...gainers.slice(0, 8), ...losers.slice(0, 8)].map((p) => ({
+  const tickerItems = [...displayGainers.slice(0, 8), ...displayLosers.slice(0, 8)].map((p) => ({
     pool: p.address,
     symbol: p.base_token?.symbol ?? '',
     name: p.base_token?.name ?? '',
@@ -269,7 +289,7 @@ function DashboardContent() {
       <main className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:space-y-6 sm:px-6">
         <MarketStrip brief={brief} loading={briefLoading} />
 
-        <TopMovers gainers={gainers} />
+        <TopMovers gainers={displayGainers} />
 
         <div className="grid grid-cols-1 items-stretch gap-4 sm:gap-6 lg:grid-cols-2">
           <DailyBriefCard brief={brief} loading={briefLoading} />
@@ -352,6 +372,12 @@ function DashboardContent() {
               defaultSortKey={marketFilter === 'gainers' || marketFilter === 'losers' ? 'change24h' : 'price'}
               defaultSortDir={marketFilter === 'losers' ? 'asc' : 'desc'}
             />
+          )}
+          {!loading && hiddenImplausibleCount > 0 && (
+            <p className="mt-3 text-xs text-muted">
+              {hiddenImplausibleCount} pool{hiddenImplausibleCount === 1 ? '' : 's'} hidden: implausible 24h
+              change (likely bad data).
+            </p>
           )}
         </section>
       </main>

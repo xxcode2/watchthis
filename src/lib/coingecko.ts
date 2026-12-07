@@ -8,6 +8,8 @@ import type {
   Narratives,
   NormalizedPool,
   OhlcvCandle,
+  PoolFrame,
+  PoolFrameKey,
   SectorRotation,
   SurvivalStudy,
   TokenPrice,
@@ -92,6 +94,10 @@ function toNumOrNull(value: unknown): number | null {
 
 function toStr(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
+}
+
+function toStrOrNull(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
 }
 
 function nestedNum(obj: unknown, key: string): number {
@@ -190,7 +196,35 @@ function normalizePool(raw: unknown, tokenMap: Map<string, TokenRef>): Normalize
     created_at: toStr(attrs.pool_created_at) || undefined,
     tx_buys_24h: tx24 ? toNum(tx24.buys) : undefined,
     tx_sells_24h: tx24 ? toNum(tx24.sells) : undefined,
+    frames: parsePoolFrames(attrs),
   };
+}
+
+/** Time windows present in every pool response (m5 … h24). */
+const FRAME_KEYS = ['m5', 'm15', 'm30', 'h1', 'h6', 'h24'] as const;
+
+/**
+ * Per-window activity from one pool's attributes. Every value is
+ * nullable: a window can be absent, and `buyers` / `sellers` are null
+ * on some networks. Values arrive as strings ("12.5") or numbers.
+ */
+function parsePoolFrames(attrs: JsonRecord): Record<PoolFrameKey, PoolFrame> {
+  const tx = isRecord(attrs.transactions) ? attrs.transactions : {};
+  const vol = isRecord(attrs.volume_usd) ? attrs.volume_usd : {};
+  const chg = isRecord(attrs.price_change_percentage) ? attrs.price_change_percentage : {};
+  const frames = {} as Record<PoolFrameKey, PoolFrame>;
+  for (const key of FRAME_KEYS) {
+    const t = isRecord(tx[key]) ? tx[key] : {};
+    frames[key] = {
+      buys: toNumOrNull(t.buys),
+      sells: toNumOrNull(t.sells),
+      buyers: toNumOrNull(t.buyers),
+      sellers: toNumOrNull(t.sellers),
+      volumeUsd: toNumOrNull(vol[key]),
+      priceChangePct: toNumOrNull(chg[key]),
+    };
+  }
+  return frames;
 }
 
 /** Normalize a list response `{ data: [...], included: [...] }`. */
@@ -698,20 +732,110 @@ export async function getTokenHolderInfo(tokenAddress: string): Promise<TokenHol
   };
 }
 
+export interface TokenInfo {
+  tokenAddress: string;
+  /** GeckoTerminal trust score 0-100, or null when CoinGecko omits it. */
+  gtScore: number | null;
+  gtVerified: boolean | null;
+  /** "yes" / "no" / null (null = CoinGecko did not report it). */
+  mintAuthority: string | null;
+  freezeAuthority: string | null;
+  /** "yes" / "no" / "unknown" / null. */
+  isHoneypot: string | null;
+  developerHoldingPercentage: number | null;
+  developerAddress: string | null;
+  holderCount: number | null;
+  /**
+   * Holder distribution bands. Solana reports top_10 / 11_20 / 21_40 /
+   * rest; other chains report 11_30 / 31_50 instead, so the 11_20 and
+   * 21_40 bands stay null there.
+   */
+  distribution: {
+    top10: number | null;
+    band11_20: number | null;
+    band21_40: number | null;
+    rest: number | null;
+  };
+}
+
+/**
+ * Full Token Info for one token — the security fields the trading
+ * screener needs (GT score, authorities, honeypot, developer holding)
+ * plus the holder distribution. Same endpoint as
+ * getTokenHolderInfo (free on every plan, cached 60s by
+ * fetchCoinGecko), parsed wider. Missing fields come back null, never
+ * thrown — callers treat null as "unknown".
+ *
+ * Field shapes verified against the official docs example response
+ * (docs.coingecko.com/reference/token-info-contract-address): gt_score
+ * is a number, developer_holding_percentage a numeric string,
+ * mint/freeze_authority "yes"/"no"/null, is_honeypot
+ * "yes"/"no"/"unknown". Live values still need a real key — the
+ * endpoint 401s without one.
+ */
+export async function getTokenInfo(tokenAddress: string): Promise<TokenInfo> {
+  const response = await fetchCoinGecko<unknown>(
+    `/onchain/networks/solana/tokens/${encodeURIComponent(tokenAddress)}/info`,
+  );
+  const empty: TokenInfo = {
+    tokenAddress,
+    gtScore: null,
+    gtVerified: null,
+    mintAuthority: null,
+    freezeAuthority: null,
+    isHoneypot: null,
+    developerHoldingPercentage: null,
+    developerAddress: null,
+    holderCount: null,
+    distribution: { top10: null, band11_20: null, band21_40: null, rest: null },
+  };
+  if (!isRecord(response) || !isRecord(response.data) || !isRecord(response.data.attributes)) {
+    return empty;
+  }
+  const attrs = response.data.attributes;
+  const holders = isRecord(attrs.holders) ? attrs.holders : {};
+  const distribution = isRecord(holders.distribution_percentage)
+    ? holders.distribution_percentage
+    : {};
+  return {
+    tokenAddress,
+    gtScore: toNumOrNull(attrs.gt_score),
+    gtVerified: typeof attrs.gt_verified === 'boolean' ? attrs.gt_verified : null,
+    mintAuthority: toStrOrNull(attrs.mint_authority),
+    freezeAuthority: toStrOrNull(attrs.freeze_authority),
+    isHoneypot: toStrOrNull(attrs.is_honeypot),
+    developerHoldingPercentage: toNumOrNull(attrs.developer_holding_percentage),
+    developerAddress: toStrOrNull(attrs.developer_address),
+    holderCount: toNumOrNull(holders.count),
+    distribution: {
+      top10: toNumOrNull(distribution.top_10),
+      band11_20: toNumOrNull(distribution['11_20']),
+      band21_40: toNumOrNull(distribution['21_40']),
+      rest: toNumOrNull(distribution.rest),
+    },
+  };
+}
+
 export interface TopHolderRow {
   rank: number;
   address: string;
   percentage: number;
+  /** CoinGecko label (e.g. "Raydium LP", "Wallet 1") — null when unlabeled. */
+  label: string | null;
+  /** Token amount held (raw units), or null when omitted. */
+  amount: number | null;
 }
 
 /**
  * Top holders list. Analyst plan and above only — callers must treat
- * failure as "unknown", never as a failed token.
+ * failure as "unknown", never as a failed token. Fetches 20 rows (the
+ * screener recipe needs 20 to compute a top-10 excluding LPs); the
+ * token page still shows the first 5 via safety.ts.
  */
 export async function getTopHolders(tokenAddress: string): Promise<TopHolderRow[]> {
   const response = await fetchCoinGecko<unknown>(
     `/onchain/networks/solana/tokens/${tokenAddress}/top_holders`,
-    { holders: 10 },
+    { holders: 20 },
   );
   if (!isRecord(response) || !isRecord(response.data) || !isRecord(response.data.attributes)) {
     return [];
@@ -727,9 +851,11 @@ export async function getTopHolders(tokenAddress: string): Promise<TopHolderRow[
       rank: toNum(item.rank),
       address: toStr(item.address),
       percentage,
+      label: toStrOrNull(item.label),
+      amount: toNumOrNull(item.amount),
     });
   }
-  return rows.sort((a, b) => a.rank - b.rank).slice(0, 5);
+  return rows.sort((a, b) => a.rank - b.rank).slice(0, 20);
 }
 
 // ---------------------------------------------------------------------------
@@ -902,11 +1028,13 @@ export async function getSurvivalStudy(): Promise<SurvivalStudy> {
  * Top traders by realized PnL. Analyst+ only, Beta, and unsupported for
  * stablecoins / wrapped natives / tokens created before Sep 2023 —
  * callers must treat failure as "no data", never as a broken page.
+ * Fetches 20 rows (the screener recipe composes from the top 20);
+ * the token page still shows the first 5 via getSmartMoney.
  */
 export async function getTopTraders(tokenAddress: string): Promise<TopTrader[]> {
   const response = await fetchCoinGecko<unknown>(
     `/onchain/networks/solana/tokens/${tokenAddress}/top_traders`,
-    { traders: 10, sort: 'realized_pnl_usd_desc' },
+    { traders: 20, sort: 'realized_pnl_usd_desc' },
   );
   if (!isRecord(response) || !isRecord(response.data) || !isRecord(response.data.attributes)) {
     return [];
@@ -931,7 +1059,98 @@ export async function getTopTraders(tokenAddress: string): Promise<TopTrader[]> 
       explorerUrl: toStr(item.explorer_url),
     });
   }
-  return rows.slice(0, 5);
+  return rows.slice(0, 20);
+}
+
+// ---------------------------------------------------------------------------
+// Wallet PnL (smart-money profiling, Analyst plan and above)
+// ---------------------------------------------------------------------------
+
+/** One token position inside a wallet's lifetime PnL. */
+export interface WalletPnlPosition {
+  tokenAddress: string;
+  network: string;
+  name: string;
+  symbol: string;
+  realizedPnlUsd: number;
+  /** Null = fully sold (no open position in this token). */
+  unrealizedPnlUsd: number | null;
+  totalBuyCount: number;
+  totalSellCount: number;
+  totalBuyUsd: number;
+  totalSellUsd: number;
+  totalBuyTokenAmount: number;
+  totalSellTokenAmount: number;
+}
+
+/** Lifetime PnL of one wallet, Solana positions only. */
+export interface WalletPnl {
+  walletAddress: string;
+  totalRealizedPnlUsd: number | null;
+  totalUnrealizedPnlUsd: number | null;
+  totalTokens: number;
+  /** Solana positions, ranked by buy size (sort=total_buy_usd_desc, up to 50). */
+  positions: WalletPnlPosition[];
+}
+
+/**
+ * PnL of one wallet address (GET /onchain/wallets/{address}/pnl,
+ * networks=solana, sort=total_buy_usd_desc, per_page=50). Analyst plan
+ * and above, Beta. Best-effort by design: returns null on ANY failure
+ * (wrong plan, old/unknown wallet, timeout, malformed response) so the
+ * caller treats the wallet as "no profile" instead of breaking the
+ * run. Response shape verified against the official docs
+ * (docs.coingecko.com/reference/wallet-pnl): token_stats[] carry
+ * realized/unrealized PnL (numeric strings), total_buy/sell_count and
+ * total_buy/sell_usd per token; there is NO total_volume field, so
+ * profiling uses total_buy_usd + total_sell_usd as the position's
+ * volume. Live values still need a real Analyst key — untested live
+ * from this VM.
+ */
+export async function getWalletPnl(walletAddress: string): Promise<WalletPnl | null> {
+  try {
+    const response = await fetchCoinGecko<unknown>(
+      `/onchain/wallets/${encodeURIComponent(walletAddress)}/pnl`,
+      { networks: 'solana', sort: 'total_buy_usd_desc', per_page: 50 },
+    );
+    if (!isRecord(response) || !isRecord(response.data) || !isRecord(response.data.attributes)) {
+      return null;
+    }
+    const attrs = response.data.attributes;
+    const stats = attrs.token_stats;
+    const positions: WalletPnlPosition[] = [];
+    if (Array.isArray(stats)) {
+      for (const item of stats) {
+        if (!isRecord(item)) continue;
+        const address = toStr(item.address);
+        const realized = toNumOrNull(item.realized_pnl_usd);
+        if (!address || realized === null) continue;
+        positions.push({
+          tokenAddress: address,
+          network: toStr(item.network, 'solana'),
+          name: toStr(item.name),
+          symbol: toStr(item.symbol),
+          realizedPnlUsd: realized,
+          unrealizedPnlUsd: toNumOrNull(item.unrealized_pnl_usd),
+          totalBuyCount: toNum(item.total_buy_count),
+          totalSellCount: toNum(item.total_sell_count),
+          totalBuyUsd: toNum(item.total_buy_usd),
+          totalSellUsd: toNum(item.total_sell_usd),
+          totalBuyTokenAmount: toNum(item.total_buy_token_amount),
+          totalSellTokenAmount: toNum(item.total_sell_token_amount),
+        });
+      }
+    }
+    return {
+      walletAddress: toStr(attrs.wallet_address, walletAddress),
+      totalRealizedPnlUsd: toNumOrNull(attrs.total_realized_pnl_usd),
+      totalUnrealizedPnlUsd: toNumOrNull(attrs.total_unrealized_pnl_usd),
+      totalTokens: toNum(attrs.total_tokens),
+      positions,
+    };
+  } catch {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------

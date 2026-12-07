@@ -7,6 +7,7 @@ import type { NormalizedPool } from '@/lib/types';
 import { formatAge, formatLargeNumber, formatPercent } from '@/lib/format';
 import { formatPriceFull } from '@/components/display-format';
 import { usePrevious } from '@/lib/motion';
+import { detectLookalike } from '@/lib/token-quality';
 
 type Pool = NormalizedPool;
 
@@ -106,6 +107,10 @@ function TokenRow({
   const token = pool.base_token;
   const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
   const starred = isStarred?.(pool.address) ?? false;
+  // Impersonation flag: the symbol looks like a protected one (USDT,
+  // SOL, ...) but uses non-Latin lookalike characters. The row stays
+  // visible — the badge is the warning.
+  const lookalike = detectLookalike(token?.symbol);
   const prevPrice = usePrevious(pool.price_usd);
   const prevChange = usePrevious(pool.price_change_percentage_24h);
   const priceFlash = flashClass(pool.price_usd, prevPrice);
@@ -135,6 +140,14 @@ function TokenRow({
               <span className="block text-xs text-muted">
                 {(token?.symbol ?? 'UNKNOWN').toUpperCase()}
                 {pool.dex ? ` · ${pool.dex}` : ''}
+                {lookalike && (
+                  <span
+                    title="This symbol looks like a well-known token but uses non-Latin lookalike characters — possible impersonation."
+                    className="ml-1.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-400"
+                  >
+                    Possible impersonation
+                  </span>
+                )}
               </span>
             </span>
           </Link>
