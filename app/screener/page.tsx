@@ -2,9 +2,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { ScreenerVerdict } from '@/components/ScreenerVerdict';
 import { SkeletonTable } from '@/components/Skeleton';
 import { TokenTable } from '@/components/TokenTable';
 import { formatPriceFull } from '@/components/display-format';
@@ -12,6 +13,7 @@ import {
   DEFAULT_SCREENER_FILTERS,
   SCREENER_DEXES,
   SCREENER_SORTS,
+  scoreScreenedPools,
   type ScreenerCheck,
   type ScreenerFilters,
   type ScreenerSort,
@@ -163,6 +165,10 @@ export default function ScreenerPage() {
   const isStarred = useCallback((addr: string) => isInWatchlist(watchlist, addr), [watchlist]);
 
   const hasMore = pools.length >= PAGE_SIZE;
+
+  // Decision scores for the current page, computed client-side from
+  // the fields the megafilter already returned — no extra calls.
+  const scoredPools = useMemo(() => scoreScreenedPools(pools), [pools]);
 
   // Filters that differ from the defaults, for the collapsed summary.
   const activeFilters: string[] = [];
@@ -357,7 +363,8 @@ export default function ScreenerPage() {
             <p className="mt-1 text-sm text-muted">Loosen a filter — lower the minimums or widen the age range.</p>
           </section>
         ) : (
-          <section aria-label="Screener results">
+          <section aria-label="Screener results" className="space-y-4 sm:space-y-6">
+            <ScreenerVerdict scored={scoredPools} />
             {/* Desktop: the full sortable table. */}
             <div className="hidden sm:block">
               <TokenTable

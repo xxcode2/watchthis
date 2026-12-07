@@ -1,5 +1,12 @@
 import { fetchCoinGecko, normalizePoolList } from './coingecko';
+import { scorePools, type ScreenScore } from './screen-score';
 import type { NormalizedPool } from './types';
+
+/** One screened pool with its decision score attached. */
+export interface ScoredPool {
+  pool: NormalizedPool;
+  score: ScreenScore;
+}
 
 export type ScreenerSort =
   | 'h24_volume_usd_desc'
@@ -119,4 +126,13 @@ export async function screenPools(filters: ScreenerFilters): Promise<NormalizedP
   }
   const response = await fetchCoinGecko<unknown>('/onchain/pools/megafilter', params);
   return normalizePoolList(response);
+}
+
+/**
+ * Score a screen result (pure — no extra calls, no new endpoints).
+ * The score uses only the fields the megafilter already returned per
+ * pool; see src/lib/screen-score.ts for the honesty rules.
+ */
+export function scoreScreenedPools(pools: NormalizedPool[]): ScoredPool[] {
+  return scorePools(pools);
 }

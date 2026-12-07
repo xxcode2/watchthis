@@ -25,7 +25,7 @@ function MoverAvatar({ pool }: { pool: NormalizedPool }) {
   }
   const initial = (token?.symbol?.[0] ?? token?.name?.[0] ?? '?').toUpperCase();
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-overlay text-sm font-bold text-muted ring-1 ring-border">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand ring-1 ring-brand/25">
       {initial}
     </span>
   );

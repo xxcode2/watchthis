@@ -1,6 +1,7 @@
 'use client';
 
 import { formatLargeNumber } from '@/lib/format';
+import { getSmartMoneyVerdict } from '@/lib/smartmoney';
 import type { SmartMoney } from '@/lib/types';
 
 function shortAddress(address: string): string {
@@ -24,6 +25,8 @@ export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; lo
 
   if (!data || data.traders.length === 0) return null;
 
+  const verdict = getSmartMoneyVerdict(data);
+
   return (
     <section aria-label="Smart money" className="glass-card animate-fade-up p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -35,6 +38,8 @@ export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; lo
           Top {data.traders.length} by realized PnL · {data.stillHolding} still holding
         </span>
       </div>
+
+      <p className="mt-3 text-base font-semibold text-text">{verdict.headline}</p>
 
       <p className="mt-2 text-sm text-body">
         These wallets realized a combined{' '}

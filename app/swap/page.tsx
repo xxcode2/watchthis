@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { TOKEN_PRESETS } from '@/components/SearchBox';
 import { SwapPanel } from '@/components/SwapPanel';
 import { formatPriceFull } from '@/components/display-format';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
@@ -12,6 +13,36 @@ import type { NormalizedPool, WatchlistEntry } from '@/lib/types';
 import { loadWatchlist } from '@/lib/watchlist';
 
 type ApiResult = { data?: NormalizedPool[] | NormalizedPool; error?: string; message?: string };
+
+/** Monogram fallback for a token logo that fails to load: initial chip, never a broken image. */
+function SwapAvatar({ pool, size }: { pool: NormalizedPool; size: 28 | 40 }) {
+  const token = pool.base_token;
+  const [failed, setFailed] = useState(false);
+  if (token.image && !failed) {
+    return (
+      <Image
+        src={token.image}
+        alt=""
+        width={size}
+        height={size}
+        unoptimized
+        onError={() => setFailed(true)}
+        className={size === 40 ? 'h-10 w-10 shrink-0 rounded-full bg-surface-2 object-cover ring-1 ring-border' : 'h-7 w-7 shrink-0 rounded-full bg-surface-2 object-cover'}
+      />
+    );
+  }
+  return (
+    <span
+      className={
+        size === 40
+          ? 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-base font-bold text-brand ring-1 ring-brand/25'
+          : 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand ring-1 ring-brand/25'
+      }
+    >
+      {(token.symbol?.[0] ?? token.name?.[0] ?? '?').toUpperCase()}
+    </span>
+  );
+}
 
 function asPoolList(data: NormalizedPool[] | NormalizedPool | undefined): NormalizedPool[] {
   return Array.isArray(data) ? data : [];
@@ -136,6 +167,27 @@ export default function SwapPage() {
     setLastUpdated(Date.now());
   }, []);
 
+  // One-click preset (same TOKEN_PRESETS as SearchBox): resolve the
+  // preset pool address via the token API and load it into the swap
+  // panel, same path as pasting a mint address.
+  const loadPreset = useCallback(async (poolAddress: string) => {
+    setResolving(true);
+    setResolveError(null);
+    try {
+      const res = await fetch(`/api/token/${encodeURIComponent(poolAddress)}`);
+      const json = (await res.json()) as ApiResult;
+      if (!res.ok || json.error || !json.data || Array.isArray(json.data)) {
+        throw new Error(json.message || json.error || 'Token not found.');
+      }
+      setPool(json.data);
+      setLastUpdated(Date.now());
+    } catch (err) {
+      setResolveError(err instanceof Error ? err.message : 'Token not found.');
+    } finally {
+      setResolving(false);
+    }
+  }, []);
+
   const token = pool?.base_token;
   const { text: changeText, color: changeColor } = formatPercent(pool?.price_change_percentage_24h);
 
@@ -187,13 +239,7 @@ export default function SwapPage() {
                             onClick={() => pickPool(p)}
                             className="flex min-h-12 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-overlay"
                           >
-                            {p.base_token.image ? (
-                              <Image src={p.base_token.image} alt="" width={28} height={28} unoptimized className="h-7 w-7 shrink-0 rounded-full bg-surface-2 object-cover" />
-                            ) : (
-                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-overlay text-xs font-bold text-body">
-                                {(p.base_token.symbol?.[0] ?? '?').toUpperCase()}
-                              </span>
-                            )}
+                            <SwapAvatar pool={p} size={28} />
                             <span className="min-w-0 flex-1">
                               <span className="block truncate font-semibold text-text">{p.base_token.name}</span>
                               <span className="block text-xs text-muted">{p.base_token.symbol.toUpperCase()} · {p.name}</span>
@@ -207,6 +253,26 @@ export default function SwapPage() {
                 </div>
               )}
             </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted">Coba:</span>
+            {TOKEN_PRESETS.map((preset) => (
+              <button
+                key={preset.symbol}
+                type="button"
+                onClick={() => void loadPreset(preset.pool)}
+                disabled={resolving}
+                aria-pressed={pool?.address === preset.pool}
+                className={`min-h-7 rounded-full border px-3 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                  pool?.address === preset.pool
+                    ? 'border-text bg-overlay text-text'
+                    : 'border-border text-body hover:text-text'
+                }`}
+              >
+                {preset.symbol}
+              </button>
+            ))}
           </div>
 
           <div className="mt-4">
@@ -278,13 +344,7 @@ export default function SwapPage() {
         {pool && token ? (
           <div aria-label="Selected token">
             <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
-              {token.image ? (
-                <Image src={token.image} alt="" width={40} height={40} unoptimized className="h-10 w-10 rounded-full bg-surface-2 object-cover ring-1 ring-border" />
-              ) : (
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-overlay text-base font-bold text-body ring-1 ring-border">
-                  {(token.symbol?.[0] ?? token.name?.[0] ?? '?').toUpperCase()}
-                </span>
-              )}
+              <SwapAvatar pool={pool} size={40} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-lg font-bold text-text">{token.name}</p>
                 <p className="text-sm text-muted">

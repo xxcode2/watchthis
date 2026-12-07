@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { SafetyStatus, TokenSafety } from '@/lib/types';
+import type { SafetyCheck, SafetyStatus, TokenSafety } from '@/lib/types';
 
 const VERDICT: Record<TokenSafety['verdict'], { label: string; classes: string; note: string }> = {
   healthy: {
@@ -63,14 +63,107 @@ const METHOD_RULES: Record<string, { question: string; deductions: string }> = {
   },
 };
 
+/** Score ring: pure SVG, no chart library. */
+const RING_SIZE = 76;
+const RING_RADIUS = 32;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+/**
+ * Ring colour by score, aligned with the verdict bands in safety.ts
+ * (green 80–100 healthy, amber 50–79 caution, red below 50), so the
+ * ring never disagrees with the badge next to it. Colours are the
+ * ones already in use: brand green #16C784, the amber #F0B90B the old
+ * progress bar used, and down red #EA3943. No new colour tokens.
+ */
+function ringStroke(score: number): string {
+  if (score >= 80) return '#16C784';
+  if (score >= 50) return '#F0B90B';
+  return '#EA3943';
+}
+
+/**
+ * Points at stake per check, mirroring the deductions in safety.ts
+ * (mint −25, freeze −20, holders −20, liquidity −20, age −10).
+ * The five weights add up to 95 — the score starts at 100, so 5 points
+ * can never be deducted and the segmented bar is scaled to 95.
+ */
+const COMPONENT_WEIGHTS: Record<string, number> = {
+  mint: 25,
+  freeze: 20,
+  holders: 20,
+  liquidity: 20,
+  age: 10,
+};
+const TOTAL_WEIGHT = Object.values(COMPONENT_WEIGHTS).reduce((a, b) => a + b, 0);
+
+/** Segment fill by check outcome — same palette as the status icons. */
+const SEGMENT_FILL: Record<SafetyStatus, string> = {
+  pass: 'bg-brand',
+  warn: 'bg-[#F0B90B]',
+  fail: 'bg-down',
+  unknown: 'bg-overlay-strong',
+};
+
+/**
+ * Deduction fixed by (check, status) in safety.ts. Age is excluded: its
+ * warn is −5 or −10 depending on pool age, so it is resolved from the
+ * total score in buildSegments instead of guessed here.
+ */
+function fixedDeduction(id: string, status: SafetyStatus): number {
+  switch (id) {
+    case 'mint':
+      return status === 'fail' ? 25 : 0;
+    case 'freeze':
+      return status === 'fail' ? 20 : 0;
+    case 'holders':
+    case 'liquidity':
+      return status === 'fail' ? 20 : status === 'warn' ? 10 : 0;
+    default:
+      return 0;
+  }
+}
+
+interface ScoreSegment extends SafetyCheck {
+  weight: number;
+  deduction: number;
+  kept: number;
+}
+
+/** Per-component score breakdown, derived from safety.checks + the total. */
+function buildSegments(safety: TokenSafety): ScoreSegment[] {
+  const totalDeduction = 100 - safety.score;
+  const knownDeduction = safety.checks.reduce(
+    (sum, c) => (c.id === 'age' ? sum : sum + fixedDeduction(c.id, c.status)),
+    0,
+  );
+  // Age warn is −5 (7–30 days) or −10 (<7 days); the remainder of the
+  // total deduction is exactly that number. Clamped for safety.
+  const ageDeduction = Math.min(10, Math.max(0, totalDeduction - knownDeduction));
+  return safety.checks.map((check) => {
+    const weight = COMPONENT_WEIGHTS[check.id] ?? 0;
+    const deduction =
+      check.id === 'age'
+        ? check.status === 'warn'
+          ? ageDeduction
+          : 0
+        : fixedDeduction(check.id, check.status);
+    return { ...check, weight, deduction, kept: Math.max(0, weight - deduction) };
+  });
+}
+
 export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; loading: boolean }) {
   const [showMethod, setShowMethod] = useState(false);
 
   if (loading) {
     return (
       <section aria-label="Safety check loading" className="glass-card h-full animate-pulse-soft p-5">
-        <div className="h-5 w-44 rounded bg-overlay-strong" />
-        <div className="mt-3 h-7 w-1/2 rounded bg-overlay-strong" />
+        <div className="flex items-center gap-4">
+          <div className="h-[76px] w-[76px] shrink-0 rounded-full bg-overlay-strong" />
+          <div className="flex-1">
+            <div className="h-5 w-44 rounded bg-overlay-strong" />
+            <div className="mt-3 h-7 w-1/2 rounded bg-overlay-strong" />
+          </div>
+        </div>
         <div className="mt-4 space-y-2">
           <div className="h-4 w-full rounded bg-overlay" />
           <div className="h-4 w-5/6 rounded bg-overlay" />
@@ -83,33 +176,94 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
   if (!safety) return null;
   const verdict = VERDICT[safety.verdict];
   const unknowns = safety.checks.filter((c) => c.status === 'unknown').length;
+  const segments = buildSegments(safety);
+  const breakdownLabel = segments
+    .map((s) => `${s.label}: ${s.kept} of ${s.weight} points kept`)
+    .join(', ');
 
   return (
     <section aria-label="Token safety check" className="glass-card flex h-full animate-fade-up flex-col p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="section-title">Safety Check</p>
-          <h2 className="mt-1 text-lg font-semibold">
-            Safety score: {safety.score}
-            <span className="text-muted">/100</span>
-          </h2>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-4">
+          <svg
+            width={RING_SIZE}
+            height={RING_SIZE}
+            viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
+            role="img"
+            aria-label={`Safety score ${safety.score} out of 100`}
+            className="shrink-0"
+          >
+            <circle
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RING_RADIUS}
+              fill="none"
+              stroke="#232a33"
+              strokeWidth="7"
+            />
+            <circle
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RING_RADIUS}
+              fill="none"
+              stroke={ringStroke(safety.score)}
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeDasharray={RING_CIRCUMFERENCE}
+              strokeDashoffset={RING_CIRCUMFERENCE * (1 - safety.score / 100)}
+              transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
+            />
+          </svg>
+          <div>
+            <p className="section-title">Safety Check</p>
+            <h2 className="mt-1 text-lg font-semibold">
+              Safety score: {safety.score}
+              <span className="text-muted">/100</span>
+            </h2>
+          </div>
         </div>
         <span className={`rounded-lg px-3 py-1 text-xs font-semibold ${verdict.classes}`}>
           {verdict.label}
         </span>
       </div>
 
-      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-overlay" aria-hidden="true">
+      <div className="mt-4">
         <div
-          className={`h-full rounded-full ${
-            safety.verdict === 'healthy'
-              ? 'bg-brand'
-              : safety.verdict === 'caution'
-                ? 'bg-[#F0B90B]'
-                : 'bg-down'
-          }`}
-          style={{ width: `${safety.score}%` }}
-        />
+          className="flex h-2.5 overflow-hidden rounded-full bg-overlay"
+          role="img"
+          aria-label={`Score breakdown — ${breakdownLabel}`}
+        >
+          {segments.map(
+            (s) =>
+              s.kept > 0 && (
+                <div
+                  key={s.id}
+                  className={`h-full shrink-0 ${SEGMENT_FILL[s.status]}`}
+                  style={{ width: `${(s.kept / TOTAL_WEIGHT) * 100}%` }}
+                />
+              ),
+          )}
+        </div>
+        <ul className="mt-3 space-y-1.5">
+          {segments.map((s) => (
+            <li key={s.id} className="flex items-center gap-2 text-xs">
+              <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-sm ${SEGMENT_FILL[s.status]}`} />
+              <span className="font-semibold">{s.label}</span>
+              <span className="text-muted">max {s.weight} pts</span>
+              <span
+                className={`ml-auto shrink-0 font-semibold tabular-nums ${
+                  s.deduction > 0 ? (s.status === 'fail' ? 'text-down' : 'text-amber-300') : 'text-muted'
+                }`}
+              >
+                {s.deduction === 0 ? '0' : `−${s.deduction}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-muted">
+          Segments show points kept per check, out of {TOTAL_WEIGHT} points at stake (the score
+          starts at 100).
+        </p>
       </div>
 
       <ul className="mt-4 divide-y divide-border">

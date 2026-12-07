@@ -77,7 +77,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
           <p className="section-title">Daily Brief</p>
           <h2 className="mt-1 text-lg font-semibold">{brief.headline}</h2>
           <p className="mt-1 text-xs text-muted">
-            {brief.date} · Every number below comes from live CoinGecko data
+            {brief.date} · Every number below comes from live CoinGecko data · refreshed every 60s
           </p>
         </div>
         <span className={`rounded-lg px-3 py-1 text-xs font-semibold ${mood.classes}`}>
@@ -88,11 +88,17 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
       <div className="mt-4 divide-y divide-border border-y border-border">
         <div className="grid grid-cols-2 gap-x-6">
           <div className="flex items-center justify-between gap-2 py-3">
-            <span className="text-xs text-muted">24h volume tracked</span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-xs text-muted">24h volume tracked</span>
+              <span className="font-mono text-[10px] text-faint">via /trending_pools</span>
+            </span>
             <span className="truncate text-sm font-bold tabular-nums">{formatLargeNumber(brief.totalVolume24h)}</span>
           </div>
           <div className="flex items-center justify-between gap-2 py-3">
-            <span className="text-xs text-muted">Gainers / Losers</span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-xs text-muted">Gainers / Losers</span>
+              <span className="font-mono text-[10px] text-faint">via /trending_pools</span>
+            </span>
             <span className="text-sm font-bold tabular-nums">
               <span className="text-brand">{brief.gainersCount}</span>
               {' / '}
@@ -102,14 +108,20 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
         </div>
         <div className="grid grid-cols-2 gap-x-6">
           <div className="flex items-center justify-between gap-2 py-3">
-            <span className="text-xs text-muted">Top gainer</span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-xs text-muted">Top gainer</span>
+              <span className="font-mono text-[10px] text-faint">via /trending_pools</span>
+            </span>
             <span className="min-w-0 truncate text-sm font-bold tabular-nums">
               {brief.topGainer ? brief.topGainer.base_token.symbol.toUpperCase() : '—'}{' '}
               <span className={topChangeClass}>{topChange.text}</span>
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 py-3">
-            <span className="text-xs text-muted">New pools (24h)</span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-xs text-muted">New pools (24h)</span>
+              <span className="font-mono text-[10px] text-faint">via /new_pools</span>
+            </span>
             <span className="text-sm font-bold tabular-nums">{brief.newPoolsToday}</span>
           </div>
         </div>
@@ -129,7 +141,9 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
           {copied ? 'Copied — paste it on X' : 'Copy summary for X'}
         </button>
         <p className="text-xs text-muted">
-          Shareable recap, ready to post. Data: CoinGecko.
+          Shareable recap, ready to post. Sources: CoinGecko{' '}
+          <span className="font-mono text-[10px] text-faint">/trending_pools · /new_pools · /pools</span>{' '}
+          via /api/brief.
         </p>
       </div>
     </section>

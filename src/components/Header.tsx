@@ -74,6 +74,8 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
               ) : (
                 '—'
               )}
+              {' · '}
+              <span className="font-mono text-faint">via /api/brief</span>
             </>
           ) : (
             '—'
