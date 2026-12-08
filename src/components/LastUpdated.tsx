@@ -68,7 +68,7 @@ export function LastUpdated({ lastUpdated }: LastUpdatedProps) {
         />
       </span>
       {stale ? 'Stale' : 'Live'}
-      <span className="font-normal text-muted">· updated {displayTime}</span>
+      <span className="hidden font-normal text-muted sm:inline">· updated {displayTime}</span>
     </span>
   );
 }

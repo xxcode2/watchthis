@@ -13,7 +13,6 @@ import { TokenTable } from '@/components/TokenTable';
 import { TopMovers } from '@/components/TopMovers';
 import { SkeletonTable } from '@/components/Skeleton';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
-import { XrayPin } from '@/components/ApiXray';
 import { assessTokenQuality } from '@/lib/token-quality';
 import { useAnimatedNumber } from '@/lib/useAnimatedNumber';
 import type { DailyBrief, Narratives, NormalizedPool, SurvivalStudy, WatchlistEntry } from '@/lib/types';
@@ -116,14 +115,12 @@ function MarketStrip({ brief, loading }: { brief: DailyBrief | null; loading: bo
             <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Trending Pools</dt>
             <dd className="mt-0.5 flex items-center gap-2 text-xl font-bold tabular-nums text-text">
               {brief ? animatedCount : '—'}
-              <XrayPin id="brief-pools-tracked" pinKey="brief-pools-tracked:strip" />
             </dd>
           </div>
           <div className="border-l border-border pl-4">
             <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">24h Volume</dt>
             <dd className="mt-0.5 flex items-center gap-2 text-xl font-bold tabular-nums text-text">
               {brief ? animatedVolume : '—'}
-              <XrayPin id="brief-volume-24h" pinKey="brief-volume-24h:strip" />
             </dd>
           </div>
           <div className="border-l border-border pl-4">
@@ -132,7 +129,6 @@ function MarketStrip({ brief, loading }: { brief: DailyBrief | null; loading: bo
               {brief?.topGainer
                 ? `${brief.topGainer.base_token.symbol.toUpperCase()} ${animatedTopChange}`
                 : '—'}
-              <XrayPin id="brief-top-gainer" pinKey="brief-top-gainer:strip" />
             </dd>
           </div>
         </dl>

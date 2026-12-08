@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
-import { XrayPin } from './ApiXray';
 import type { DailyBrief } from '@/lib/types';
 
 const MOOD_STYLE: Record<DailyBrief['mood'], { label: string; classes: string; dot: string }> = {
@@ -77,7 +76,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
         <div>
           <p className="section-title">Daily Brief</p>
           <h2 className="mt-1 text-lg font-semibold">
-            {brief.headline} <XrayPin id="brief-headline" />
+            {brief.headline}
           </h2>
           <p className="mt-1 text-xs text-muted">
             {brief.date} · Every number below comes from live CoinGecko data · refreshed every 60s
@@ -97,7 +96,6 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
               <span className="truncate text-sm font-bold tabular-nums">{formatLargeNumber(brief.totalVolume24h)}</span>
-              <XrayPin id="brief-volume-24h" align="right" />
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 py-3">
@@ -111,7 +109,6 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
                 {' / '}
                 <span className="text-down">{brief.losersCount}</span>
               </span>
-              <XrayPin id="brief-gainers-losers" align="right" />
             </span>
           </div>
         </div>
@@ -126,7 +123,6 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
                 {brief.topGainer ? brief.topGainer.base_token.symbol.toUpperCase() : '—'}{' '}
                 <span className={topChangeClass}>{topChange.text}</span>
               </span>
-              <XrayPin id="brief-top-gainer" align="right" />
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 py-3">
@@ -136,7 +132,6 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
               <span className="text-sm font-bold tabular-nums">{brief.newPoolsToday}</span>
-              <XrayPin id="brief-new-pools" align="right" />
             </span>
           </div>
         </div>

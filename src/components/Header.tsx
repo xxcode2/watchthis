@@ -7,7 +7,6 @@ import { usePathname } from 'next/navigation';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
 import { SearchBox } from './SearchBox';
 import { LastUpdated } from './LastUpdated';
-import { XrayHeaderControls } from './ApiXray';
 import { useBrief } from './BriefProvider';
 
 const ConnectWalletButton = dynamic(
@@ -132,11 +131,10 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
 
           <div className="order-2 ml-auto flex shrink-0 items-center gap-2 lg:order-4 lg:ml-0">
             {lastUpdated > 0 && (
-              <span className="hidden text-xs text-faint xl:block">
+              <span className="text-xs text-faint">
                 <LastUpdated lastUpdated={lastUpdated} />
               </span>
             )}
-            <XrayHeaderControls />
             <button
               onClick={onRefresh}
               type="button"
