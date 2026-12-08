@@ -5,14 +5,21 @@ it described the old layout — "New Pools" left column, "Top Gainers & Losers"
 right column, Watchlist section — and predates the redesign + features 2–6.
 X-ray has been REMOVED from the app and does not appear in this script.)
 
-**Target:** 2:30–2:45, ≤ 3 min (Superteam Earn Long Tail submission).
+**Target:** 2:37, ≤ 3 min (Superteam Earn Long Tail submission).
 **Language:** English. **Pace:** ~140 words/min.
 **Narration:** 409 words → ≈ 2:39 at the measured TTS pace (~155 wpm; the
 podcast-helper render of the first draft ran 345 words in 134 s). See word
 counts per section below.
-**Format:** 1920×1080, 30 fps, MP4. Slideshow of fresh 1920×1080 screenshots
-(slow Ken Burns zoom/pan + crossfade) + TTS voiceover + per-segment title cards.
-No camera footage, no fake UI.
+**Format:** 1920×1080, 30 fps, MP4. Branded motion video (v2): 2.5 s intro
+(grid + "WatchThis" wordmark scale/fade-in + "LIVE SOLANA INTELLIGENCE" +
+pulsing Live dot + scrolling token ticker, no narration), 7 narration
+segments over fresh screenshots with eased Ken Burns (smoothstep zoom/pan) +
+animated title cards (fade + slide-in, fade-out), 3 s outro end card
+(site URL + "Powered by CoinGecko"), thin #16C784 progress bar along the
+bottom throughout, 0.8 s crossfades. TTS voiceover delayed 2.5 s so it
+starts after the intro. No camera footage, no fake UI, no music.
+**Total runtime (v2): 156.5 s (2:37)** — 2.5 s intro + 151.84 s narration +
+3 s outro, minus one 0.8 s xfade overlap.
 
 **Live site:** https://watch-this-five-lac.vercel.app
 
@@ -20,7 +27,13 @@ No camera footage, no fake UI.
 
 ## Narration script
 
-### 1 — Hook + Homepage + Daily Brief (0:00–0:31, 80 words)
+### 0 — Branded intro (0:00–0:02.5, no narration)
+
+> (No voiceover.) Grid background + "WatchThis" wordmark scaling/fading in,
+> "LIVE SOLANA INTELLIGENCE", pulsing green Live dot, token ticker scrolling
+> at the bottom (symbols only, no prices).
+
+### 1 — Hook + Homepage + Daily Brief (0:02.5–0:32.2, 80 words)
 
 > Solana's long tail moves in minutes. New tokens launch, pump, and rug before
 > most dashboards even refresh. WatchThis is a live dashboard for Solana's long
@@ -32,7 +45,7 @@ No camera footage, no fake UI.
 **Visual:** `docs/screenshots/homepage.png` — full homepage, slow zoom toward
 the Daily Brief section. Title card: "WatchThis — Live Solana Intelligence".
 
-### 2 — Token page: chart + Safety + Live trades (0:31–1:06, 91 words)
+### 2 — Token page: chart + Safety + Live trades (0:32.2–1:06.0, 91 words)
 
 > Open any token and you get the full dossier. A live OHLCV chart with real
 > candles. A Safety score that checks mint and freeze authority, holder
@@ -47,7 +60,7 @@ the Daily Brief section. Title card: "WatchThis — Live Solana Intelligence".
 OHLCV chart, Statistics, "Why did it move?", Safety score. (Live trades and
 the holders chart sit below the fold.) Title card: "Every token, the full dossier".
 
-### 3 — Screener: score + sliders + scatter (1:06–1:37, 79 words)
+### 3 — Screener: score + sliders + scatter (1:06.0–1:35.3, 79 words)
 
 > The Screener does the hunting for you. Every pool gets a score out of one
 > hundred — safety, smart money, momentum, and liquidity — and a verdict: Buy,
@@ -60,7 +73,7 @@ the holders chart sit below the fold.) Title card: "Every token, the full dossie
 and scored candidate cards with decision logs. (The scatter plot sits below
 the fold.) Title card: "Screener — Buy, Watch, or Avoid".
 
-### 4 — Telegram alerts (1:37–2:05, 72 words)
+### 4 — Telegram alerts (1:35.3–2:02.0, 72 words)
 
 > When the Screener finds a Buy, it doesn't wait for you to check the site. It
 > sends a Telegram alert. On December 8th, it flagged QBTC at 85 out of 100 —
@@ -74,7 +87,7 @@ mockup shows the real QRL alert text). Title card: "Alerts that find you".
 **DO NOT fabricate a Telegram screenshot.** The numbers in this section are
 real, from `~/workspace/watchthis-screener/decisions.jsonl` (see Honesty notes).
 
-### 5 — Swap + Portfolio (2:05–2:26, 54 words)
+### 5 — Swap + Portfolio (2:02.0–2:22.1, 54 words)
 
 > Found something you like? Swap right here, powered by Jupiter — live quotes,
 > your wallet signs, WatchThis never holds your funds. And your Portfolio
@@ -88,13 +101,19 @@ then the token page's swap panel (wallet-connect state). Title card: "Swap via J
 on camera and the narration never claims a swap completed** — real-wallet
 end-to-end swap is NOT yet verified (see Honesty notes).
 
-### 6 — Close (2:26–2:39, 33 words)
+### 6 — Close (2:22.1–2:34.3, 33 words)
 
 > WatchThis — live Solana intelligence, powered by CoinGecko. Built for the
 > Superteam Earn Long Tail hackathon. The long tail moves fast. Watch it live.
 > Try it now at watch-this-five-lac dot vercel dot app.
 
 **Visual:** Homepage again, wide shot. End card: "WatchThis — watch-this-five-lac.vercel.app — Powered by CoinGecko".
+
+### 7 — Outro end card (2:33.5–2:36.5, no narration)
+
+> (No voiceover.) Same grid background: "watch-this-five-lac.vercel.app"
+> fading in, then "Powered by CoinGecko" below it. The #16C784 progress bar
+> reaches full width as the video ends.
 
 ---
 
@@ -111,7 +130,10 @@ end-to-end swap is NOT yet verified (see Honesty notes).
 | **Total** | **409** | **≈ 159 s (2:39)** |
 
 Actual TTS duration governs the final cut; the assembly script sizes each
-slideshow segment to its narration segment.
+slideshow segment to its narration segment. Final video (v2): **156.5 s
+(2:37)** — 2.5 s intro + 151.84 s narration + 3 s outro, minus one 0.8 s
+xfade overlap. Narration starts at 0:02.5 (delayed past the intro) and ends
+at 2:34.3; the outro runs silent to 2:36.5.
 
 ---
 
@@ -161,8 +183,13 @@ slideshow segment to its narration segment.
   after ~60 s. Not retried further; the podcast-helper path worked on the
   first try.
 - **Assembly:** `~/workspace/watchthis-ui/video/assemble.sh` — ffmpeg 8.1.2,
-  1920×1080, Ken Burns (zoompan) + 0.5 s crossfades + drawtext titles.
-  Draft with old screenshots: `~/workspace/watchthis-ui/video/draft.mp4`.
+  1920×1080, eased Ken Burns (smoothstep zoom/pan) + animated title cards
+  (fade + slide-in, fade-out) + branded intro/outro + #16C784 progress bar +
+  0.8 s crossfades. Test render (v2, old stand-in screenshots, DRAFT
+  watermark): `/tmp/draft-v2.mp4`, 156.57 s, verified frame-by-frame
+  (intro wordmark/ticker, title mid-fade-in/out, mid-segment progress bar,
+  outro) + audio checks (intro/outro silent, narration present from 2.5 s).
+  Draft with old screenshots: `~/workspace/watchthis-ui/video/draft.mp4` (v1).
 - **Final assembly** needs the 5 fresh screenshots listed in "Shot list" below,
   placed in `~/workspace/watchthis/docs/screenshots/`. Re-run `assemble.sh`
   with `SHOTS_DIR=~/workspace/watchthis/docs/screenshots` and drop the
