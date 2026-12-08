@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
  * This route never fails the page: when the endpoint is not covered by
  * the plan, the key is missing, or upstream errors, it answers HTTP 200
  * with { data: [], unavailable: true, reason } so the UI can degrade
- * honestly ("Live trades tidak tersedia") instead of showing an error
+ * honestly ("Live trades unavailable") instead of showing an error
  * box — or, worse, invented trades. The 24h aggregate counts
  * (tx_buys/tx_sells) are NOT used here: they are not individual trades.
  */

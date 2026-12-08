@@ -295,7 +295,7 @@ export function getSmartMoneyVerdict(data: SmartMoney): SmartMoneyVerdict {
 }
 
 // ---------------------------------------------------------------------------
-// Recipe verdict from wallet profiles (screener path, Tahap 1 item 1.6)
+// Recipe verdict from wallet profiles (screener path, Stage 1 item 1.6)
 // ---------------------------------------------------------------------------
 
 /** One profiled wallet: its lifetime label plus its stance in this token. */

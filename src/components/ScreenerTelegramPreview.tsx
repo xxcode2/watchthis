@@ -6,7 +6,7 @@ import { telegramText } from '@/lib/screen-score';
 import type { ScoredPool } from '@/lib/screener';
 
 /**
- * "Telegram alert" preview panel (deep study §5.2, Tahap 3).
+ * "Telegram alert" preview panel (deep study §5.2, Stage 3).
  *
  * Chips per top-8 candidate (shared selection: the page owns
  * `selectedPool`, this panel only reads it and calls `onSelect` —
@@ -126,10 +126,10 @@ export function ScreenerTelegramPreview({
   const symbol = (pool.base_token.symbol ?? 'UNKNOWN').toUpperCase();
   const willSend = score.decision === 'BUY';
   const statusText = willSend
-    ? `Akan dikirim. ${symbol} adalah BUY dan runner mengirim untuk BUY.`
+    ? `Will be sent. ${symbol} is BUY and the runner sends BUY.`
     : score.decision === 'WATCH'
-      ? `Tidak dikirim. ${symbol} adalah WATCH, runner hanya mengirim Buy.`
-      : `Tidak dikirim. ${symbol} adalah AVOID, runner hanya mengirim Buy.`;
+      ? `Not sent. ${symbol} is WATCH, the runner only sends Buy.`
+      : `Not sent. ${symbol} is AVOID, the runner only sends Buy.`;
 
   return (
     <section aria-label="Telegram alert preview" className="glass-card p-6">
@@ -210,14 +210,15 @@ export function ScreenerTelegramPreview({
             )}
           </div>
           <p className="text-xs leading-relaxed text-muted">
-            Status ini stateless (keputusan + send_on Buy saja). Cooldown 6 jam per token dan cap harian
-            20 diperiksa cron saat berjalan — panel ini tidak mengirim apa pun dan tidak tahu apakah token
-            ini sudah dikirim dalam 6 jam terakhir.
+            This status is stateless (decision + send_on Buy only). The 6-hour per-token
+            cooldown and the daily cap of 20 are checked by the cron while it runs — this panel
+            never sends anything and does not know whether this token was already sent in the
+            last 6 hours.
           </p>
           <p className="text-xs leading-relaxed text-muted">
-            Preview memakai skor ringan (megafilter-only) dari halaman ini — sama seperti route{' '}
-            <code>/api/screener/decisions</code> default. Kalau kandidat sudah menjalankan full checks,
-            skor di kartunya bisa berbeda dari preview ini.
+            The preview uses the light score (megafilter-only) from this page — the same as the
+            default <code>/api/screener/decisions</code> route. If the candidate has already run
+            full checks, the score on its card may differ from this preview.
           </p>
 
           <details className="rounded-lg border border-border bg-overlay">
@@ -232,8 +233,8 @@ export function ScreenerTelegramPreview({
                 {payload}
               </pre>
               <p className="mt-2 text-[11px] leading-relaxed text-muted">
-                <code>chat_id</code> dan token bot di atas adalah placeholder — nilai aslinya tidak
-                pernah tampil di halaman ini.
+                <code>chat_id</code> and the bot token above are placeholders — their real values
+                never appear on this page.
               </p>
             </div>
           </details>

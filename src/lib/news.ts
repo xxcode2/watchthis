@@ -1,8 +1,8 @@
 import { fetchCoinGecko } from './coingecko';
 
 /**
- * News headlines attached to narrative sectors ("bergerak X% sejak
- * berita ini", ux-study §b.11).
+ * News headlines attached to narrative sectors ("moved X% since
+ * this headline", ux-study §b.11).
  *
  * Endpoint contract — verified against the official CoinGecko docs on
  * 8 Dec 2026 (docs.coingecko.com/reference/news.md and
@@ -183,30 +183,30 @@ export function parseInsightsResponse(response: unknown): NewsHeadline[] {
 // Pure formatting (tested with mocks)
 // ---------------------------------------------------------------------------
 
-/** Indonesian relative time, e.g. "4 jam lalu", "32 mnt lalu". */
+/** Relative time, e.g. "4h ago", "32 min ago". */
 export function formatRelativeTimeId(msAgo: number): string {
   const seconds = Math.max(0, Math.floor(msAgo / 1000));
-  if (seconds < 60) return 'baru saja';
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} mnt lalu`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)} jam lalu`;
-  return `${Math.floor(seconds / 86400)} hari lalu`;
+  if (seconds < 60) return 'just now';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
+  return `${Math.floor(seconds / 86400)} d ago`;
 }
 
 /**
- * "SOL +2,1% sejak headline ini" — the move fragment shown under a
+ * "SOL +2.1% since this headline" — the move fragment shown under a
  * headline. Returns null when there is no price move to report, so
  * the caller shows the headline time only and never invents a %.
- * One decimal, Indonesian comma separator, matching the rest of the
- * Indonesian copy on this card.
+ * One decimal, US dot separator, matching the rest of the
+ * English copy on this card.
  */
 export function formatMoveSinceHeadline(move: PriceSinceHeadline | null): string | null {
   if (!move || move.changePct === null || !Number.isFinite(move.changePct)) return null;
   const sign = move.changePct >= 0 ? '+' : '';
-  const pct = move.changePct.toLocaleString('id-ID', {
+  const pct = move.changePct.toLocaleString('en-US', {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
-  return `${move.symbol} ${sign}${pct}% sejak headline ini`;
+  return `${move.symbol} ${sign}${pct}% since this headline`;
 }
 
 // ---------------------------------------------------------------------------

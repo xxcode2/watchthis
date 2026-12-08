@@ -401,8 +401,8 @@ export default function ScreenerPage() {
     verdictStatus === null
       ? 'Waiting for the run…'
       : decisions !== null && decisions.buy > 0
-        ? `${decisions.buy} BUY — cron mengirim BUY saja (cooldown 6 jam, cap 20/hari)`
-        : 'Tidak ada BUY di run ini — tidak ada yang dikirim';
+        ? `${decisions.buy} BUY — cron sends BUY only (6h cooldown, 20/day cap)`
+        : 'No BUY in this run — nothing sent';
   const steps: { label: string; state: StepState; note: string }[] = [
     {
       label: 'Screen',

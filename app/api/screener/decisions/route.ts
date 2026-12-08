@@ -78,13 +78,13 @@ export function wouldSendForDecision(
   gates: string[] = [],
 ): { wouldSend: boolean; wouldSendReason: string } {
   if (decision === 'BUY') {
-    return { wouldSend: true, wouldSendReason: 'Buy — runner mengirim Buy' };
+    return { wouldSend: true, wouldSendReason: 'Buy — runner sends Buy' };
   }
   if (decision === 'WATCH') {
-    return { wouldSend: false, wouldSendReason: 'Watch — runner hanya mengirim Buy' };
+    return { wouldSend: false, wouldSendReason: 'Watch — runner only sends Buy' };
   }
   const gate = gates.length > 0 ? ` (gate: ${gates[0]})` : '';
-  return { wouldSend: false, wouldSendReason: `Avoid — runner hanya mengirim Buy${gate}` };
+  return { wouldSend: false, wouldSendReason: `Avoid — runner only sends Buy${gate}` };
 }
 
 function buildDecisionItem(
@@ -261,7 +261,7 @@ export async function GET(request: NextRequest) {
       data: items,
       checks: fullChecks ? 'full' : 'light',
       generatedAt: new Date().toISOString(),
-      note: 'wouldSend is stateless (decision + send_on Buy only). Cooldown 6 jam per token dan cap harian 20 diperiksa cron saat berjalan.',
+      note: 'wouldSend is stateless (decision + send_on Buy only). The 6-hour per-token cooldown and the daily cap of 20 are checked by the cron while it runs.',
     });
   } catch (error) {
     return apiError('/screener/decisions', error, 'Failed to build screener decisions');

@@ -260,8 +260,8 @@ export function NarrativesCard({ data, loading }: { data: Narratives | null; loa
 
       {newsLoaded && newsUnavailable && (
         <p className="pb-3 text-xs text-muted">
-          Headline berita tidak tersedia saat ini ({newsUnavailable}). Narasi di atas tetap dari
-          data CoinGecko.
+          No news headline is available right now ({newsUnavailable}). The narrative above still
+          comes from CoinGecko data.
         </p>
       )}
 

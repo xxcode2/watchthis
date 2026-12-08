@@ -68,7 +68,7 @@ function shortAddress(address: string): string {
  * arrived since the previous poll, and stops by itself after 3 minutes
  * without interaction (Resume restarts it). When the endpoint is not
  * covered by the plan the feed is replaced by an honest
- * "Live trades tidak tersedia" note — never by invented trades, and
+ * "Live trades unavailable" note — never by invented trades, and
  * never by the 24h aggregate counts (tx_buys/tx_sells), which are not
  * individual trades.
  *
@@ -310,15 +310,15 @@ export function LiveTrades({ tokenAddress, symbol, poolAddress }: LiveTradesProp
 
       {status === 'unavailable' && (
         <div className="mt-4 rounded-lg border border-border bg-overlay px-4 py-3">
-          <p className="text-sm font-semibold text-text">Live trades tidak tersedia</p>
+          <p className="text-sm font-semibold text-text">Live trades unavailable</p>
           <p className="mt-1 text-sm text-body">
-            {unavailableReason ?? 'Endpoint trades tidak tercakup plan CoinGecko yang dipakai.'}
+            {unavailableReason ?? 'The trades endpoint is not covered by the CoinGecko plan in use.'}
           </p>
         </div>
       )}
 
       {status === 'ready' && trades.length === 0 && (
-        <p className="mt-4 text-sm text-body">Belum ada trade dalam 24 jam terakhir.</p>
+        <p className="mt-4 text-sm text-body">No trades in the last 24 hours.</p>
       )}
 
       {status === 'ready' && trades.length > 0 && (
@@ -404,16 +404,16 @@ export function LiveTrades({ tokenAddress, symbol, poolAddress }: LiveTradesProp
               <>Updated {formatRelativeTime(Math.max(0, nowMs - lastUpdated))} · </>
             )}
             {autoStopped
-              ? 'Polling berhenti otomatis setelah 3 menit tanpa interaksi — tekan Resume untuk melanjutkan.'
-              : 'Polling tiap 12 detik saat panel terlihat dan tab aktif; berhenti saat panel tidak terlihat.'}
+              ? 'Polling stopped automatically after 3 minutes without interaction — press Resume to continue.'
+              : 'Polling every 12 seconds while the panel is visible and the tab is active; stops when the panel is not visible.'}
           </p>
         </>
       )}
 
       <p className="mt-4 text-center text-xs text-muted">
-        Source: CoinGecko pool trades (real-time, bukan streaming — feed ini polling,
-        bukan WebSocket). Data bisa tertinggal hingga 60 detik karena cache server;
-        trade yang sudah tampil tidak dihapus oleh snapshot yang lebih lama.
+        Source: CoinGecko pool trades (real-time, not streaming — this feed polls,
+        not WebSocket). Data can lag up to 60 seconds because of the server cache;
+        trades already shown are not removed by an older snapshot.
       </p>
     </section>
   );
