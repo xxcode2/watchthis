@@ -1,10 +1,10 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { SwapAvatar } from '@/components/SwapAvatar';
 import { SwapPanel } from '@/components/SwapPanel';
 import { formatPriceFull } from '@/components/display-format';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
@@ -13,38 +13,53 @@ import { loadWatchlist } from '@/lib/watchlist';
 
 type ApiResult = { data?: NormalizedPool[] | NormalizedPool; error?: string; message?: string };
 
-/** Monogram fallback for a token logo that fails to load: initial chip, never a broken image. */
-function SwapAvatar({ pool, size }: { pool: NormalizedPool; size: 28 | 40 }) {
-  const token = pool.base_token;
-  const [failed, setFailed] = useState(false);
-  if (token.image && !failed) {
-    return (
-      <Image
-        src={token.image}
-        alt=""
-        width={size}
-        height={size}
-        unoptimized
-        onError={() => setFailed(true)}
-        className={size === 40 ? 'h-10 w-10 shrink-0 rounded-full bg-surface-2 object-cover ring-1 ring-border' : 'h-7 w-7 shrink-0 rounded-full bg-surface-2 object-cover'}
-      />
-    );
-  }
-  return (
-    <span
-      className={
-        size === 40
-          ? 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-base font-bold text-brand ring-1 ring-brand/25'
-          : 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand ring-1 ring-brand/25'
-      }
-    >
-      {(token.symbol?.[0] ?? token.name?.[0] ?? '?').toUpperCase()}
-    </span>
-  );
-}
-
 function asPoolList(data: NormalizedPool[] | NormalizedPool | undefined): NormalizedPool[] {
   return Array.isArray(data) ? data : [];
+}
+
+/** One trending row in the token picker: avatar, symbol, price, 24h change. */
+function TrendingRow({
+  pool,
+  selected,
+  onPick,
+}: {
+  pool: NormalizedPool;
+  selected: boolean;
+  onPick: (p: NormalizedPool) => void;
+}) {
+  const { text: changeText, color: changeColor } = formatPercent(pool.price_change_percentage_24h);
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onPick(pool)}
+        aria-pressed={selected}
+        className={`flex min-h-12 w-full items-center gap-3 px-3.5 text-left transition-colors ${
+          selected ? 'bg-brand/10' : 'hover:bg-overlay'
+        }`}
+      >
+        <SwapAvatar pool={pool} size={28} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-text">
+            {pool.base_token.symbol.toUpperCase()}
+          </span>
+          <span className="block truncate text-xs text-muted">
+            {pool.base_token.name} · {pool.name}
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block font-mono text-sm text-body">{formatPriceFull(pool.price_usd)}</span>
+          <span
+            className={`block font-mono text-xs font-semibold ${
+              changeColor === 'green' ? 'text-brand' : changeColor === 'red' ? 'text-down' : 'text-muted'
+            }`}
+          >
+            {changeText}
+          </span>
+        </span>
+      </button>
+    </li>
+  );
 }
 
 /**
@@ -176,7 +191,8 @@ export default function SwapPage() {
         lastUpdated={lastUpdated}
         watchlistCount={watchlist.length}
       />
-      <main className="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:space-y-6 sm:px-6">
+      <main className="mx-auto max-w-5xl space-y-4 px-4 py-6 sm:space-y-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="min-w-0 space-y-4 sm:space-y-6">
         <section aria-label="Swap" className="glass-card p-6">
           <p className="section-title">Swap</p>
           <h1 className="mt-1 text-xl font-semibold sm:text-2xl">Trade any Solana token</h1>
@@ -238,29 +254,22 @@ export default function SwapPage() {
             {trendingError ? (
               <p className="text-sm text-muted">Trending pools are unavailable right now — search or paste a mint address instead.</p>
             ) : trending.length === 0 ? (
-              <div className="flex flex-wrap gap-2" aria-hidden="true">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <span key={i} className="h-9 w-20 rounded-full bg-overlay" />
+              <div className="space-y-2" aria-hidden="true">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-12 animate-shimmer rounded-lg bg-overlay" />
                 ))}
               </div>
             ) : (
-              <div className="flex flex-wrap gap-2">
+              <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-ink-2">
                 {trending.slice(0, 8).map((p) => (
-                  <button
+                  <TrendingRow
                     key={p.id}
-                    type="button"
-                    onClick={() => pickPool(p)}
-                    aria-pressed={pool?.address === p.address}
-                    className={`min-h-11 rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors ${
-                      pool?.address === p.address
-                        ? 'border-text bg-overlay text-text'
-                        : 'border-border text-body hover:text-text'
-                    }`}
-                  >
-                    {p.base_token.symbol.toUpperCase()}
-                  </button>
+                    pool={p}
+                    selected={pool?.address === p.address}
+                    onPick={pickPool}
+                  />
                 ))}
-              </div>
+              </ul>
             )}
           </div>
 
@@ -321,18 +330,18 @@ export default function SwapPage() {
               {pool.dex ? ` · ${pool.dex}` : ''}
             </p>
           </div>
-        ) : (
-          <div className="rounded-xl border border-border bg-surface-2 p-6 text-center" aria-label="No token selected">
-            <p className="font-semibold">No token selected yet</p>
-            <p className="mt-1 text-sm text-muted">Pick a trending token above, search for one, or paste its mint address.</p>
-          </div>
-        )}
-
-        {pool && (
-          <div className="mx-auto w-full max-w-[480px]">
+        ) : null}
+        </div>
+        <div className="min-w-0 lg:sticky lg:top-20">
+          {pool ? (
             <SwapPanel pool={pool} />
-          </div>
-        )}
+          ) : (
+            <div className="rounded-xl border border-border bg-surface-2 p-6 text-center" aria-label="No token selected">
+              <p className="font-semibold">No token selected yet</p>
+              <p className="mt-1 text-sm text-muted">Pick a trending token above, search for one, or paste its mint address.</p>
+            </div>
+          )}
+        </div>
       </main>
       <Footer />
     </div>
