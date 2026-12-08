@@ -1,28 +1,38 @@
 @import 'tailwindcss';
 
 @theme {
-  /* Inter (loaded via next/font in layout.tsx) becomes the default sans. */
+  /* Inter (loaded via next/font in layout.tsx) becomes the default sans.
+     Space Grotesk is the display face for headlines and big numbers;
+     JetBrains Mono is the data face for prices, amounts and dates. */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* ---- Single source of truth for color (flat, Binance-style) ---- */
-  /* Backgrounds: flat dark, never pure black. */
+  /* ---- Single source of truth for color (modern dark, Solana accent) ---- */
+  /* Backgrounds: deep dark with depth, never pure black. */
   --color-ink: #0b0e11;
-  --color-ink-2: #12161c;
+  --color-ink-2: #10141a;
   --color-surface: #12161c;
-  --color-surface-2: #171c22;
-  /* Flat fills and hovers. */
-  --color-overlay: #1e2329;
-  --color-overlay-strong: #232a33;
-  /* Borders: 1px, flat. */
-  --color-border: #232a33;
-  --color-border-strong: #2e3742;
+  --color-surface-2: #151a21;
+  /* Glass fills and hovers. */
+  --color-overlay: #1a2029;
+  --color-overlay-strong: #232b36;
+  /* Borders: 1px, soft white — glass panels read the depth. */
+  --color-border: rgba(255, 255, 255, 0.09);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
   /* Text: near-white headings, muted body — never pure white on pure black. */
   --color-text: #eaecef;
   --color-body: #9aa4b2;
   --color-muted: #6b7684;
   --color-faint: #525c68;
-  /* Brand green: flat #16C784, used only for primary CTA, active nav,
-     live dot, and positive numbers. */
+  /* Solana accent: purple -> green gradient for primary CTAs, active
+     nav, key numbers and the live dot. Purple alone for focus rings. */
+  --color-solana: #9945ff;
+  --color-solana-soft: #c4b5fd;
+  --color-solana-green: #14f195;
+  --color-solana-deep: #7c3aed;
+  /* Brand green: kept for DATA semantics only — up/positive numbers,
+     buy-side and success states. Not a brand color anymore. */
   --color-brand: #16c784;
   --color-brand-soft: #34d399;
   --color-brand-pale: #6ee7b7;
@@ -42,8 +52,13 @@
     scroll-behavior: smooth;
   }
   body {
-    /* Flat background — no gradients, no glows. */
-    background: #0b0e11;
+    /* Deep dark with faint ambient glows — purple top-left, green
+       bottom-right — fixed so the depth survives scrolling. */
+    background:
+      radial-gradient(900px 500px at 15% -5%, rgba(153, 69, 255, 0.10), transparent 60%),
+      radial-gradient(800px 500px at 95% 110%, rgba(20, 241, 149, 0.06), transparent 60%),
+      #0b0e11;
+    background-attachment: fixed;
     color: var(--color-text);
     font-feature-settings: 'tnum';
     -webkit-font-smoothing: antialiased;
@@ -56,36 +71,36 @@
   input:focus,
   textarea:focus,
   select:focus {
-    @apply border-brand/60 outline-none;
-    box-shadow: 0 0 0 3px rgba(22, 199, 132, 0.25);
+    @apply border-solana/60 outline-none;
+    box-shadow: 0 0 0 3px rgba(153, 69, 255, 0.25);
   }
   button {
     @apply transition-colors duration-200 ease-out;
   }
   ::selection {
-    background: rgba(234, 236, 239, 0.18);
+    background: rgba(153, 69, 255, 0.35);
   }
   /* Keyboard focus must always be visible; mouse users get the cleaner look. */
   :focus-visible {
-    outline: 2px solid rgba(22, 199, 132, 0.6);
+    outline: 2px solid rgba(153, 69, 255, 0.6);
     outline-offset: 2px;
     border-radius: 6px;
   }
-  /* Slim, neutral scrollbars. */
+  /* Slim scrollbars, tinted to match the theme. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #232a33 transparent;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
   }
   *::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
   *::-webkit-scrollbar-thumb {
-    background: #232a33;
+    background: rgba(255, 255, 255, 0.16);
     border-radius: 8px;
   }
   *::-webkit-scrollbar-thumb:hover {
-    background: #2e3742;
+    background: rgba(153, 69, 255, 0.45);
   }
   *::-webkit-scrollbar-track {
     background: transparent;
@@ -93,20 +108,32 @@
 }
 
 @layer components {
+  /* Primary CTA: Solana gradient purple -> green, white text, soft glow.
+     Hover lifts slightly and brightens; the gradient itself is static
+     (no animated background-position — it shimmers enough as is). */
   .btn-primary {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-on-brand transition-[filter] duration-200 ease-out hover:brightness-105;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-px hover:brightness-110;
+    background: linear-gradient(120deg, #9945ff 0%, #7c5cff 45%, #14f195 130%);
+    box-shadow: 0 4px 20px rgba(153, 69, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   }
   .btn-ghost {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-transparent px-3.5 py-2 text-sm font-medium text-text transition-colors duration-200 ease-out hover:bg-overlay;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-transparent px-3.5 py-2 text-sm font-medium text-text transition-all duration-300 ease-out hover:border-solana/50 hover:bg-white/[0.04];
   }
   .stat-card {
-    @apply rounded-xl border border-border bg-surface-2 p-5;
+    @apply rounded-2xl border border-border bg-white/[0.03] p-5 backdrop-blur-md;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
   }
   .section-title {
-    @apply text-[15px] font-semibold text-text;
+    @apply font-display text-[13px] font-bold uppercase tracking-[0.14em] text-solana-soft;
   }
+  /* Glass panel: translucent white over the dark canvas, soft border,
+     backdrop blur and a deep shadow — the signature surface of the
+     redesign. Content stays readable; the 3D background shows through
+     just enough to give depth. */
   .glass-card {
-    @apply rounded-xl border border-border bg-surface-2;
+    @apply rounded-2xl border border-border bg-white/[0.03] backdrop-blur-md;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
   }
   /* Plain-text change indicators: color only, no pill background. */
   .pill-up {
@@ -234,14 +261,16 @@
     animation: rowIn 0.25s ease-out both;
   }
 
-  /* 7 — Card lift on hover: rises 2px, border brightens. Transform
-     only; apply to section cards, not to table rows. */
+  /* 7 — Card lift on hover: rises 2px, border glows Solana purple.
+     Transform + border + shadow only; apply to section cards, not
+     to table rows. */
   .card-lift {
-    transition: transform 200ms ease-out, border-color 200ms ease-out;
+    transition: transform 300ms ease-out, border-color 300ms ease-out, box-shadow 300ms ease-out;
   }
   .card-lift:hover {
     transform: translateY(-2px);
-    border-color: rgba(22, 199, 132, 0.4);
+    border-color: rgba(153, 69, 255, 0.45);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(153, 69, 255, 0.12);
   }
 
   /* 7 — Button press: subtle shrink on :active. */
@@ -274,6 +303,54 @@
     grid-template-rows: 1fr;
   }
 
+  /* ============ Modern-redesign motion (Des 2026) ============
+     Page mount fade, scroll reveal (driven by the Reveal component),
+     gradient text/bar accents and the Solana live dot. All 300ms
+     ease unless noted; transform/opacity only. */
+
+  /* Page mount: fade + rise once per navigation. */
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-page-in {
+    animation: pageIn 0.5s ease-out both;
+  }
+
+  /* Scroll reveal: hidden until the observer adds .reveal-visible. */
+  .reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+  }
+  .reveal-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Solana gradient text for key numbers and display words. */
+  .sol-gradient-text {
+    background: linear-gradient(92deg, #9945ff 0%, #b06bff 40%, #14f195 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Thin gradient hairline for the top edge of hero cards. */
+  .gradient-bar {
+    background: linear-gradient(90deg, #9945ff, #14f195);
+  }
+  /* Live dot: Solana gradient core with a soft purple ping ring. */
+  .live-dot {
+    background: linear-gradient(135deg, #9945ff, #14f195);
+    box-shadow: 0 0 0 0 rgba(153, 69, 255, 0.5);
+    animation: livePulse 2s ease-out infinite;
+  }
+  @keyframes livePulse {
+    0% { box-shadow: 0 0 0 0 rgba(153, 69, 255, 0.45); }
+    70% { box-shadow: 0 0 0 7px rgba(153, 69, 255, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(153, 69, 255, 0); }
+  }
+
   /* Reduced motion: kill every animation/transition on this page.
      Covers the classes above plus the older fade-up/pulse-soft and
      any Tailwind animate-* used elsewhere. */
@@ -304,7 +381,7 @@
 }
 /* Grid: a plane tilted away from the viewer, drifting slowly toward
    them. The mover translates exactly one grid tile (48px) per loop so
-   the motion is seamless. Lines are brand green; alpha 0.15 (the
+   the motion is seamless. Lines are Solana purple; alpha 0.15 (the
    original 0.07 was nearly invisible against the background) and
    3.5s per tile (the original 7s moved the lines ~3px/s on screen —
    too slow to notice). 3.5s was chosen so crops taken 60s apart land
@@ -334,8 +411,8 @@
   width: 100%;
   height: calc(100% + 96px);
   background-image:
-    repeating-linear-gradient(to right, rgba(22, 199, 132, 0.15) 0 1px, transparent 1px 48px),
-    repeating-linear-gradient(to bottom, rgba(22, 199, 132, 0.15) 0 1px, transparent 1px 48px);
+    repeating-linear-gradient(to right, rgba(153, 69, 255, 0.15) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(to bottom, rgba(153, 69, 255, 0.15) 0 1px, transparent 1px 48px);
   animation: bg3dGridMove 3.5s linear infinite;
   will-change: transform;
 }
@@ -359,7 +436,7 @@
   left: -8vw;
   width: 44vw;
   height: 44vw;
-  background: radial-gradient(circle, rgba(22, 199, 132, 0.17) 0%, transparent 65%);
+  background: radial-gradient(circle, rgba(153, 69, 255, 0.20) 0%, transparent 65%);
   animation: bg3dDriftA 22s ease-in-out infinite alternate;
 }
 .bg3d-orb-b {
@@ -367,7 +444,7 @@
   right: -10vw;
   width: 38vw;
   height: 38vw;
-  background: radial-gradient(circle, rgba(22, 199, 132, 0.13) 0%, transparent 65%);
+  background: radial-gradient(circle, rgba(20, 241, 149, 0.14) 0%, transparent 65%);
   animation: bg3dDriftB 28s ease-in-out infinite alternate;
 }
 @keyframes bg3dDriftA {
@@ -386,20 +463,22 @@
   }
 }
 
-/* Solana wallet adapter button: flat ghost, same as .btn-ghost. */
+/* Solana wallet adapter button: glass ghost, purple on hover. */
 .wallet-adapter-button {
-  background: transparent !important;
-  border: 1px solid var(--color-border) !important;
-  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 12px !important;
   font-family: inherit !important;
   font-weight: 600 !important;
   height: 40px !important;
   padding: 0 16px !important;
   color: var(--color-text) !important;
+  transition: border-color 300ms ease-out, background 300ms ease-out !important;
 }
 .wallet-adapter-button:hover,
 .wallet-adapter-button:not([disabled]):hover {
-  background: var(--color-overlay) !important;
+  background: rgba(153, 69, 255, 0.12) !important;
+  border-color: rgba(153, 69, 255, 0.5) !important;
 }
 .wallet-adapter-modal-wrapper {
   background: var(--color-surface) !important;

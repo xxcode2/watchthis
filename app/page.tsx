@@ -7,6 +7,7 @@ import { DailyBriefCard } from '@/components/DailyBrief';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { NarrativesCard } from '@/components/Narratives';
+import { Reveal } from '@/components/Reveal';
 import { SurvivalCard } from '@/components/SurvivalCard';
 import { TickerTape } from '@/components/TickerTape';
 import { TokenTable } from '@/components/TokenTable';
@@ -102,10 +103,11 @@ function MarketStrip({ brief, loading }: { brief: DailyBrief | null; loading: bo
     topChange.color === 'green' ? 'text-brand' : topChange.color === 'red' ? 'text-down' : 'text-text';
 
   return (
-    <section aria-label="Market overview" className="glass-card animate-fade-up p-4">
+    <section aria-label="Market overview" className="glass-card relative animate-fade-up overflow-hidden p-4">
+      <div aria-hidden="true" className="gradient-bar absolute inset-x-0 top-0 h-[2px]" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-base font-semibold text-text">Solana Long Tail</p>
+          <p className="font-display text-base font-semibold text-text">Solana Long Tail</p>
           <p className="mt-0.5 text-xs text-muted">
             Trending pools, fresh launches, and top movers — live from CoinGecko, refreshed every 60s.
           </p>
@@ -113,19 +115,19 @@ function MarketStrip({ brief, loading }: { brief: DailyBrief | null; loading: bo
         <dl className="flex flex-wrap gap-x-6 gap-y-3">
           <div className="border-l border-border pl-4 first:border-l-0 first:pl-0">
             <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Trending Pools</dt>
-            <dd className="mt-0.5 flex items-center gap-2 text-xl font-bold tabular-nums text-text">
+            <dd className="mt-0.5 flex items-center gap-2 font-display text-xl font-bold tabular-nums text-text">
               {brief ? animatedCount : '—'}
             </dd>
           </div>
           <div className="border-l border-border pl-4">
             <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">24h Volume</dt>
-            <dd className="mt-0.5 flex items-center gap-2 text-xl font-bold tabular-nums text-text">
+            <dd className="mt-0.5 flex items-center gap-2 font-display text-xl font-bold tabular-nums text-text">
               {brief ? animatedVolume : '—'}
             </dd>
           </div>
           <div className="border-l border-border pl-4">
             <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Top Gainer</dt>
-            <dd className={`mt-0.5 flex items-center gap-2 text-xl font-bold tabular-nums ${topChangeClass}`}>
+            <dd className={`mt-0.5 flex items-center gap-2 font-display text-xl font-bold tabular-nums ${topChangeClass}`}>
               {brief?.topGainer
                 ? `${brief.topGainer.base_token.symbol.toUpperCase()} ${animatedTopChange}`
                 : '—'}
@@ -291,16 +293,24 @@ function DashboardContent() {
       <Header onRefresh={refreshData} lastUpdated={lastUpdated} watchlistCount={watchlist.length} />
       {tickerItems.length > 0 && <TickerTape items={tickerItems} />}
       <main className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:space-y-6 sm:px-6">
-        <MarketStrip brief={brief} loading={briefLoading} />
+        <Reveal>
+          <MarketStrip brief={brief} loading={briefLoading} />
+        </Reveal>
 
-        <TopMovers gainers={displayGainers} />
+        <Reveal delay={60}>
+          <TopMovers gainers={displayGainers} />
+        </Reveal>
 
-        <div className="grid grid-cols-1 items-stretch gap-4 sm:gap-6 lg:grid-cols-2">
-          <DailyBriefCard brief={brief} loading={briefLoading} />
-          <NarrativesCard data={narratives} loading={loading} />
-        </div>
+        <Reveal delay={120}>
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:gap-6 lg:grid-cols-2">
+            <DailyBriefCard brief={brief} loading={briefLoading} />
+            <NarrativesCard data={narratives} loading={loading} />
+          </div>
+        </Reveal>
 
-        <SurvivalCard data={survival} loading={loading} />
+        <Reveal delay={180}>
+          <SurvivalCard data={survival} loading={loading} />
+        </Reveal>
 
         {errors.length > 0 && (
           <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2 p-4" role="alert">
@@ -317,11 +327,12 @@ function DashboardContent() {
 
         {refreshing && !loading && (
           <p className="flex items-center gap-2 text-xs text-muted" aria-live="polite">
-            <span className="h-2 w-2 rounded-full bg-brand" />
+            <span className="live-dot h-2 w-2 rounded-full" />
             Refreshing live data...
           </p>
         )}
 
+        <Reveal delay={240}>
         <section>
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="section-title">Market</h2>
@@ -338,7 +349,7 @@ function DashboardContent() {
                 tab button; .tab-indicator only defines the 250ms glide. */}
             <span
               aria-hidden="true"
-              className="tab-indicator pointer-events-none absolute left-0 top-0 rounded-lg bg-surface-2 ring-1 ring-border"
+              className="tab-indicator pointer-events-none absolute left-0 top-0 rounded-lg bg-white/[0.05] ring-1 ring-solana/40"
               style={{
                 transform: `translate(${indicator.x}px, ${indicator.y}px)`,
                 width: indicator.width,
@@ -384,6 +395,7 @@ function DashboardContent() {
             </p>
           )}
         </section>
+        </Reveal>
       </main>
       <Footer />
     </div>

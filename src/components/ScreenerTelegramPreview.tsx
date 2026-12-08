@@ -153,7 +153,7 @@ export function ScreenerTelegramPreview({
               aria-label={`Preview Telegram alert for ${sym}, ${s.score.decision} ${s.score.total}`}
               className={`flex min-h-9 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
                 selected
-                  ? 'bg-brand/15 text-text ring-1 ring-brand'
+                  ? 'bg-solana/15 text-text ring-1 ring-solana'
                   : 'bg-overlay text-body ring-1 ring-border hover:bg-surface-2'
               }`}
             >
@@ -176,7 +176,7 @@ export function ScreenerTelegramPreview({
           aria-label={`Phone preview of the Telegram message for ${symbol}`}
         >
           <div className="flex items-center gap-2.5 px-1 pb-2">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-base font-bold text-on-brand">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-solana to-solana-green text-base font-bold text-white">
               S
             </span>
             <span className="min-w-0">

@@ -82,14 +82,14 @@ function WatchlistContent() {
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {entries.length === 0 ? (
           <div className="glass-card p-12 text-center">
-            <h2 className="text-xl font-semibold">Your Watchlist is Empty</h2>
+            <h2 className="font-display text-xl font-semibold">Your Watchlist is Empty</h2>
             <p className="mt-2 text-muted">Star any token from the dashboard or token detail page to add it to your watchlist.</p>
             <Link href="/" className="btn-primary mt-6 inline-flex">Back to Dashboard</Link>
           </div>
         ) : (
           <section>
             <div className="mb-6">
-              <h1 className="text-xl font-semibold sm:text-2xl">Your Watchlist</h1>
+              <h1 className="font-display text-xl font-semibold sm:text-2xl">Your Watchlist</h1>
               <p className="mt-1 text-muted">{entries.length} token(s) tracked · prices refresh every 60s</p>
             </div>
             {error && (

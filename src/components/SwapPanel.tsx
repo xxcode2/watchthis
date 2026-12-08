@@ -284,7 +284,7 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
             <span
               aria-hidden="true"
               className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%_-_6px)] rounded-lg transition-all duration-300 ease-out ${
-                side === 'buy' ? 'translate-x-0 bg-brand' : 'translate-x-[calc(100%_+_4px)] bg-down'
+                side === 'buy' ? 'translate-x-0 bg-gradient-to-r from-solana to-solana-green' : 'translate-x-[calc(100%_+_4px)] bg-down'
               }`}
             />
             <button
@@ -483,7 +483,7 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
             onClick={() => void handleSwap()}
             disabled={!canSwap}
             className={`btn-press mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-bold transition-all duration-200 ${
-              side === 'buy' ? 'bg-brand text-on-brand' : 'bg-down text-white'
+              side === 'buy' ? 'bg-gradient-to-r from-solana to-solana-green text-white' : 'bg-down text-white'
             } disabled:cursor-not-allowed disabled:opacity-40`}
           >
             {(busy || quoteLoading) && (

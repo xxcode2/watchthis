@@ -191,7 +191,7 @@ export function NarrativesCard({ data, loading }: { data: Narratives | null; loa
               ? 0
               : Math.max(2, (Math.abs(sector.change24h) / maxAbsChange) * 100);
           const fillClass =
-            change.color === 'green' ? 'bg-brand' : change.color === 'red' ? 'bg-down' : 'bg-muted';
+            change.color === 'green' ? 'bg-gradient-to-r from-solana to-solana-green' : change.color === 'red' ? 'bg-down' : 'bg-muted';
           const pctClass =
             change.color === 'green' ? 'text-brand' : change.color === 'red' ? 'text-down' : 'text-muted';
           const entry = sectorHeadlines[sector.id];
@@ -205,7 +205,7 @@ export function NarrativesCard({ data, loading }: { data: Narratives | null; loa
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
                   <div className={`h-full rounded-full ${fillClass}`} style={{ width: `${width}%` }} />
                 </div>
-                <p className={`w-20 shrink-0 text-right text-sm font-bold tabular-nums ${pctClass}`}>
+                <p className={`w-20 shrink-0 text-right font-mono text-sm font-bold tabular-nums ${pctClass}`}>
                   {change.text}
                 </p>
               </div>
@@ -220,7 +220,7 @@ export function NarrativesCard({ data, loading }: { data: Narratives | null; loa
                       href={entry.headline.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block text-[13px] leading-snug font-medium text-text underline decoration-border underline-offset-2 hover:text-brand hover:decoration-brand line-clamp-2"
+                      className="block text-[13px] leading-snug font-medium text-text underline decoration-border underline-offset-2 hover:text-solana-soft hover:decoration-solana line-clamp-2"
                     >
                       {entry.headline.title}
                     </a>

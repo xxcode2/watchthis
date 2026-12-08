@@ -32,7 +32,7 @@ export function MoverPanel({ insight, loading }: { insight: MoverInsight | null;
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="section-title">Why did it move?</p>
-          <h2 className="mt-1 text-lg font-semibold">What&apos;s behind the {insight.symbol} move</h2>
+          <h2 className="mt-1 font-display text-lg font-semibold">What&apos;s behind the {insight.symbol} move</h2>
         </div>
         <span className={`rounded-lg px-3 py-1 text-xs font-semibold ${verdict.classes}`}>
           {verdict.label}

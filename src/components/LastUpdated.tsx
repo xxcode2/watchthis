@@ -51,7 +51,7 @@ export function LastUpdated({ lastUpdated }: LastUpdatedProps) {
       className={`inline-flex cursor-help items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors duration-300 ${
         stale
           ? 'border-amber-400/30 bg-amber-400/10 text-amber-300'
-          : 'border-brand/30 bg-brand/10 text-brand'
+          : 'border-solana/30 bg-solana/10 text-solana-soft'
       }`}
       title={
         stale
@@ -61,10 +61,10 @@ export function LastUpdated({ lastUpdated }: LastUpdatedProps) {
     >
       <span className="relative flex h-2 w-2">
         {!stale && (
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-solana opacity-60" />
         )}
         <span
-          className={`relative inline-flex h-2 w-2 rounded-full ${stale ? 'bg-amber-400' : 'bg-brand'}`}
+          className={`relative inline-flex h-2 w-2 rounded-full ${stale ? 'bg-amber-400' : 'bg-gradient-to-br from-solana to-solana-green'}`}
         />
       </span>
       {stale ? 'Stale' : 'Live'}

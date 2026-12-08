@@ -181,7 +181,7 @@ export default function PortfolioPage() {
                 <path d="M3 10h18" />
               </svg>
             </span>
-            <h2 className="text-xl font-bold">Connect your Solana wallet</h2>
+            <h2 className="font-display text-xl font-bold">Connect your Solana wallet</h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-body">
               Connect Phantom, Solflare or Backpack to see your token balances, live prices and total portfolio
               value. Balances are read from the public Solana RPC; your keys never leave your wallet.
@@ -195,12 +195,12 @@ export default function PortfolioPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="stat-card">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Total value</p>
-                <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight">{formatLargeNumber(totalValue)}</p>
+                <p className="mt-2 font-mono text-2xl font-bold tabular-nums tracking-tight">{formatLargeNumber(totalValue)}</p>
               </div>
               <div className="stat-card">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">24h change</p>
                 <p
-                  className={`mt-2 text-2xl font-bold tabular-nums tracking-tight ${
+                  className={`mt-2 font-mono text-2xl font-bold tabular-nums tracking-tight ${
                     change.color === 'green' ? 'text-brand' : change.color === 'red' ? 'text-down' : 'text-muted'
                   }`}
                 >
@@ -226,7 +226,7 @@ export default function PortfolioPage() {
                     <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-muted">No data</p>
                   ) : (
                     <p
-                      className={`mt-2 text-2xl font-bold tabular-nums tracking-tight ${pnlToneClass(pnl.totalRealizedPnlUsd)}`}
+                      className={`mt-2 font-mono text-2xl font-bold tabular-nums tracking-tight ${pnlToneClass(pnl.totalRealizedPnlUsd)}`}
                     >
                       {formatPnlUsd(pnl.totalRealizedPnlUsd)}
                     </p>
@@ -245,7 +245,7 @@ export default function PortfolioPage() {
                     <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-muted">No data</p>
                   ) : (
                     <p
-                      className={`mt-2 text-2xl font-bold tabular-nums tracking-tight ${pnlToneClass(pnl.totalUnrealizedPnlUsd)}`}
+                      className={`mt-2 font-mono text-2xl font-bold tabular-nums tracking-tight ${pnlToneClass(pnl.totalUnrealizedPnlUsd)}`}
                     >
                       {formatPnlUsd(pnl.totalUnrealizedPnlUsd)}
                     </p>

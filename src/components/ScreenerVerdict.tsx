@@ -29,7 +29,7 @@ const SEGMENT_COLORS: Record<ScreenSegmentId, string> = {
 };
 
 const DECISION_STYLE: Record<string, { badge: string; label: string }> = {
-  BUY: { badge: 'bg-brand text-on-brand', label: 'BUY' },
+  BUY: { badge: 'bg-gradient-to-r from-solana to-solana-green text-white', label: 'BUY' },
   WATCH: { badge: 'bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/40', label: 'WATCH' },
   AVOID: { badge: 'bg-red-500/15 text-red-400 ring-1 ring-red-500/40', label: 'AVOID' },
 };
@@ -172,7 +172,7 @@ function CandidateCard({
         if ((e.target as HTMLElement).closest('a,button')) return;
         onSelect();
       }}
-      className={`rounded-xl border bg-surface-2 p-4 ${selected ? 'border-brand ring-1 ring-brand' : 'border-border'}`}
+      className={`rounded-xl border bg-surface-2 p-4 ${selected ? 'border-solana ring-1 ring-solana' : 'border-border'}`}
       aria-label={`${symbol} — ${score.decision} ${score.total}`}
     >
       <div className="flex items-start gap-3">
@@ -197,7 +197,7 @@ function CandidateCard({
               {decision.label}
             </span>
             {selected && (
-              <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold tracking-wide text-on-brand">
+              <span className="rounded-full bg-gradient-to-r from-solana to-solana-green px-2 py-0.5 text-[11px] font-bold tracking-wide text-white">
                 Selected
               </span>
             )}
@@ -486,7 +486,7 @@ export function ScreenerVerdict({
   return (
     <section aria-label="Screener decisions" className="glass-card p-6">
       <p className="section-title">Decision log</p>
-      <h2 className="mt-1 text-xl font-bold">Top {top.length} candidates, scored</h2>
+      <h2 className="mt-1 font-display text-xl font-bold">Top {top.length} candidates, scored</h2>
       <p className="mt-1 text-sm text-muted">
         <span className="font-semibold text-brand">{buy} BUY</span>
         {' · '}

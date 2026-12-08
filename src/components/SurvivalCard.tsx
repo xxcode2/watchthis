@@ -88,21 +88,21 @@ export function SurvivalCard({ data, loading }: { data: SurvivalStudy | null; lo
                     </p>
                   </td>
                   <td
-                    className={`px-2 py-3 text-right font-bold tabular-nums ${
+                    className={`px-2 py-3 text-right font-mono font-bold tabular-nums ${
                       lp.survived7d === null ? 'text-muted' : lp.survived7d >= 50 ? 'text-brand' : lp.survived7d >= 20 ? 'text-amber-300' : 'text-down'
                     }`}
                   >
                     {pct(lp.survived7d)}
                   </td>
                   <td
-                    className={`px-2 py-3 text-right font-bold tabular-nums ${
+                    className={`px-2 py-3 text-right font-mono font-bold tabular-nums ${
                       lp.survived30d === null ? 'text-muted' : lp.survived30d >= 50 ? 'text-brand' : lp.survived30d >= 20 ? 'text-amber-300' : 'text-down'
                     }`}
                   >
                     {pct(lp.survived30d)}
                   </td>
                   <td className="px-2 py-3 text-right tabular-nums">{pct(lp.traded7d)}</td>
-                  <td className="py-3 pl-2 text-right font-medium tabular-nums">
+                  <td className="py-3 pl-2 text-right font-mono font-medium tabular-nums">
                     {lp.medianFdv7d !== null ? formatLargeNumber(lp.medianFdv7d) : '—'}
                   </td>
                 </tr>

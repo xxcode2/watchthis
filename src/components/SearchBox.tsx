@@ -24,7 +24,7 @@ function SearchResultAvatar({ pool }: { pool: NormalizedPool }) {
     );
   }
   return (
-    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand ring-1 ring-brand/25">
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-solana/10 text-xs font-bold text-solana-soft ring-1 ring-solana/25">
       {(token.symbol?.[0] ?? token.name?.[0] ?? '?').toUpperCase()}
     </span>
   );
@@ -100,7 +100,7 @@ export function SearchBox() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onFocus={() => query && setIsOpen(true)}
-        className="h-9 w-full rounded-full border border-border bg-overlay py-2 pl-10 pr-4 text-sm text-text placeholder-muted outline-none transition-colors focus:border-brand/60 focus:ring-2 focus:ring-brand/20"
+        className="h-9 w-full rounded-full border border-border bg-overlay py-2 pl-10 pr-4 text-sm text-text placeholder-muted outline-none transition-colors focus:border-solana/60 focus:ring-2 focus:ring-solana/20"
       />
       {isOpen && query.trim() && (
         <div className="animate-fade-up absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-xl border border-border bg-surface-2 shadow-2xl shadow-black/60">

@@ -75,7 +75,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="section-title">Daily Brief</p>
-          <h2 className="mt-1 text-lg font-semibold">
+          <h2 className="mt-1 font-display text-lg font-semibold">
             {brief.headline}
           </h2>
           <p className="mt-1 text-xs text-muted">
@@ -95,7 +95,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
               <span className="font-mono text-[10px] text-faint">via /trending_pools</span>
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
-              <span className="truncate text-sm font-bold tabular-nums">{formatLargeNumber(brief.totalVolume24h)}</span>
+              <span className="truncate font-mono text-sm font-bold tabular-nums">{formatLargeNumber(brief.totalVolume24h)}</span>
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 py-3">
@@ -104,7 +104,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
               <span className="font-mono text-[10px] text-faint">via /trending_pools</span>
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
-              <span className="text-sm font-bold tabular-nums">
+              <span className="font-mono text-sm font-bold tabular-nums">
                 <span className="text-brand">{brief.gainersCount}</span>
                 {' / '}
                 <span className="text-down">{brief.losersCount}</span>
@@ -119,7 +119,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
               <span className="font-mono text-[10px] text-faint">via /trending_pools</span>
             </span>
             <span className="flex min-w-0 items-center gap-1.5">
-              <span className="min-w-0 truncate text-sm font-bold tabular-nums">
+              <span className="min-w-0 truncate font-mono text-sm font-bold tabular-nums">
                 {brief.topGainer ? brief.topGainer.base_token.symbol.toUpperCase() : '—'}{' '}
                 <span className={topChangeClass}>{topChange.text}</span>
               </span>
@@ -131,7 +131,7 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
               <span className="font-mono text-[10px] text-faint">via /new_pools</span>
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
-              <span className="text-sm font-bold tabular-nums">{brief.newPoolsToday}</span>
+              <span className="font-mono text-sm font-bold tabular-nums">{brief.newPoolsToday}</span>
             </span>
           </div>
         </div>

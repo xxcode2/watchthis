@@ -139,7 +139,7 @@ export function HoldersChart({ tokenAddress }: HoldersChartProps) {
               onClick={() => { setLoading(true); setAreaOpacity(0); setDays(opt.value); }}
               className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors duration-200 ${
                 days === opt.value
-                  ? 'bg-brand text-on-brand'
+                  ? 'bg-gradient-to-r from-solana to-solana-green text-white'
                   : 'text-muted hover:bg-overlay hover:text-text'
               }`}
             >

@@ -25,7 +25,7 @@ function MoverAvatar({ pool }: { pool: NormalizedPool }) {
   }
   const initial = (token?.symbol?.[0] ?? token?.name?.[0] ?? '?').toUpperCase();
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand ring-1 ring-brand/25">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-solana/10 text-sm font-bold text-solana-soft ring-1 ring-solana/25">
       {initial}
     </span>
   );
@@ -89,7 +89,7 @@ export function TopMovers({ gainers }: { gainers: NormalizedPool[] }) {
                 href={`/token/${pool.address}`}
                 className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 transition-colors duration-200 hover:bg-overlay"
               >
-                <span className="w-5 shrink-0 text-sm font-bold tabular-nums text-muted">{i + 1}</span>
+                <span className="w-5 shrink-0 font-display text-sm font-bold tabular-nums text-muted">{i + 1}</span>
                 <MoverAvatar pool={pool} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-text">
@@ -104,7 +104,7 @@ export function TopMovers({ gainers }: { gainers: NormalizedPool[] }) {
                   )}
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="block text-sm font-semibold tabular-nums text-text">
+                  <span className="block font-mono text-sm font-semibold tabular-nums text-text">
                     {formatPriceFull(pool.price_usd)}
                   </span>
                   <span

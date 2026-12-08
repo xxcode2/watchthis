@@ -46,7 +46,7 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
   const navClass = (href: string) =>
     `whitespace-nowrap border-b-2 px-1 py-1 text-sm font-medium transition-colors ${
       isActive(pathname, href)
-        ? 'border-brand text-text'
+        ? 'border-solana text-text'
         : 'border-transparent text-body hover:text-text'
     }`;
 
@@ -61,7 +61,7 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
 
   return (
     <>
-      <div className="border-b border-border bg-ink">
+      <div className="border-b border-border bg-white/[0.02]">
         <div className="mx-auto max-w-7xl overflow-x-auto whitespace-nowrap px-4 py-1.5 text-xs text-muted sm:px-6">
           {brief ? (
             <>
@@ -83,7 +83,7 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
         </div>
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-border bg-ink/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-border bg-ink/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:h-14 lg:flex-nowrap lg:gap-x-4 lg:py-0">
           <Link href="/" className="order-1 flex shrink-0 items-center gap-2.5" aria-label="WatchThis home">
             <Image
@@ -95,7 +95,7 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
               className="h-8 w-8"
             />
             <span className="flex flex-col leading-none">
-              <span className="text-base font-bold tracking-tight text-text">WatchThis</span>
+              <span className="font-display text-base font-bold tracking-tight text-text">WatchThis</span>
               <span className="mt-1 text-[10px] font-medium text-muted">Live Solana Intel</span>
             </span>
           </Link>
@@ -111,7 +111,7 @@ export function Header({ onRefresh, lastUpdated, watchlistCount = 0 }: HeaderPro
               <StarIcon filled={watchlistCount > 0} />
               Watchlist
               {watchlistCount > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-on-brand">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gradient-to-r from-solana to-solana-green px-1.5 text-[11px] font-bold text-white">
                   {watchlistCount}
                 </span>
               )}

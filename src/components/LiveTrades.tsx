@@ -278,17 +278,17 @@ export function LiveTrades({ tokenAddress, symbol, poolAddress }: LiveTradesProp
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="section-title">Latest trades</p>
-          <h2 className="mt-1 truncate text-lg font-semibold">Live trades</h2>
+          <h2 className="mt-1 truncate font-display text-lg font-semibold">Live trades</h2>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span
             className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${
-              live ? 'text-brand' : 'text-muted'
+              live ? 'text-solana-soft' : 'text-muted'
             }`}
           >
             <span
               aria-hidden="true"
-              className={`h-1.5 w-1.5 rounded-full ${live ? 'bg-brand' : 'bg-muted'}`}
+              className={`h-1.5 w-1.5 rounded-full ${live ? 'bg-gradient-to-br from-solana to-solana-green' : 'bg-muted'}`}
             />
             {live ? 'Live' : 'Snapshot'}
           </span>

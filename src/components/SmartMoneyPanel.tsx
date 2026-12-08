@@ -32,7 +32,7 @@ export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; lo
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="section-title">Smart Money</p>
-          <h2 className="mt-1 text-lg font-semibold">Who made the most on this token</h2>
+          <h2 className="mt-1 font-display text-lg font-semibold">Who made the most on this token</h2>
         </div>
         <span className="text-xs text-muted">
           Top {data.traders.length} by realized PnL · {data.stillHolding} still holding
@@ -81,16 +81,16 @@ export function SmartMoneyPanel({ data, loading }: { data: SmartMoney | null; lo
                   )}
                 </td>
                 <td
-                  className={`px-2 py-3 text-right font-bold tabular-nums ${
+                  className={`px-2 py-3 text-right font-mono font-bold tabular-nums ${
                     t.realizedPnlUsd >= 0 ? 'text-brand' : 'text-down'
                   }`}
                 >
                   {formatLargeNumber(t.realizedPnlUsd)}
                 </td>
-                <td className="px-2 py-3 text-right tabular-nums">
+                <td className="px-2 py-3 text-right font-mono tabular-nums">
                   {t.unrealizedPnlUsd !== null ? formatLargeNumber(t.unrealizedPnlUsd) : '—'}
                 </td>
-                <td className="px-2 py-3 text-right tabular-nums">
+                <td className="px-2 py-3 text-right font-mono tabular-nums">
                   {t.buyCount} / {t.sellCount}
                 </td>
                 <td className="py-3 pl-2 text-right">

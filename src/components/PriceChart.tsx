@@ -159,7 +159,7 @@ export function PriceChart({ poolAddress, change24h, change7d }: PriceChartProps
               onClick={() => { setLoading(true); setAreaOpacity(0); setTimeframe(tf); }}
               className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors duration-200 ${
                 timeframe === tf
-                  ? 'bg-brand text-on-brand'
+                  ? 'bg-gradient-to-r from-solana to-solana-green text-white'
                   : 'text-muted hover:bg-overlay hover:text-text'
               }`}
             >

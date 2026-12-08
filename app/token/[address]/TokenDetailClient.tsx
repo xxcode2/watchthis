@@ -258,7 +258,7 @@ function TokenDetailContent() {
                   </span>
                 )}
                 <div className="min-w-0">
-                  <h1 className="truncate text-xl font-bold tracking-tight">{token.name}</h1>
+                  <h1 className="truncate font-display text-xl font-bold tracking-tight">{token.name}</h1>
                   <p className="text-sm text-muted">{token.symbol.toUpperCase()}{pool.dex ? ` · ${pool.dex}` : ''}</p>
                 </div>
               </div>
@@ -267,7 +267,7 @@ function TokenDetailContent() {
                     animation re-triggers; the counter itself lives in
                     the hook above, so remounting never resets it.
                     flash-cell gives the tint a visible chip to sit on. */}
-                <span key={String(pool.price_usd)} className={`flash-cell text-4xl font-extrabold tabular-nums tracking-tight ${priceFlash ?? ''}`}>
+                <span key={String(pool.price_usd)} className={`flash-cell font-mono text-4xl font-extrabold tabular-nums tracking-tight ${priceFlash ?? ''}`}>
                   {animatedPrice}
                 </span>
                 <span key={String(pool.price_change_percentage_24h)} className={`flash-cell ${changeFlash ?? ''}`}>
@@ -276,7 +276,7 @@ function TokenDetailContent() {
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
-                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-gradient-to-br from-solana to-solana-green" />
                   Live
                 </span>
               </div>
@@ -329,7 +329,7 @@ function TokenDetailContent() {
                 {stats.map((s) => (
                   <div key={s.label} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
                     <dt className="text-sm text-muted">{s.label}</dt>
-                    <dd className="text-sm font-semibold tabular-nums">{s.value}</dd>
+                    <dd className="font-mono text-sm font-semibold tabular-nums">{s.value}</dd>
                   </div>
                 ))}
               </dl>

@@ -345,7 +345,7 @@ export function ScreenerScatter({
                     cy={p.y}
                     r="11"
                     fill="none"
-                    stroke={isSelected ? '#E6EAF0' : '#16C784'}
+                    stroke={isSelected ? '#E6EAF0' : '#9945FF'}
                     strokeWidth={isSelected ? 3 : 2}
                   />
                   {label && (

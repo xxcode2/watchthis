@@ -5,15 +5,15 @@ import type { NormalizedPool } from '@/lib/types';
 const SIZE_CLASSES = {
   28: {
     img: 'h-7 w-7 shrink-0 rounded-full bg-surface-2 object-cover',
-    mono: 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand ring-1 ring-brand/25',
+    mono: 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-solana/10 text-xs font-bold text-solana-soft ring-1 ring-solana/25',
   },
   32: {
     img: 'h-8 w-8 shrink-0 rounded-full bg-surface-2 object-cover ring-1 ring-border',
-    mono: 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand ring-1 ring-brand/25',
+    mono: 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-solana/10 text-sm font-bold text-solana-soft ring-1 ring-solana/25',
   },
   40: {
     img: 'h-10 w-10 shrink-0 rounded-full bg-surface-2 object-cover ring-1 ring-border',
-    mono: 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-base font-bold text-brand ring-1 ring-brand/25',
+    mono: 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-solana/10 text-base font-bold text-solana-soft ring-1 ring-solana/25',
   },
 } as const;
 

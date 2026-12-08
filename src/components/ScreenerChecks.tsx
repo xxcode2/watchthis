@@ -164,7 +164,7 @@ export function ScreenerChecks({
         if ((e.target as HTMLElement).closest('a,button')) return;
         onSelect();
       }}
-      className={`rounded-xl border bg-surface-2 p-4 ${selected ? 'border-brand ring-1 ring-brand' : 'border-border'}`}
+      className={`rounded-xl border bg-surface-2 p-4 ${selected ? 'border-solana ring-1 ring-solana' : 'border-border'}`}
       aria-label={`Full checks for ${symbol}`}
     >
       <div className="flex items-start gap-3">
@@ -353,7 +353,7 @@ export function ScreenerChecks({
                     target="_blank"
                     rel="noreferrer"
                     title={`${w.profile.labelReason}. ${winRate ?? 'No sold positions'}. ${realized}.`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-overlay px-2.5 py-1 font-mono text-[11px] text-text transition-colors hover:border-brand/60"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-overlay px-2.5 py-1 font-mono text-[11px] text-text transition-colors hover:border-solana/60"
                   >
                     {shortAddress(w.trader.address)}
                     <span className="font-sans font-semibold text-muted">

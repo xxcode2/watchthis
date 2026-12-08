@@ -54,7 +54,7 @@ function money(value: number): string {
 }
 
 const selectClass =
-  'w-full rounded-lg border border-border bg-overlay px-3 py-2.5 text-base text-text transition-colors focus:border-brand/60 focus:outline-none sm:py-2 sm:text-sm';
+  'w-full rounded-lg border border-border bg-overlay px-3 py-2.5 text-base text-text transition-colors focus:border-solana/60 focus:outline-none sm:py-2 sm:text-sm';
 
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -131,7 +131,7 @@ function RunStepper({
             key={step.label}
             className={`flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-center ${
               step.state === 'current'
-                ? 'bg-brand/10 ring-1 ring-brand/40'
+                ? 'bg-solana/10 ring-1 ring-solana/40'
                 : step.state === 'info'
                   ? 'bg-overlay'
                   : step.state === 'waiting'
@@ -142,7 +142,7 @@ function RunStepper({
             <span
               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                 step.state === 'done' || step.state === 'current'
-                  ? 'bg-brand text-on-brand'
+                  ? 'bg-gradient-to-r from-solana to-solana-green text-white'
                   : 'bg-overlay text-muted ring-1 ring-border'
               }`}
               aria-hidden="true"
@@ -187,7 +187,7 @@ function WeightSlider({
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         aria-label={`${label} weight, percent`}
-        className="w-full accent-brand"
+        className="w-full accent-solana"
       />
     </label>
   );
@@ -222,7 +222,7 @@ function ThresholdSlider({
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         aria-label={`${label}, score threshold`}
-        className="w-full accent-brand"
+        className="w-full accent-solana"
       />
       <span className="text-[11px] text-muted">{hint}</span>
     </label>
@@ -477,7 +477,7 @@ export default function ScreenerPage() {
       <main className="mx-auto max-w-7xl space-y-4 overflow-x-hidden px-4 py-6 sm:space-y-6 sm:px-6">
         <section aria-label="Screener" className="glass-card p-6">
           <p className="section-title">Screener</p>
-          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Find pools that match your rules</h1>
+          <h1 className="mt-1 font-display text-2xl font-bold sm:text-3xl">Find pools that match your rules</h1>
           <p className="mt-1 text-sm text-muted">
             Filter Solana pools by liquidity, volume, FDV, age and safety checks — powered by the CoinGecko
             megafilter. Results update as you change a filter.
@@ -493,7 +493,7 @@ export default function ScreenerPage() {
             <span className="flex min-w-0 flex-wrap items-center gap-2">
               <span>Filters</span>
               {activeFilters.length > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-on-brand">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gradient-to-r from-solana to-solana-green px-1.5 text-[11px] font-bold text-white">
                   {activeFilters.length}
                 </span>
               )}
@@ -601,7 +601,7 @@ export default function ScreenerPage() {
                 type="checkbox"
                 checked={(filters.checks ?? []).includes('no_honeypot')}
                 onChange={() => toggleCheck('no_honeypot')}
-                className="h-5 w-5 shrink-0 accent-brand"
+                className="h-5 w-5 shrink-0 accent-solana"
               />
               No honeypot
             </label>
@@ -610,7 +610,7 @@ export default function ScreenerPage() {
                 type="checkbox"
                 checked={(filters.checks ?? []).includes('good_gt_score')}
                 onChange={() => toggleCheck('good_gt_score')}
-                className="h-5 w-5 shrink-0 accent-brand"
+                className="h-5 w-5 shrink-0 accent-solana"
               />
               Good GT score
             </label>
@@ -649,7 +649,7 @@ export default function ScreenerPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="section-title">Score settings</p>
-                  <h2 className="mt-1 text-lg font-bold">Tune the weights and lines</h2>
+                  <h2 className="mt-1 font-display text-lg font-bold">Tune the weights and lines</h2>
                   <p className="mt-1 text-sm text-muted">
                     Re-scores instantly from the data already on the page — no new CoinGecko calls. Weights
                     are normalised, so they don&apos;t have to add up to 100. The recorded settings in{' '}
@@ -764,7 +764,7 @@ export default function ScreenerPage() {
                           title={SCREEN_ROW_TAG[rowStatus].hint}
                           className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide ${
                             rowStatus === 'pick'
-                              ? 'bg-brand text-on-brand'
+                              ? 'bg-gradient-to-r from-solana to-solana-green text-white'
                               : rowStatus === 'dupe'
                                 ? 'bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/40'
                                 : 'bg-overlay text-muted ring-1 ring-border'
@@ -843,7 +843,7 @@ export default function ScreenerPage() {
 
             <section aria-label="Screen — why these pools" className="glass-card p-6">
               <p className="section-title">Screen</p>
-              <h2 className="mt-1 text-lg font-bold">Why these pools were — or weren&apos;t — checked</h2>
+              <h2 className="mt-1 font-display text-lg font-bold">Why these pools were — or weren&apos;t — checked</h2>
               <p className="mt-1 text-sm text-muted">
                 Every row of this page, in screen order. “Checked” means the pool is in the top-8 decision
                 log above; the rest were skipped for the reason on the tag — not silently.
@@ -861,7 +861,7 @@ export default function ScreenerPage() {
                     <span
                       className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide ${
                         status === 'pick'
-                          ? 'bg-brand text-on-brand'
+                          ? 'bg-gradient-to-r from-solana to-solana-green text-white'
                           : status === 'dupe'
                             ? 'bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/40'
                             : 'bg-overlay text-muted ring-1 ring-border'

@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 export function Footer() {
   return (
-    <footer className="border-t border-border bg-surface">
+    <footer className="border-t border-border bg-white/[0.02]">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-3">
           <div>
@@ -15,7 +15,7 @@ export function Footer() {
                 height={512}
                 className="h-8 w-8"
               />
-              <span className="text-base font-bold tracking-tight text-text">WatchThis</span>
+              <span className="font-display text-base font-bold tracking-tight text-text">WatchThis</span>
             </div>
             <p className="mt-3 text-[13px] text-muted">
               Live Solana Intel — trending tokens, safety checks, and swaps.

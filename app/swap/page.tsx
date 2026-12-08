@@ -35,7 +35,7 @@ function TrendingRow({
         onClick={() => onPick(pool)}
         aria-pressed={selected}
         className={`flex min-h-12 w-full items-center gap-3 px-3.5 text-left transition-colors ${
-          selected ? 'bg-brand/10' : 'hover:bg-overlay'
+          selected ? 'bg-solana/10' : 'hover:bg-overlay'
         }`}
       >
         <SwapAvatar pool={pool} size={28} />
@@ -195,7 +195,7 @@ export default function SwapPage() {
         <div className="min-w-0 space-y-4 sm:space-y-6">
         <section aria-label="Swap" className="glass-card p-6">
           <p className="section-title">Swap</p>
-          <h1 className="mt-1 text-xl font-semibold sm:text-2xl">Trade any Solana token</h1>
+          <h1 className="mt-1 font-display text-xl font-semibold sm:text-2xl">Trade any Solana token</h1>
           <p className="mt-1 text-sm text-muted">
             Pick a token below, enter an amount of SOL, and swap via Jupiter. Your wallet signs — WatchThis
             never holds your funds.
@@ -216,7 +216,7 @@ export default function SwapPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onFocus={() => query && setSearchOpen(true)}
-                className="w-full rounded-lg border border-border bg-overlay px-4 py-3 text-base text-text placeholder-muted outline-none transition-colors focus:border-brand/60 sm:text-sm"
+                className="w-full rounded-lg border border-border bg-overlay px-4 py-3 text-base text-text placeholder-muted outline-none transition-colors focus:border-solana/60 sm:text-sm"
               />
               {searchOpen && query.trim() && (
                 <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border border-border bg-surface-2">
@@ -291,7 +291,7 @@ export default function SwapPage() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void resolveMint();
                 }}
-                className="min-w-0 flex-1 rounded-lg border border-border bg-overlay px-4 py-3 font-mono text-sm text-text placeholder-muted outline-none transition-colors focus:border-brand/60"
+                className="min-w-0 flex-1 rounded-lg border border-border bg-overlay px-4 py-3 font-mono text-sm text-text placeholder-muted outline-none transition-colors focus:border-solana/60"
               />
               <button
                 type="button"

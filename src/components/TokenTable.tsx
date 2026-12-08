@@ -65,7 +65,7 @@ function TokenAvatar({ pool }: { pool: Pool }) {
   }
   const initial = (token?.symbol?.[0] ?? token?.name?.[0] ?? '?').toUpperCase();
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand ring-1 ring-brand/25">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-solana/10 text-sm font-bold text-solana-soft ring-1 ring-solana/25">
       {initial}
     </span>
   );
@@ -154,7 +154,7 @@ function TokenRow({
         </td>
       )}
       {columns.includes('price') && (
-        <td className="px-4 py-4 text-right font-medium tabular-nums text-text">
+        <td className="px-4 py-4 text-right font-mono font-medium tabular-nums text-text">
           {/* key remounts the span on value change so the flash
               animation re-triggers; unchanged cells never flash.
               flash-cell gives the tint a visible chip to sit on. */}
@@ -174,13 +174,13 @@ function TokenRow({
         </td>
       )}
       {columns.includes('volume24h') && (
-        <td className="px-4 py-4 text-right tabular-nums text-muted">{formatLargeNumber(pool.volume_usd_24h)}</td>
+        <td className="px-4 py-4 text-right font-mono tabular-nums text-muted">{formatLargeNumber(pool.volume_usd_24h)}</td>
       )}
       {columns.includes('liquidity') && (
-        <td className="px-4 py-4 text-right tabular-nums text-muted">{formatLargeNumber(pool.liquidity_usd)}</td>
+        <td className="px-4 py-4 text-right font-mono tabular-nums text-muted">{formatLargeNumber(pool.liquidity_usd)}</td>
       )}
       {columns.includes('fdv') && (
-        <td className="px-4 py-4 text-right tabular-nums text-muted">{formatLargeNumber(pool.fdv_usd)}</td>
+        <td className="px-4 py-4 text-right font-mono tabular-nums text-muted">{formatLargeNumber(pool.fdv_usd)}</td>
       )}
       {columns.includes('age') && showAge && (
         <td className="px-4 py-4 text-right text-sm text-muted">{formatAge(pool.created_at)}</td>
@@ -230,7 +230,7 @@ export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = f
       >
         {label}
         {isActive && (
-          <svg viewBox="0 0 24 24" className="h-3 w-3 text-brand" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" className="h-3 w-3 text-solana" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             {sortDir === 'asc' ? <path d="M6 15l6-6 6 6" /> : <path d="M6 9l6 6 6-6" />}
           </svg>
         )}
@@ -256,29 +256,29 @@ export function TokenTable({ pools, columns, onStarClick, isStarred, showAge = f
             driven by the untruncated token-name min-content) exceeded the
             ~604px column, so the last column sat past the card edge. */}
         <table className="w-full min-w-[600px] border-collapse">
-          <thead className="bg-surface-2">
+          <thead className="bg-ink-2">
             <tr className="border-b border-border">
-              {onStarClick && <th className="sticky top-14 z-10 w-12 bg-surface-2 px-3 py-3.5" aria-label="Watchlist" />}
+              {onStarClick && <th className="sticky top-14 z-10 w-12 bg-ink-2 px-3 py-3.5" aria-label="Watchlist" />}
               {columns.includes('token') && (
-                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Token</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-ink-2 px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Token</th>
               )}
               {columns.includes('price') && (
-                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Price', 'price')}</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-ink-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Price', 'price')}</th>
               )}
               {columns.includes('change24h') && (
-                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('24h Change', 'change24h')}</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-ink-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('24h Change', 'change24h')}</th>
               )}
               {columns.includes('volume24h') && (
-                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Volume 24h', 'volume24h')}</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-ink-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Volume 24h', 'volume24h')}</th>
               )}
               {columns.includes('liquidity') && (
-                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Liquidity', 'liquidity')}</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-ink-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('Liquidity', 'liquidity')}</th>
               )}
               {columns.includes('fdv') && (
-                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('FDV', 'fdv')}</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-ink-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{renderHeader('FDV', 'fdv')}</th>
               )}
               {columns.includes('age') && showAge && (
-                <th className="sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Age</th>
+                <th className="sticky top-14 z-10 whitespace-nowrap bg-ink-2 px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Age</th>
               )}
             </tr>
           </thead>
