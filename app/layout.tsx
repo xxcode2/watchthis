@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google';
 import { Background3D } from '@/components/Background3D';
 import { BriefProvider } from '@/components/BriefProvider';
 import { WalletProvider } from '@/components/WalletProvider';
+import { XrayProvider } from '@/components/ApiXray';
 import './globals.css';
 
 const inter = Inter({
@@ -45,7 +46,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Background3D />
         <WalletProvider>
           <BriefProvider>
-            <div className="relative z-10 flex min-h-screen flex-col">{children}</div>
+            <XrayProvider>
+              <div className="relative z-10 flex min-h-screen flex-col">{children}</div>
+            </XrayProvider>
           </BriefProvider>
         </WalletProvider>
       </body>

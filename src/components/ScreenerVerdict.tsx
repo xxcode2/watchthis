@@ -7,15 +7,19 @@ import { formatLargeNumber, formatPercent } from '@/lib/format';
 import {
   logEntry,
   SCREEN_SCORE_CONFIG,
+  scorePoolFull,
   type FullChecksResult,
-  type ScreenScore,
+  type ScreenChecks,
+  type ScreenScoreConfig,
   type ScreenSegmentId,
 } from '@/lib/screen-score';
+import {
+  MAX_DECISION_CANDIDATES,
+  sortScoredForLog,
+  type ScoredPool,
+} from '@/lib/screener';
 import { detectLookalike } from '@/lib/token-quality';
-import type { ScoredPool } from '@/lib/screener';
-
-/** Top candidates shown in the decision log (UX study §d.3). */
-const TOP_CANDIDATES = 8;
+import { ScreenerChecks } from '@/components/ScreenerChecks';
 
 /** Segment colors: brand green for Safety, then blue / amber / violet. */
 const SEGMENT_COLORS: Record<ScreenSegmentId, string> = {
@@ -55,29 +59,48 @@ function TokenAvatar({ pool }: { pool: ScoredPool['pool'] }) {
   );
 }
 
-/** Segmented 0-100 bar: each segment is weight-wide, filled to its score. */
-function SegmentedBar({ scored }: { scored: ScoredPool }) {
+/**
+ * Segmented 0-100 bar: each segment is weight-wide, filled to its
+ * score — with the Watch (amber) and Buy (green) threshold lines on
+ * top, at their % positions (recipe §3.8). The lines move with the
+ * sliders, because the totals are always 0–100 whatever the weights.
+ */
+function SegmentedBar({ scored, buyAt, watchAt }: { scored: ScoredPool; buyAt: number; watchAt: number }) {
   return (
-    <div
-      className="flex h-2.5 w-full overflow-hidden rounded-full bg-overlay"
-      role="img"
-      aria-label={`Score ${scored.score.total} out of 100: ${scored.score.segments
-        .map((s) => `${s.label} ${s.score}`)
-        .join(', ')}`}
-    >
-      {scored.score.segments.map((s) => (
-        <div
-          key={s.id}
-          className="relative h-full shrink-0"
-          style={{ width: `${s.weight * 100}%`, backgroundColor: `${SEGMENT_COLORS[s.id]}33` }}
-          title={`${s.label}: ${s.score}/100 (weight ${Math.round(s.weight * 100)}%)`}
-        >
+    <div className="relative">
+      <div
+        className="flex h-2.5 w-full overflow-hidden rounded-full bg-overlay"
+        role="img"
+        aria-label={`Score ${scored.score.total} out of 100: ${scored.score.segments
+          .map((s) => `${s.label} ${s.score}`)
+          .join(', ')}. Watch line ${watchAt}, Buy line ${buyAt}.`}
+      >
+        {scored.score.segments.map((s) => (
           <div
-            className="h-full"
-            style={{ width: `${s.score}%`, backgroundColor: SEGMENT_COLORS[s.id] }}
-          />
-        </div>
-      ))}
+            key={s.id}
+            className="relative h-full shrink-0"
+            style={{ width: `${s.weight * 100}%`, backgroundColor: `${SEGMENT_COLORS[s.id]}33` }}
+            title={`${s.label}: ${s.score}/100 (weight ${Math.round(s.weight * 100)}%)`}
+          >
+            <div
+              className="h-full"
+              style={{ width: `${s.score}%`, backgroundColor: SEGMENT_COLORS[s.id] }}
+            />
+          </div>
+        ))}
+      </div>
+      <div
+        className="pointer-events-none absolute -top-1 -bottom-1 w-0.5 bg-[#F0B90B]"
+        style={{ left: `${watchAt}%` }}
+        title={`Watch line: ${watchAt}`}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute -top-1 -bottom-1 w-0.5 bg-brand"
+        style={{ left: `${buyAt}%` }}
+        title={`Buy line: ${buyAt}`}
+        aria-hidden="true"
+      />
     </div>
   );
 }
@@ -99,19 +122,42 @@ const CHECKS_STATUS_LABEL: Record<Exclude<ChecksStatus, 'idle' | 'loading'>, str
   error: 'Checks failed to load',
 };
 
+/** Run status reported up to the page (stepper + screen tags + alert line). */
+export interface VerdictStatus {
+  /** Pool addresses in the decision log, in Buy → Watch → Avoid order. */
+  topAddresses: string[];
+  checks: { loading: number; full: number; partial: number; failed: number };
+  decisions: { buy: number; watch: number; avoid: number };
+}
+
+/** The checks route returns the score plus the raw checks data. */
+interface ChecksResponse {
+  data?: FullChecksResult & { checksData?: ScreenChecks | null };
+  error?: string;
+}
+
 function CandidateCard({
   scored,
   checks,
+  buyAt,
+  watchAt,
+  selected,
+  onSelect,
   onRunChecks,
 }: {
   scored: ScoredPool;
   checks: ChecksState;
+  buyAt: number;
+  watchAt: number;
+  selected: boolean;
+  onSelect: () => void;
   onRunChecks: () => void;
 }) {
   const { pool, score } = scored;
   const [showLog, setShowLog] = useState(false);
   const logId = useId();
   const token = pool.base_token;
+  const symbol = (token?.symbol ?? 'UNKNOWN').toUpperCase();
   const decision = DECISION_STYLE[score.decision];
   // Impersonation flag (same check as the market table). The card stays
   // visible; the decision is AVOID via the hard gate in screen-score.ts,
@@ -122,7 +168,14 @@ function CandidateCard({
   const logTime = entry.at.slice(11, 19);
 
   return (
-    <article className="rounded-xl border border-border bg-surface-2 p-4">
+    <article
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('a,button')) return;
+        onSelect();
+      }}
+      className={`rounded-xl border bg-surface-2 p-4 ${selected ? 'border-brand ring-1 ring-brand' : 'border-border'}`}
+      aria-label={`${symbol} — ${score.decision} ${score.total}`}
+    >
       <div className="flex items-start gap-3">
         <TokenAvatar pool={pool} />
         <div className="min-w-0 flex-1">
@@ -130,7 +183,7 @@ function CandidateCard({
             <Link href={`/token/${pool.address}`} className="truncate font-semibold text-text hover:underline">
               {token?.name ?? 'Unknown Token'}
             </Link>
-            <span className="text-xs text-muted">{(token?.symbol ?? 'UNKNOWN').toUpperCase()}</span>
+            <span className="text-xs text-muted">{symbol}</span>
             {lookalike && (
               <span
                 title="This symbol looks like a well-known token but uses non-Latin lookalike characters — possible impersonation."
@@ -144,6 +197,11 @@ function CandidateCard({
             >
               {decision.label}
             </span>
+            {selected && (
+              <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold tracking-wide text-on-brand">
+                Selected
+              </span>
+            )}
           </div>
           <p className="mt-0.5 text-xs text-muted">
             {formatLargeNumber(pool.liquidity_usd)} liquidity · {formatLargeNumber(pool.volume_usd_24h)} vol
@@ -162,8 +220,21 @@ function CandidateCard({
         </div>
       </div>
 
-      <div className="mt-3">
-        <SegmentedBar scored={scored} />
+      <div
+        className="mt-3 cursor-pointer rounded"
+        role="button"
+        tabIndex={0}
+        aria-pressed={selected}
+        aria-label={`Select ${symbol} for the Telegram preview`}
+        onClick={onSelect}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelect();
+          }
+        }}
+      >
+        <SegmentedBar scored={scored} buyAt={buyAt} watchAt={watchAt} />
         <ul className="mt-2 space-y-1">
           {score.segments.map((s) => (
             <li key={s.id} className="flex items-start gap-2 text-xs">
@@ -235,7 +306,10 @@ function CandidateCard({
       <div className="mt-3 rounded-lg border border-border bg-overlay px-3 py-2">
         <button
           type="button"
-          onClick={() => setShowLog((v) => !v)}
+          onClick={() => {
+            setShowLog((v) => !v);
+            onSelect();
+          }}
           aria-expanded={showLog}
           aria-controls={logId}
           className="flex w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-semibold text-text"
@@ -286,24 +360,38 @@ function CandidateCard({
   );
 }
 
-/** Decision rank for the log order: BUY first, then WATCH, then AVOID; score desc inside each group. */
-const DECISION_RANK: Record<string, number> = { BUY: 0, WATCH: 1, AVOID: 2 };
-
-export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
+export function ScreenerVerdict({
+  scored,
+  config,
+  selectedPool,
+  onSelect,
+  onStatus,
+}: {
+  scored: ScoredPool[];
+  /** Slider config — the effective scores below are re-computed with it. */
+  config: ScreenScoreConfig;
+  /** The one shared selection (page state): score rows, log and checks cards all use it. */
+  selectedPool: string | null;
+  onSelect: (poolAddress: string | null) => void;
+  /** Reports the run status up to the page (stepper, screen tags, alert line). */
+  onStatus?: (status: VerdictStatus) => void;
+}) {
   const [showMethod, setShowMethod] = useState(false);
   const methodId = useId();
-  const [fullScores, setFullScores] = useState<Record<string, ScreenScore>>({});
+  /** Raw checks data per pool — kept so the full score can be
+   * re-computed client-side when the sliders move, with no new call. */
+  const [fullChecks, setFullChecks] = useState<Record<string, ScreenChecks>>({});
   const [checksState, setChecksState] = useState<Record<string, ChecksState>>({});
 
   const runChecks = useCallback(async (poolAddress: string) => {
     setChecksState((prev) => ({ ...prev, [poolAddress]: { status: 'loading', failed: [] } }));
     try {
       const res = await fetch(`/api/screener/checks?pool=${encodeURIComponent(poolAddress)}`);
-      const json = (await res.json()) as { data?: FullChecksResult; error?: string };
+      const json = (await res.json()) as ChecksResponse;
       if (!res.ok || !json.data) throw new Error(json.error ?? 'Checks failed');
       const data = json.data;
-      if (data.checks === 'full' || data.checks === 'partial') {
-        setFullScores((prev) => ({ ...prev, [poolAddress]: data.score }));
+      if (data.checksData) {
+        setFullChecks((prev) => ({ ...prev, [poolAddress]: data.checksData as ScreenChecks }));
       }
       setChecksState((prev) => ({
         ...prev,
@@ -314,21 +402,25 @@ export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
     }
   }, []);
 
-  // Effective scores: the full score replaces the light one once its
-  // checks return. Ordered Buy → Watch → Avoid, score desc in-group.
+  // Effective scores: the full score (re-computed from the stored
+  // checks data with the current slider config) replaces the light
+  // one once its checks return. Ordered Buy → Watch → Avoid, score
+  // desc in-group (shared helper — the page uses the same order).
+  // `now` is fixed per mount: it only feeds raw.ageDays in the full
+  // score (the total never depends on the clock), so re-renders must
+  // not move it. State (not a ref) so reading it during render is
+  // allowed.
+  const [now] = useState(() => Date.now());
   const top = useMemo(() => {
-    const effective = scored.map((s) => ({
-      ...s,
-      score: fullScores[s.pool.address] ?? s.score,
-    }));
-    return effective
-      .sort(
-        (a, b) =>
-          (DECISION_RANK[a.score.decision] ?? 2) - (DECISION_RANK[b.score.decision] ?? 2) ||
-          b.score.total - a.score.total,
-      )
-      .slice(0, TOP_CANDIDATES);
-  }, [scored, fullScores]);
+    const effective = scored.map((s) => {
+      const checksData = fullChecks[s.pool.address];
+      return {
+        ...s,
+        score: checksData ? scorePoolFull(s.pool, checksData, now, config) : s.score,
+      };
+    });
+    return sortScoredForLog(effective).slice(0, MAX_DECISION_CANDIDATES);
+  }, [scored, fullChecks, config, now]);
   const firstAddress = top[0]?.pool.address;
 
   // New screen results (filters/page change) reset the per-pool
@@ -338,7 +430,7 @@ export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
   useEffect(() => {
     if (prevScoredKeyRef.current === scoredKey) return;
     prevScoredKeyRef.current = scoredKey;
-    setFullScores({});
+    setFullChecks({});
     setChecksState({});
   }, [scoredKey]);
 
@@ -348,16 +440,49 @@ export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
   // the list and a different pool becomes #1 — that pool then gets
   // exactly one automatic run too, and no pool is ever run twice.
   useEffect(() => {
-    if (firstAddress && !checksState[firstAddress] && !fullScores[firstAddress]) {
+    if (firstAddress && !checksState[firstAddress] && !fullChecks[firstAddress]) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- data-load effect: auto-run the top candidate's full checks once on open, same pattern as the token detail page.
       void runChecks(firstAddress);
     }
-  }, [firstAddress, checksState, fullScores, runChecks]);
+  }, [firstAddress, checksState, fullChecks, runChecks]);
+
+  // Report the run status up to the page. Keyed so the callback only
+  // fires when the summary actually changes (the parent setState
+  // would otherwise re-render this component and re-fire the effect).
+  const statusSummary = useMemo<VerdictStatus>(() => {
+    const checks = { loading: 0, full: 0, partial: 0, failed: 0 };
+    for (const st of Object.values(checksState)) {
+      if (st.status === 'loading') checks.loading += 1;
+      else if (st.status === 'full') checks.full += 1;
+      else if (st.status === 'partial') checks.partial += 1;
+      else if (st.status === 'timeout' || st.status === 'unavailable' || st.status === 'error') {
+        checks.failed += 1;
+      }
+    }
+    return {
+      topAddresses: top.map((s) => s.pool.address),
+      checks,
+      decisions: {
+        buy: top.filter((s) => s.score.decision === 'BUY').length,
+        watch: top.filter((s) => s.score.decision === 'WATCH').length,
+        avoid: top.filter((s) => s.score.decision === 'AVOID').length,
+      },
+    };
+  }, [top, checksState]);
+  const statusKey = JSON.stringify(statusSummary);
+  const prevStatusKeyRef = useRef('');
+  useEffect(() => {
+    if (!onStatus) return;
+    if (prevStatusKeyRef.current === statusKey) return;
+    prevStatusKeyRef.current = statusKey;
+    onStatus(statusSummary);
+  }, [statusKey, statusSummary, onStatus]);
 
   if (top.length === 0) return null;
-  const buy = top.filter((s) => s.score.decision === 'BUY').length;
-  const watch = top.filter((s) => s.score.decision === 'WATCH').length;
-  const avoid = top.filter((s) => s.score.decision === 'AVOID').length;
+  const { buy, watch, avoid } = statusSummary.decisions;
+  const buyAt = config.decisions.buyAt;
+  const watchAt = config.decisions.watchAt;
+  const checkedTop = top.filter((s) => fullChecks[s.pool.address]);
 
   return (
     <section aria-label="Screener decisions" className="glass-card p-6">
@@ -378,6 +503,11 @@ export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
         Scores and decisions are WatchThis&apos;s own calculation from CoinGecko data — not a CoinGecko
         field, and not financial advice. Do your own research before trading.
       </p>
+      <p className="mt-1 text-xs text-muted">
+        On each score bar the amber line is Watch ({watchAt}) and the green line is Buy ({buyAt}). Click a
+        bar or a card to select that candidate — the selection is shared with the full-checks cards below
+        and with the Telegram preview (Stage 3).
+      </p>
 
       <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
         {top.map((s) => (
@@ -385,9 +515,42 @@ export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
             key={s.pool.id}
             scored={s}
             checks={checksState[s.pool.address] ?? { status: 'idle', failed: [] }}
+            buyAt={buyAt}
+            watchAt={watchAt}
+            selected={selectedPool === s.pool.address}
+            onSelect={() => onSelect(selectedPool === s.pool.address ? null : s.pool.address)}
             onRunChecks={() => void runChecks(s.pool.address)}
           />
         ))}
+      </div>
+
+      <div className="mt-6">
+        <h3 className="text-base font-bold">Full checks</h3>
+        {checkedTop.length === 0 ? (
+          <p className="mt-1 text-sm text-muted">
+            No full checks yet — the top candidate runs automatically; use “Run checks” on any card above
+            to see its security, smart-money and momentum breakdown here.
+          </p>
+        ) : (
+          <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {checkedTop.map((s) => (
+              <ScreenerChecks
+                key={s.pool.id}
+                pool={s.pool}
+                checks={fullChecks[s.pool.address]}
+                score={s.score}
+                checksStatus={
+                  (checksState[s.pool.address]?.status ?? 'partial') as 'full' | 'partial'
+                }
+                failed={checksState[s.pool.address]?.failed ?? []}
+                selected={selectedPool === s.pool.address}
+                onSelect={() =>
+                  onSelect(selectedPool === s.pool.address ? null : s.pool.address)
+                }
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="mt-4 rounded-lg border border-border bg-overlay px-3 py-2">
@@ -414,17 +577,18 @@ export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
           <div className="collapse-inner">
             <div className="mt-2 space-y-1 text-xs text-muted">
               <p>
-                <strong className="text-text">Changed 8 Dec 2026 (from batch-1):</strong> weights moved
-                from Safety 30 / Smart money 25 / Momentum 25 / Liquidity 20 to Safety{' '}
-                {Math.round(SCREEN_SCORE_CONFIG.weights.safety * 100)} / Smart money{' '}
+                <strong className="text-text">Recorded settings (changed 8 Dec 2026, from batch-1):</strong>{' '}
+                weights Safety {Math.round(SCREEN_SCORE_CONFIG.weights.safety * 100)} / Smart money{' '}
                 {Math.round(SCREEN_SCORE_CONFIG.weights.smartMoney * 100)} / Momentum{' '}
                 {Math.round(SCREEN_SCORE_CONFIG.weights.momentum * 100)} / Liquidity{' '}
-                {Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100)}, and the lines from BUY ≥ 75 /
-                WATCH ≥ 55 to BUY ≥ {SCREEN_SCORE_CONFIG.decisions.buyAt} / WATCH ≥{' '}
-                {SCREEN_SCORE_CONFIG.decisions.watchAt}. Smart money is now computed from real wallet
-                profiles instead of a neutral 50, so it earns its full weight; the thresholds match the
-                trading-screener recipe so scores are comparable. Long-tail strictness is now carried by
-                the hard gates instead of a higher BUY line.
+                {Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100)}, lines BUY ≥{' '}
+                {SCREEN_SCORE_CONFIG.decisions.buyAt} / WATCH ≥ {SCREEN_SCORE_CONFIG.decisions.watchAt}.
+                Smart money is now computed from real wallet profiles instead of a neutral 50, so it earns
+                its full weight; the thresholds match the trading-screener recipe so scores are comparable.
+                Long-tail strictness is now carried by the hard gates instead of a higher BUY line. The
+                sliders above override these numbers for this run only — the recorded config in{' '}
+                <code>src/lib/screen-score.ts</code> never changes. Current lines: BUY ≥ {buyAt} / WATCH ≥{' '}
+                {watchAt}.
               </p>
               <p>
                 <strong className="text-text">Light score (shown first, no extra calls):</strong> Safety
@@ -462,7 +626,7 @@ export function ScreenerVerdict({ scored }: { scored: ScoredPool[] }) {
                 {Math.round(SCREEN_SCORE_CONFIG.weights.safety * 100)}% + Smart money{' '}
                 {Math.round(SCREEN_SCORE_CONFIG.weights.smartMoney * 100)}% + Momentum{' '}
                 {Math.round(SCREEN_SCORE_CONFIG.weights.momentum * 100)}% + Liquidity{' '}
-                {Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100)}%. All thresholds and weights
+                {Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100)}% at the recorded weights. All thresholds and weights
                 live in <code>src/lib/screen-score.ts</code>.
               </p>
             </div>

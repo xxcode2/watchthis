@@ -1,5 +1,10 @@
 import { fetchCoinGecko, normalizePoolList } from './coingecko';
-import { scorePools, type ScreenScore } from './screen-score';
+import {
+  SCREEN_SCORE_CONFIG,
+  scorePools,
+  type ScreenScore,
+  type ScreenScoreConfig,
+} from './screen-score';
 import type { NormalizedPool } from './types';
 
 /** One screened pool with its decision score attached. */
@@ -131,8 +136,208 @@ export async function screenPools(filters: ScreenerFilters): Promise<NormalizedP
 /**
  * Score a screen result (pure — no extra calls, no new endpoints).
  * The score uses only the fields the megafilter already returned per
- * pool; see src/lib/screen-score.ts for the honesty rules.
+ * pool; see src/lib/screen-score.ts for the honesty rules. `config`
+ * overrides the defaults per call (the weight/threshold sliders);
+ * omitting it scores with SCREEN_SCORE_CONFIG.
  */
-export function scoreScreenedPools(pools: NormalizedPool[]): ScoredPool[] {
-  return scorePools(pools);
+export function scoreScreenedPools(
+  pools: NormalizedPool[],
+  config: ScreenScoreConfig = SCREEN_SCORE_CONFIG,
+): ScoredPool[] {
+  return scorePools(pools, Date.now(), config);
+}
+
+// ---------------------------------------------------------------------------
+// Decision-log order (Stage 2, recipe §4.1): BUY first, then WATCH,
+// then AVOID; score desc inside each group. Shared by ScreenerVerdict
+// and the page (stepper counts), so the two never drift apart.
+// ---------------------------------------------------------------------------
+
+/** Candidates shown in the decision log (UX study §d.3). */
+export const MAX_DECISION_CANDIDATES = 8;
+
+const DECISION_RANK: Record<ScreenScore['decision'], number> = { BUY: 0, WATCH: 1, AVOID: 2 };
+
+export function sortScoredForLog(scored: ScoredPool[]): ScoredPool[] {
+  return [...scored].sort(
+    (a, b) =>
+      DECISION_RANK[a.score.decision] - DECISION_RANK[b.score.decision] ||
+      b.score.total - a.score.total,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Screen row status (Stage 2, recipe §1.3): why a megafilter row was
+// or was not checked in this run. Pure — computed from the screen
+// result the page already has, no new calls.
+// ---------------------------------------------------------------------------
+
+export type ScreenRowStatus = 'pick' | 'dupe' | 'cap' | 'base';
+
+export interface ScreenRow {
+  pool: NormalizedPool;
+  status: ScreenRowStatus;
+}
+
+/** Tag + one-line reason shown in the Screen section, per status. */
+export const SCREEN_ROW_TAG: Record<ScreenRowStatus, { label: string; hint: string }> = {
+  pick: { label: 'Checked', hint: 'In the top-8 decision log for this run.' },
+  dupe: { label: 'Same token', hint: 'This token was already checked from an earlier pool.' },
+  cap: { label: 'Over the cap', hint: 'Outside the top 8 — not checked in this run.' },
+  base: { label: 'SOL or stablecoin', hint: 'Base token is SOL or a stablecoin — skipped.' },
+};
+
+/** Base-token mints that are never candidates (recipe `skip_base_tokens`). */
+const SKIP_BASE_TOKENS = new Set([
+  'So11111111111111111111111111111111111111112', // SOL
+  'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', // USDC
+  'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', // USDT
+]);
+
+/** Symbols that are never candidates (recipe `STABLE_SYMBOLS`). */
+const STABLE_SYMBOLS = new Set([
+  'USDC',
+  'USDT',
+  'DAI',
+  'USDG',
+  'USDS',
+  'USDE',
+  'PYUSD',
+  'FDUSD',
+  'TUSD',
+  'USD1',
+  'SOL',
+  'WSOL',
+]);
+
+/**
+ * Tag every screened pool with its run status, in screen order:
+ * `base` (SOL/stablecoin) → `dupe` (token already seen — first pool
+ * wins) → `pick` (in the decision log) → `cap` (the rest).
+ *
+ * `picked` is the set of pool addresses in the decision log (reported
+ * up by ScreenerVerdict, which owns the effective — light or full —
+ * scores). While it is empty (first render, before the verdict
+ * reports), the first 8 eligible pools are the picks, so the tags are
+ * never blank.
+ */
+export function screenRows(
+  pools: NormalizedPool[],
+  picked: ReadonlySet<string> = new Set(),
+): ScreenRow[] {
+  const seen = new Set<string>();
+  const usePicked = picked.size > 0;
+  let picks = 0;
+  return pools.map((pool) => {
+    const mint = pool.base_token?.address ?? '';
+    const symbol = (pool.base_token?.symbol ?? '').toUpperCase();
+    if (!mint || SKIP_BASE_TOKENS.has(mint) || STABLE_SYMBOLS.has(symbol)) {
+      return { pool, status: 'base' as const };
+    }
+    if (seen.has(mint)) {
+      return { pool, status: 'dupe' as const };
+    }
+    seen.add(mint);
+    if (usePicked) {
+      return { pool, status: picked.has(pool.address) ? ('pick' as const) : ('cap' as const) };
+    }
+    if (picks < MAX_DECISION_CANDIDATES) {
+      picks += 1;
+      return { pool, status: 'pick' as const };
+    }
+    return { pool, status: 'cap' as const };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Score-settings sliders (Stage 2, recipe §3.7): pure helpers so the
+// slider math is unit-testable without rendering. The page owns the
+// slider state; these functions turn it into a scoring config.
+// ---------------------------------------------------------------------------
+
+/** Slider values in percent (0–50, step 5) — the UI unit. */
+export interface ScoreWeightsPct {
+  safety: number;
+  smartMoney: number;
+  momentum: number;
+  liquidity: number;
+}
+
+/** Slider defaults, read from the config — never a second copy. */
+export const DEFAULT_SCORE_WEIGHTS_PCT: ScoreWeightsPct = {
+  safety: Math.round(SCREEN_SCORE_CONFIG.weights.safety * 100),
+  smartMoney: Math.round(SCREEN_SCORE_CONFIG.weights.smartMoney * 100),
+  momentum: Math.round(SCREEN_SCORE_CONFIG.weights.momentum * 100),
+  liquidity: Math.round(SCREEN_SCORE_CONFIG.weights.liquidity * 100),
+};
+
+export const DEFAULT_BUY_AT = SCREEN_SCORE_CONFIG.decisions.buyAt;
+export const DEFAULT_WATCH_AT = SCREEN_SCORE_CONFIG.decisions.watchAt;
+
+/**
+ * Normalise slider percents to weights that sum to 1 (recipe: the
+ * total is divided by the weight sum, so the sliders need not add up
+ * to 100). All four at 0 falls back to the recorded defaults — a
+ * zero-weight total cannot score anything.
+ */
+export function normalizeWeightsPct(pct: ScoreWeightsPct): {
+  safety: number;
+  smartMoney: number;
+  momentum: number;
+  liquidity: number;
+} {
+  const sum = pct.safety + pct.smartMoney + pct.momentum + pct.liquidity;
+  if (!(sum > 0)) {
+    return {
+      safety: SCREEN_SCORE_CONFIG.weights.safety,
+      smartMoney: SCREEN_SCORE_CONFIG.weights.smartMoney,
+      momentum: SCREEN_SCORE_CONFIG.weights.momentum,
+      liquidity: SCREEN_SCORE_CONFIG.weights.liquidity,
+    };
+  }
+  return {
+    safety: pct.safety / sum,
+    smartMoney: pct.smartMoney / sum,
+    momentum: pct.momentum / sum,
+    liquidity: pct.liquidity / sum,
+  };
+}
+
+/**
+ * Enforce Buy > Watch (recipe §3.7): the slider being dragged wins
+ * and the other line is clamped to one point away. Ranges first
+ * (Buy 30–95, Watch 10–90), then the constraint.
+ */
+export function clampThresholds(
+  next: { buyAt: number; watchAt: number },
+  changed: 'buy' | 'watch',
+): { buyAt: number; watchAt: number } {
+  let buyAt = Math.min(95, Math.max(30, Math.round(next.buyAt)));
+  let watchAt = Math.min(90, Math.max(10, Math.round(next.watchAt)));
+  if (buyAt <= watchAt) {
+    if (changed === 'buy') {
+      watchAt = Math.max(10, buyAt - 1);
+    } else {
+      buyAt = Math.min(95, watchAt + 1);
+    }
+  }
+  return { buyAt, watchAt };
+}
+
+/**
+ * Build the per-call config override from the slider state. The
+ * recorded SCREEN_SCORE_CONFIG is never mutated — the override is a
+ * fresh object, and the cast is safe because every field it sets is
+ * a number where the config holds the same kind of number.
+ */
+export function buildScoreConfig(
+  weightsPct: ScoreWeightsPct,
+  buyAt: number,
+  watchAt: number,
+): ScreenScoreConfig {
+  return {
+    ...SCREEN_SCORE_CONFIG,
+    weights: normalizeWeightsPct(weightsPct),
+    decisions: { buyAt, watchAt },
+  } as ScreenScoreConfig;
 }

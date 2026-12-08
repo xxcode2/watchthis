@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
+import { XrayPin } from './ApiXray';
 import type { DailyBrief } from '@/lib/types';
 
 const MOOD_STYLE: Record<DailyBrief['mood'], { label: string; classes: string; dot: string }> = {
@@ -75,7 +76,9 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="section-title">Daily Brief</p>
-          <h2 className="mt-1 text-lg font-semibold">{brief.headline}</h2>
+          <h2 className="mt-1 text-lg font-semibold">
+            {brief.headline} <XrayPin id="brief-headline" />
+          </h2>
           <p className="mt-1 text-xs text-muted">
             {brief.date} · Every number below comes from live CoinGecko data · refreshed every 60s
           </p>
@@ -92,17 +95,23 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
               <span className="text-xs text-muted">24h volume tracked</span>
               <span className="font-mono text-[10px] text-faint">via /trending_pools</span>
             </span>
-            <span className="truncate text-sm font-bold tabular-nums">{formatLargeNumber(brief.totalVolume24h)}</span>
+            <span className="flex shrink-0 items-center gap-1.5">
+              <span className="truncate text-sm font-bold tabular-nums">{formatLargeNumber(brief.totalVolume24h)}</span>
+              <XrayPin id="brief-volume-24h" align="right" />
+            </span>
           </div>
           <div className="flex items-center justify-between gap-2 py-3">
             <span className="flex min-w-0 flex-col">
               <span className="text-xs text-muted">Gainers / Losers</span>
               <span className="font-mono text-[10px] text-faint">via /trending_pools</span>
             </span>
-            <span className="text-sm font-bold tabular-nums">
-              <span className="text-brand">{brief.gainersCount}</span>
-              {' / '}
-              <span className="text-down">{brief.losersCount}</span>
+            <span className="flex shrink-0 items-center gap-1.5">
+              <span className="text-sm font-bold tabular-nums">
+                <span className="text-brand">{brief.gainersCount}</span>
+                {' / '}
+                <span className="text-down">{brief.losersCount}</span>
+              </span>
+              <XrayPin id="brief-gainers-losers" align="right" />
             </span>
           </div>
         </div>
@@ -112,9 +121,12 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
               <span className="text-xs text-muted">Top gainer</span>
               <span className="font-mono text-[10px] text-faint">via /trending_pools</span>
             </span>
-            <span className="min-w-0 truncate text-sm font-bold tabular-nums">
-              {brief.topGainer ? brief.topGainer.base_token.symbol.toUpperCase() : '—'}{' '}
-              <span className={topChangeClass}>{topChange.text}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="min-w-0 truncate text-sm font-bold tabular-nums">
+                {brief.topGainer ? brief.topGainer.base_token.symbol.toUpperCase() : '—'}{' '}
+                <span className={topChangeClass}>{topChange.text}</span>
+              </span>
+              <XrayPin id="brief-top-gainer" align="right" />
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 py-3">
@@ -122,7 +134,10 @@ export function DailyBriefCard({ brief, loading }: { brief: DailyBrief | null; l
               <span className="text-xs text-muted">New pools (24h)</span>
               <span className="font-mono text-[10px] text-faint">via /new_pools</span>
             </span>
-            <span className="text-sm font-bold tabular-nums">{brief.newPoolsToday}</span>
+            <span className="flex shrink-0 items-center gap-1.5">
+              <span className="text-sm font-bold tabular-nums">{brief.newPoolsToday}</span>
+              <XrayPin id="brief-new-pools" align="right" />
+            </span>
           </div>
         </div>
       </div>

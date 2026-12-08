@@ -38,11 +38,22 @@ function timeoutAfter(ms: number): Promise<never> {
   );
 }
 
+/**
+ * FullChecksResult plus the raw checks data, so the client can
+ * re-score this pool with a custom config (the weight/threshold
+ * sliders) via scorePoolFull — without a new call. Every field of
+ * ScreenChecks is plain JSON (numbers, strings, booleans, nulls).
+ * The light fallback has no checks data (checksData: null).
+ */
+export interface ChecksRouteResult extends FullChecksResult {
+  checksData: ScreenChecks | null;
+}
+
 function lightFallback(
   pool: NormalizedPool,
   checks: FullChecksResult['checks'],
   failed: string[],
-): FullChecksResult {
+): ChecksRouteResult {
   const score = scorePool(pool);
   return {
     pool,
@@ -51,6 +62,7 @@ function lightFallback(
     telegramText: telegramText(score, pool),
     checks,
     failed,
+    checksData: null,
   };
 }
 
@@ -61,7 +73,7 @@ function lightFallback(
  * makes its segment neutral 50 with an explicit reason — it never
  * fails the whole response.
  */
-async function runFullChecks(pool: NormalizedPool): Promise<FullChecksResult> {
+async function runFullChecks(pool: NormalizedPool): Promise<ChecksRouteResult> {
   const tokenAddress = pool.base_token.address;
   const failed: string[] = [];
 
@@ -133,6 +145,7 @@ async function runFullChecks(pool: NormalizedPool): Promise<FullChecksResult> {
     telegramText: telegramText(score, pool),
     checks: failed.length === 0 ? 'full' : 'partial',
     failed,
+    checksData: checks,
   };
 }
 
@@ -140,7 +153,9 @@ async function runFullChecks(pool: NormalizedPool): Promise<FullChecksResult> {
  * GET /api/screener/checks?pool={pool address} — on-demand full checks
  * for ONE token: Token Info + top holders + top traders + up to 3
  * wallet PnLs (max 6 CoinGecko calls, cached 60s by fetchCoinGecko).
- * Returns the full score + decision-log entry + Telegram text. If the
+ * Returns the full score + decision-log entry + Telegram text + the
+ * raw checks data (`checksData`, so the client can re-score with a
+ * custom slider config without calling again). If the
  * pipeline times out or fails outright, returns the light
  * (megafilter-only) score with checks "timeout" / "unavailable"
  * instead of an error — the UI keeps showing the light score.

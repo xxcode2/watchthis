@@ -6,13 +6,15 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import type { WalletBalances } from '@/lib/wallet';
+import { AllocationBar } from '@/components/AllocationBar';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { HoldingPnl, formatPnlUsd, pnlToneClass } from '@/components/HoldingPnl';
 import { SkeletonTable } from '@/components/Skeleton';
 import { formatPriceFull } from '@/components/display-format';
 import { formatLargeNumber, formatPercent } from '@/lib/format';
 import type { TokenPrice } from '@/lib/types';
-import type { TokenMeta } from '@/lib/coingecko';
+import type { TokenMeta, WalletPnl } from '@/lib/coingecko';
 import { loadWatchlist } from '@/lib/watchlist';
 
 const ConnectWalletButton = dynamic(
@@ -58,6 +60,11 @@ export default function PortfolioPage() {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState(() => Date.now());
   const [watchlistCount] = useState(() => loadWatchlist().length);
+  // Lifetime wallet PnL (GET /onchain/wallets/{address}/pnl via the new
+  // /api/wallet/[address]/pnl route). Null = the endpoint returned no
+  // profile for this wallet — the UI shows "No data", never a guess.
+  const [pnl, setPnl] = useState<WalletPnl | null>(null);
+  const [pnlLoaded, setPnlLoaded] = useState(false);
 
   const fetchHoldings = useCallback(async () => {
     if (!publicKey) return;
@@ -115,6 +122,18 @@ export default function PortfolioPage() {
         });
       }
       rows.sort((a, b) => b.value - a.value);
+      // Wallet PnL is best-effort and independent of balances: a failed
+      // or empty PnL must never break the holdings list, so it is
+      // fetched in its own try/catch and only ever sets pnl / null.
+      try {
+        const pnlRes = await fetch(`/api/wallet/${publicKey.toBase58()}/pnl`);
+        const pnlJson = (await pnlRes.json()) as { data?: WalletPnl | null; error?: string };
+        setPnl(pnlJson.error ? null : (pnlJson.data ?? null));
+      } catch {
+        setPnl(null);
+      } finally {
+        setPnlLoaded(true);
+      }
       setHoldings(rows);
       setLastUpdated(Date.now());
     } catch (err) {
@@ -137,6 +156,9 @@ export default function PortfolioPage() {
   const prevValue = priced.reduce((s, h) => s + h.value / (1 + (h.change24h ?? 0) / 100), 0);
   const changePct = prevValue > 0 ? ((totalValue - prevValue) / prevValue) * 100 : null;
   const change = formatPercent(changePct);
+  // PnL profile per token mint (positions are ranked by buy size, up to
+  // 50 — a holding absent here simply has no PnL profile).
+  const pnlByMint = new Map((pnl?.positions ?? []).map((p) => [p.tokenAddress, p]));
 
   return (
     <div className="min-h-screen text-text">
@@ -194,6 +216,51 @@ export default function PortfolioPage() {
               </div>
             </div>
 
+            {pnlLoaded && holdings.length > 0 && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="stat-card">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                    Realized PnL · lifetime
+                  </p>
+                  {pnl?.totalRealizedPnlUsd === null || pnl?.totalRealizedPnlUsd === undefined ? (
+                    <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-muted">No data</p>
+                  ) : (
+                    <p
+                      className={`mt-2 text-2xl font-bold tabular-nums tracking-tight ${pnlToneClass(pnl.totalRealizedPnlUsd)}`}
+                    >
+                      {formatPnlUsd(pnl.totalRealizedPnlUsd)}
+                    </p>
+                  )}
+                  <p className="mt-1 text-sm text-muted">
+                    {pnl === null
+                      ? 'PnL didn’t load — CoinGecko wallet PnL endpoint returned no profile for this wallet.'
+                      : 'Closed trades, all tokens, via CoinGecko wallet PnL.'}
+                  </p>
+                </div>
+                <div className="stat-card">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                    Unrealized PnL · open positions
+                  </p>
+                  {pnl?.totalUnrealizedPnlUsd === null || pnl?.totalUnrealizedPnlUsd === undefined ? (
+                    <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-muted">No data</p>
+                  ) : (
+                    <p
+                      className={`mt-2 text-2xl font-bold tabular-nums tracking-tight ${pnlToneClass(pnl.totalUnrealizedPnlUsd)}`}
+                    >
+                      {formatPnlUsd(pnl.totalUnrealizedPnlUsd)}
+                    </p>
+                  )}
+                  <p className="mt-1 text-sm text-muted">
+                    {pnl === null
+                      ? 'PnL didn’t load — CoinGecko wallet PnL endpoint returned no profile for this wallet.'
+                      : 'Paper profit/loss on positions still held.'}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {holdings.length > 0 && <AllocationBar holdings={holdings} />}
+
             {loading && holdings.length === 0 ? (
               <SkeletonTable />
             ) : error ? (
@@ -230,6 +297,7 @@ export default function PortfolioPage() {
                       <th className="px-4 py-3.5 text-right font-semibold">Price</th>
                       <th className="px-4 py-3.5 text-right font-semibold">24h</th>
                       <th className="px-4 py-3.5 text-right font-semibold">Value</th>
+                      <th className="px-4 py-3.5 text-right font-semibold">PnL</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -263,12 +331,23 @@ export default function PortfolioPage() {
                             </span>
                           </td>
                           <td className="px-4 py-4 text-right font-bold tabular-nums">{formatLargeNumber(h.value)}</td>
+                          <td className="px-4 py-4 text-right tabular-nums">
+                            <HoldingPnl position={pnlByMint.get(h.mint)} />
+                          </td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
               </div>
+            )}
+            {holdings.length > 0 && (
+              <p className="text-xs leading-relaxed text-muted">
+                PnL from CoinGecko /onchain/wallets/{'{address}'}/pnl (Analyst plan). Realized =
+                closed trades, unrealized = open positions. Tokens without a PnL profile show
+                “No data” — no numbers are invented. Allocation counts only holdings with a live
+                price.
+              </p>
             )}
           </>
         )}

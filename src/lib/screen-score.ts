@@ -286,7 +286,14 @@ function usd(n: number): string {
 function compactUsd(n: number): string {
   if (!Number.isFinite(n)) return '$0';
   const abs = Math.abs(n);
-  const trim = (v: number, d: number) => v.toFixed(d).replace(/\.?0+$/, '');
+  // Strip trailing zeros ONLY after a decimal point. With d = 0,
+  // toFixed returns an integer like "200", and the old regex
+  // /\. ?0+$/ ate its trailing zeros ("200" -> "2"), so $200,000
+  // rendered as "$2K" in Telegram line 3 — 100x too small.
+  const trim = (v: number, d: number) => {
+    const s = v.toFixed(d);
+    return s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
+  };
   if (abs >= 1_000_000_000) return `$${trim(n / 1_000_000_000, 2)}B`;
   if (abs >= 1_000_000) return `$${trim(n / 1_000_000, 2)}M`;
   if (abs >= 1_000) return `$${trim(n / 1_000, 0)}K`;

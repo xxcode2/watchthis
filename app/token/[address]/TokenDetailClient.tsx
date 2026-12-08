@@ -7,9 +7,11 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { HoldersChart } from '@/components/HoldersChart';
+import { LiveTrades } from '@/components/LiveTrades';
 import { MoverPanel } from '@/components/MoverPanel';
 import { PriceChart } from '@/components/PriceChart';
 import { SafetyPanel } from '@/components/SafetyPanel';
+import { XrayPin } from '@/components/ApiXray';
 import { SwapPanel } from '@/components/SwapPanel';
 import { SkeletonChart } from '@/components/Skeleton';
 import { SmartMoneyPanel } from '@/components/SmartMoneyPanel';
@@ -278,6 +280,7 @@ function TokenDetailContent() {
                   <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
                   Live
                 </span>
+                <XrayPin id="token-price" address={pool.address} />
               </div>
               {mover?.positionInRange != null && (
                 <div className="mt-4">
@@ -321,7 +324,9 @@ function TokenDetailContent() {
 
             {/* 5 — statistics */}
             <section className="order-5 lg:order-none">
-              <h2 className="section-title">Statistics</h2>
+              <h2 className="section-title">
+                Statistics <XrayPin id="token-stats" address={pool.address} />
+              </h2>
               <dl className="mt-3 divide-y divide-border">
                 {stats.map((s) => (
                   <div key={s.label} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
@@ -367,7 +372,10 @@ function TokenDetailContent() {
               mobile order classes. */}
           <div className="contents min-w-0 lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-6">
             {/* 2 — price chart */}
-            <div className="order-2 min-w-0 lg:order-none">
+            <div className="relative order-2 min-w-0 lg:order-none">
+              <span className="absolute -top-2.5 right-3 z-10">
+                <XrayPin id="token-chart" address={pool.address} align="right" />
+              </span>
               <PriceChart
                 poolAddress={pool.address}
                 change24h={pool.price_change_percentage_24h}
@@ -377,21 +385,41 @@ function TokenDetailContent() {
 
             {/* 4 + 6 — mover + safety, equal height on desktop */}
             <div className="contents lg:grid lg:grid-cols-2 lg:gap-6">
-              <div className="order-4 lg:order-none">
+              <div className="relative order-4 lg:order-none">
+                <span className="absolute -top-2.5 right-3 z-10">
+                  <XrayPin id="token-mover" address={pool.address} align="right" />
+                </span>
                 <MoverPanel insight={mover} loading={moverLoading} />
               </div>
-              <div className="order-6 lg:order-none">
+              <div className="relative order-6 lg:order-none">
+                <span className="absolute -top-2.5 right-3 z-10">
+                  <XrayPin id="token-safety" address={pool.address} align="right" />
+                </span>
                 <SafetyPanel safety={safety} loading={safetyLoading} />
               </div>
             </div>
 
             {/* 7 — holders */}
-            <div className="order-7 min-w-0 lg:order-none">
+            <div className="relative order-7 min-w-0 lg:order-none">
+              <span className="absolute -top-2.5 right-3 z-10">
+                <XrayPin id="token-holders" address={pool.address} align="right" />
+              </span>
               <HoldersChart tokenAddress={token.address} />
             </div>
 
+            {/* 7b — live trades. Shares order-7 with Holders: flex ties
+                resolve in DOM order, so this renders directly below
+                Holders on mobile and in DOM order on desktop
+                (lg:order-none) without renumbering any other section. */}
+            <div className="order-7 min-w-0 lg:order-none">
+              <LiveTrades tokenAddress={token.address} symbol={token.symbol} />
+            </div>
+
             {/* 8 — smart money */}
-            <div className="order-8 min-w-0 lg:order-none">
+            <div className="relative order-8 min-w-0 lg:order-none">
+              <span className="absolute -top-2.5 right-3 z-10">
+                <XrayPin id="token-smart-money" address={pool.address} align="right" />
+              </span>
               <SmartMoneyPanel data={smartMoney} loading={smartMoneyLoading} />
             </div>
 

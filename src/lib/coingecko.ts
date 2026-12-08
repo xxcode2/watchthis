@@ -1221,3 +1221,97 @@ export async function getHoldersChart(
     return null;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Live trades (pool trades, real-time / cacheless per CoinGecko docs)
+// ---------------------------------------------------------------------------
+
+/** One individual trade on a pool, normalized from the /trades endpoint. */
+export interface PoolTrade {
+  id: string;
+  kind: 'buy' | 'sell';
+  /** Epoch seconds of the trade (from block_timestamp). */
+  time: number;
+  txHash: string;
+  wallet: string;
+  /** Base-token amount traded. */
+  amount: number;
+  /** Base-token price in USD at trade time, null when CoinGecko omits it. */
+  priceUsd: number | null;
+  /** Total trade value in USD. */
+  volumeUsd: number;
+}
+
+/**
+ * Latest individual trades for a token's top pool.
+ *
+ * Verified contract (CoinGecko docs, "Trades by Pool Address",
+ * docs.coingecko.com/reference/pool-trades-contract-address):
+ *   GET /onchain/networks/solana/pools/{pool_address}/trades
+ *   -> { data: [{ id, type, attributes: {
+ *        block_number, block_timestamp, tx_hash, tx_from_address,
+ *        from_token_amount, to_token_amount,
+ *        price_from_in_currency_token, price_to_in_currency_token,
+ *        price_from_in_usd, price_to_in_usd,
+ *        kind: "buy" | "sell", volume_in_usd } }],
+ *        meta: { next_cursor } }
+ * `kind` is relative to the base token (default token=base): a buy
+ * receives base (to_token_amount / price_to_in_usd), a sell sends base
+ * (from_token_amount / price_from_in_usd). Without params the endpoint
+ * returns the last 300 trades from the past 24h; trading_period /
+ * cursor / per_page need Analyst+ — this getter passes none of them,
+ * so it works on any plan that covers the endpoint at all.
+ * Docs say the endpoint itself is real-time (cacheless), but this
+ * getter goes through fetchCoinGecko's shared 60s cache, so the feed
+ * effectively refreshes at most once a minute — the UI footnote says
+ * so. Best-effort by design: returns null on ANY failure (wrong plan,
+ * unknown token, upstream error) so callers hide the feed instead of
+ * breaking the page. Live values still need a real key — untested live
+ * from this VM (no key here; without one the endpoint 401s).
+ */
+export async function getTrades(address: string): Promise<PoolTrade[] | null> {
+  try {
+    const pool = await getPoolForAddress(address);
+    const response = await fetchCoinGecko<unknown>(
+      `/onchain/networks/solana/pools/${encodeURIComponent(pool.address)}/trades`,
+    );
+    if (!isRecord(response) || !Array.isArray(response.data)) return null;
+    const trades: PoolTrade[] = [];
+    for (const item of response.data) {
+      if (!isRecord(item) || !isRecord(item.attributes)) continue;
+      const attrs = item.attributes;
+      const kind = toStr(attrs.kind);
+      if (kind !== 'buy' && kind !== 'sell') continue;
+      const timeMs =
+        typeof attrs.block_timestamp === 'string'
+          ? Date.parse(attrs.block_timestamp)
+          : Number.NaN;
+      if (!Number.isFinite(timeMs)) continue;
+      const amount =
+        kind === 'buy'
+          ? toNumOrNull(attrs.to_token_amount)
+          : toNumOrNull(attrs.from_token_amount);
+      const priceUsd =
+        kind === 'buy'
+          ? toNumOrNull(attrs.price_to_in_usd)
+          : toNumOrNull(attrs.price_from_in_usd);
+      const volumeUsd = toNumOrNull(attrs.volume_in_usd);
+      if (amount === null || amount <= 0 || volumeUsd === null) continue;
+      trades.push({
+        id: toStr(item.id) || `${toStr(attrs.tx_hash)}:${timeMs}`,
+        kind,
+        time: Math.floor(timeMs / 1000),
+        txHash: toStr(attrs.tx_hash),
+        wallet: toStr(attrs.tx_from_address),
+        amount,
+        priceUsd,
+        volumeUsd,
+      });
+    }
+    // Newest first; the feed only shows the latest 20.
+    trades.sort((a, b) => b.time - a.time);
+    return trades.slice(0, 20);
+  } catch {
+    return null;
+  }
+}
