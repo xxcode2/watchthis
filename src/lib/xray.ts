@@ -252,6 +252,32 @@ export function entriesForPage(page: XrayPage): XrayEntry[] {
   return XRAY_ENTRIES.filter((e) => e.page === page);
 }
 
+/**
+ * Resolve the open key the drawer's "Tampilkan di halaman" jump
+ * should open for an entry, from the keys of the pins actually
+ * mounted on the page (pins register their openKey, which is
+ * `pinKey ?? id`).
+ *
+ * Prefer the default-key pin when one is mounted; otherwise fall
+ * back to a suffixed pin for the same entry. Round 3: the drawer
+ * used to open `e.id` directly, but the market-strip pin for
+ * 'brief-pools-tracked' is 'brief-pools-tracked:strip' and no
+ * default-key pin for that entry exists — so the jump matched
+ * nothing and no popover opened. Returns null when the entry has
+ * no mounted pin.
+ */
+export function resolvePinKey(
+  registeredKeys: Iterable<string>,
+  id: string,
+): string | null {
+  let suffixed: string | null = null;
+  for (const key of registeredKeys) {
+    if (key === id) return id;
+    if (suffixed === null && key.startsWith(`${id}:`)) suffixed = key;
+  }
+  return suffixed;
+}
+
 // ---------------------------------------------------------------------------
 // Popover placement (pure — tested with mocks)
 // ---------------------------------------------------------------------------

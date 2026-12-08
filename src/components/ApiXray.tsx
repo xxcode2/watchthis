@@ -7,6 +7,7 @@ import {
   entriesForPage,
   getXrayEntry,
   computePopoverPlacement,
+  resolvePinKey,
   type PopoverPlacement,
   type XrayPage,
 } from '@/lib/xray';
@@ -38,6 +39,16 @@ interface XrayContextValue {
   /** Id of the pin whose popover is open, or null. */
   openId: string | null;
   setOpenId: (id: string | null) => void;
+  /** Open keys of the pins currently mounted on this page. */
+  registerPin: (key: string) => void;
+  unregisterPin: (key: string) => void;
+  /**
+   * The mounted pin key the drawer's "Tampilkan di halaman" jump
+   * should open for an entry id (default-key pin when one exists,
+   * else a suffixed pin for the same entry), or null when the entry
+   * has no mounted pin.
+   */
+  resolvePinKey: (id: string) => string | null;
 }
 
 const XrayContext = createContext<XrayContextValue | null>(null);
@@ -46,6 +57,20 @@ export function XrayProvider({ children }: { children: ReactNode }) {
   const [enabled, setEnabled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  // Keys of the pins mounted on this page (openKey = pinKey ?? id).
+  // A ref, not state: the drawer reads it at click/render time, and
+  // pin mount/unmount must not re-render the whole tree.
+  const pinsRef = useRef<Set<string>>(new Set());
+  const registerPin = useCallback((key: string) => {
+    pinsRef.current.add(key);
+  }, []);
+  const unregisterPin = useCallback((key: string) => {
+    pinsRef.current.delete(key);
+  }, []);
+  const resolveMountedPinKey = useCallback(
+    (id: string) => resolvePinKey(pinsRef.current, id),
+    [],
+  );
 
   const toggle = useCallback(() => {
     setEnabled((prev) => {
@@ -59,7 +84,19 @@ export function XrayProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <XrayContext.Provider value={{ enabled, toggle, drawerOpen, setDrawerOpen, openId, setOpenId }}>
+    <XrayContext.Provider
+      value={{
+        enabled,
+        toggle,
+        drawerOpen,
+        setDrawerOpen,
+        openId,
+        setOpenId,
+        registerPin,
+        unregisterPin,
+        resolvePinKey: resolveMountedPinKey,
+      }}
+    >
       {children}
       <XrayDrawer />
     </XrayContext.Provider>
@@ -123,20 +160,37 @@ interface XrayPinProps {
    * Distinguishes two pins for the same entry on one page (e.g. the
    * market strip and the Daily Brief both pin brief-volume-24h).
    * The open key defaults to `id`; the ?key= for /api/xray always
-   * uses `id`. The drawer opens the default-key pin.
+   * uses `id`. Pins register their open key in the X-ray context,
+   * and the drawer's "Tampilkan di halaman" jump resolves the
+   * mounted pin for the entry — the default-key pin when one
+   * exists, else the suffixed one (e.g. brief-pools-tracked only
+   * has the strip pin, 'brief-pools-tracked:strip').
    */
   pinKey?: string;
 }
 
 /** A pin on one stat. Renders nothing while X-ray mode is off. */
 export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }: XrayPinProps) {
-  const { enabled, openId, setOpenId } = useXray();
+  const { enabled, openId, setOpenId, registerPin, unregisterPin } = useXray();
   const [json, setJson] = useState<string | null>(null);
   const [jsonState, setJsonState] = useState<'idle' | 'loading' | 'error' | 'done'>('idle');
 
   const entry = getXrayEntry(id);
   const openKey = pinKey ?? id;
   const open = enabled && openId === openKey;
+
+  // Register this pin's open key so the drawer's "Tampilkan di
+  // halaman" jump opens the pin that actually exists on the page.
+  // (Round 3: the drawer used to setOpenId(e.id), but pins that
+  // share an entry with another pin use a suffixed pinKey — the
+  // market-strip pin for brief-pools-tracked is
+  // 'brief-pools-tracked:strip' and no default-key pin exists —
+  // so the jump matched nothing and no popover opened.)
+  useEffect(() => {
+    if (!enabled) return;
+    registerPin(openKey);
+    return () => unregisterPin(openKey);
+  }, [enabled, openKey, registerPin, unregisterPin]);
 
   /**
    * Popover placement, computed from the pin's viewport rect. The
@@ -395,7 +449,7 @@ function pageFromPathname(pathname: string): XrayPage | null {
  * from cache rather than a fresh call.
  */
 export function XrayDrawer() {
-  const { drawerOpen, setDrawerOpen, setOpenId } = useXray();
+  const { drawerOpen, setDrawerOpen, setOpenId, resolvePinKey } = useXray();
   const pathname = usePathname();
   const page = pageFromPathname(pathname);
   const entries = page ? entriesForPage(page) : [];
@@ -459,7 +513,14 @@ export function XrayDrawer() {
                 <ul className="mt-2 space-y-3">
                   {entries
                     .filter((e) => e.section === section)
-                    .map((e) => (
+                    .map((e) => {
+                      // The mounted pin for this entry (default-key pin
+                      // when one exists, else the suffixed pin, e.g.
+                      // 'brief-pools-tracked:strip'). Null when the
+                      // entry has no pin on this page — then there is
+                      // no jump to offer.
+                      const jumpKey = resolvePinKey(e.id);
+                      return (
                       <li key={e.id} className="rounded-lg border border-border bg-surface p-3">
                         <p className="text-sm font-semibold text-text">{e.label}</p>
                         <p className="mt-1 font-mono text-xs leading-relaxed text-brand break-words">
@@ -472,12 +533,12 @@ export function XrayDrawer() {
                         )}
                         <p className="mt-1.5 text-xs leading-relaxed text-body">{e.why}</p>
                         <p className="mt-1.5 font-mono text-[11px] text-faint">via {e.internalRoute}</p>
-                        {e.pinned !== false && (
+                        {e.pinned !== false && jumpKey !== null && (
                           <button
                             type="button"
                             onClick={() => {
                               setDrawerOpen(false);
-                              setOpenId(e.id);
+                              setOpenId(jumpKey);
                             }}
                             className="mt-2 text-xs font-semibold text-text underline hover:text-brand"
                           >
@@ -485,7 +546,8 @@ export function XrayDrawer() {
                           </button>
                         )}
                       </li>
-                    ))}
+                      );
+                    })}
                 </ul>
               </div>
             ))
