@@ -322,3 +322,59 @@ export function computePopoverPlacement(
     maxHeight: Math.max(120, Math.min(spaceAbove, vh * 0.7)),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Scroll-to-pin (pure — tested with mocks)
+// ---------------------------------------------------------------------------
+
+/** Gap between the sticky header and a pin scrolled into view. */
+export const XRAY_PIN_SCROLL_GAP = 12;
+
+/**
+ * How far from the viewport top a pin must sit to be fully visible:
+ * the sticky app header's live height plus a small gap. The height
+ * is measured, not hardcoded — the header wraps on narrow screens
+ * (flex-wrap), so it is 56px on desktop but taller on mobile. Falls
+ * back to the desktop 56px when there is no <header> (only one
+ * exists in the app: the sticky nav in Header.tsx).
+ *
+ * Round 4: the drawer jump used scrollIntoView({ block: 'nearest' }),
+ * which aligns the pin's top edge with the viewport's top edge
+ * (rect.top = 0) — exactly where the sticky header sits — so the pin
+ * (and the section heading above it) ended up hidden under the
+ * header and the popover floated detached.
+ */
+export function stickyHeaderOffset(doc: Document): number {
+  const header = doc.querySelector('header');
+  const height = header?.getBoundingClientRect().height ?? 56;
+  return height + XRAY_PIN_SCROLL_GAP;
+}
+
+/**
+ * The scrollY that lands the pin exactly `offset` px below the
+ * viewport top: pin document-top minus the offset, clamped at 0
+ * (a pin near the top of the page can never sit below the header).
+ * `pinViewportTop` is the pin's current getBoundingClientRect().top.
+ */
+export function scrollTargetForPin(
+  pinViewportTop: number,
+  scrollY: number,
+  offset: number,
+): number {
+  return Math.max(0, pinViewportTop + scrollY - offset);
+}
+
+/**
+ * True when the pin is entirely inside the visible area: its top at
+ * or below the sticky-header offset and its bottom inside the
+ * viewport. A pin at rect.top = 0 is NOT visible — it sits under
+ * the sticky header.
+ */
+export function isPinFullyVisible(
+  rectTop: number,
+  rectBottom: number,
+  viewportHeight: number,
+  offset: number,
+): boolean {
+  return rectTop >= offset && rectBottom <= viewportHeight;
+}

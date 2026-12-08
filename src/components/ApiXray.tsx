@@ -8,6 +8,9 @@ import {
   getXrayEntry,
   computePopoverPlacement,
   resolvePinKey,
+  stickyHeaderOffset,
+  scrollTargetForPin,
+  isPinFullyVisible,
   type PopoverPlacement,
   type XrayPage,
 } from '@/lib/xray';
@@ -252,12 +255,27 @@ export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }
     // "Tampilkan di halaman" — scroll it into view ONCE, then poll
     // the rect until it settles (smooth scrolling takes a few
     // hundred ms) or the deadline passes, and only then place.
+    //
+    // Round 4: the scroll target lands the pin BELOW the sticky
+    // header, not at the viewport's top edge. scrollIntoView({
+    // block: 'nearest' }) aligned the pin's top with rect.top = 0 —
+    // exactly where the sticky header sits — so the pin (and the
+    // section heading above it) ended up hidden under the header
+    // and the popover floated detached. The header height is
+    // measured live on every poll (it wraps on narrow screens) and
+    // the visibility check treats "under the header" as
+    // not-visible. window.scrollTo inherits the page's
+    // scroll-behavior (smooth, or auto under
+    // prefers-reduced-motion) from globals.css.
     const ensureVisible = (deadline: number, scrolled: boolean) => {
       if (cancelled) return;
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight;
-      if ((rect.top < 0 || rect.bottom > vh) && Date.now() < deadline) {
-        if (!scrolled) el.scrollIntoView({ block: 'nearest' });
+      const offset = stickyHeaderOffset(document);
+      if (!isPinFullyVisible(rect.top, rect.bottom, vh, offset) && Date.now() < deadline) {
+        if (!scrolled) {
+          window.scrollTo({ top: scrollTargetForPin(rect.top, window.scrollY, offset) });
+        }
         raf = requestAnimationFrame(() => ensureVisible(deadline, true));
         return;
       }
