@@ -9,8 +9,13 @@ import { formatPriceFull } from '@/components/display-format';
 const POLL_MS = 12_000;
 /** Stop polling after 3 minutes without any interaction in the panel. */
 const IDLE_STOP_MS = 3 * 60_000;
-/** How long a newly arrived trade keeps its highlight. */
-const HIGHLIGHT_MS = 2_500;
+/**
+ * How long a newly arrived trade keeps its highlight. The flash
+ * animation itself is 1.4s (hold tint, then fade); the NEW badge
+ * stays for the full window so the row is still distinguishable
+ * in a still frame.
+ */
+const HIGHLIGHT_MS = 5_000;
 /** The route returns at most 20 trades; the list scrolls past this many. */
 const MAX_ROWS = 20;
 
@@ -80,9 +85,19 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
   // between, so "12s ago" keeps ticking while the feed is paused.
   const [nowMs, setNowMs] = useState(0);
   const [newIds, setNewIds] = useState<ReadonlySet<string>>(new Set());
+  // First successful load — before it the label stays "Snapshot"
+  // (nothing has been observed live yet); after it, "Live".
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   const sectionRef = useRef<HTMLElement | null>(null);
-  const seenIdsRef = useRef<ReadonlySet<string>>(new Set());
+  // Mirror of the rendered list. `fetchTrades` merges into it by
+  // trade id instead of replacing the whole list: the CoinGecko
+  // server cache is 60s and Vercel runs several instances, so a
+  // poll can return an older snapshot than the one already shown.
+  // Replacing with it made a fresh trade vanish and the list flip
+  // back to the old top row. Merging keeps every trade already
+  // shown (newest-first, capped at MAX_ROWS) and never regresses.
+  const tradesRef = useRef<PoolTrade[]>([]);
   const seededRef = useRef(false);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -110,19 +125,30 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
           typeof t.id === 'string' &&
           Number.isFinite(t.time),
       );
+      // Merge by trade id into the list already shown (see tradesRef):
+      // a poll that returns an older snapshot must not remove trades
+      // that are already on screen.
+      const prevIds = new Set(tradesRef.current.map((t) => t.id));
+      const merged = new Map<string, PoolTrade>();
+      for (const t of tradesRef.current) merged.set(t.id, t);
+      for (const t of valid) if (!merged.has(t.id)) merged.set(t.id, t);
+      const next = [...merged.values()]
+        .sort((a, b) => b.time - a.time)
+        .slice(0, MAX_ROWS);
+      tradesRef.current = next;
+      setTrades(next);
       if (!seededRef.current) {
         // First successful load seeds the baseline: nothing is "new" yet.
         seededRef.current = true;
-        seenIdsRef.current = new Set(valid.map((t) => t.id));
+        setHasLoaded(true);
       } else {
         const fresh = valid
-          .filter((t) => !seenIdsRef.current.has(t.id))
+          .filter((t) => !prevIds.has(t.id))
           .map((t) => t.id);
-        seenIdsRef.current = new Set(valid.map((t) => t.id));
-        const reducedMotion =
-          typeof window !== 'undefined' &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (fresh.length > 0 && !reducedMotion) {
+        // The NEW badge is a static marker, not motion, so it is set
+        // even under prefers-reduced-motion — the flash animation
+        // itself is killed by the global reduced-motion guard.
+        if (fresh.length > 0) {
           setNewIds(new Set(fresh));
           if (highlightTimerRef.current !== null) clearTimeout(highlightTimerRef.current);
           highlightTimerRef.current = setTimeout(
@@ -131,7 +157,6 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
           );
         }
       }
-      setTrades(valid.slice(0, MAX_ROWS));
       setLastUpdated(Date.now());
       setNowMs(Date.now());
       setStatus('ready');
@@ -217,7 +242,9 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
     armIdleTimer();
   };
 
-  const live = shouldPoll;
+  // Live only once a poll has actually succeeded: before the first
+  // successful load the panel shows a snapshot, not a live feed.
+  const live = hasLoaded && shouldPoll;
 
   return (
     <section
@@ -293,6 +320,15 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
                   >
                     {isBuy ? 'BUY' : 'SELL'}
                   </span>
+                  {isNew && (
+                    <span
+                      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide ${
+                        isBuy ? 'bg-brand/15 text-brand' : 'bg-down/15 text-down'
+                      }`}
+                    >
+                      NEW
+                    </span>
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold tabular-nums">
                       {formatAmount(trade.amount)} {symbol}
@@ -340,7 +376,8 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
 
       <p className="mt-4 text-center text-xs text-muted">
         Source: CoinGecko pool trades (real-time, bukan streaming — feed ini polling,
-        bukan WebSocket). Data bisa tertinggal hingga 60 detik karena cache server.
+        bukan WebSocket). Data bisa tertinggal hingga 60 detik karena cache server;
+        trade yang sudah tampil tidak dihapus oleh snapshot yang lebih lama.
       </p>
     </section>
   );

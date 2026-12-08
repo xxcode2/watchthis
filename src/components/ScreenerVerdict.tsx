@@ -14,8 +14,7 @@ import {
   type ScreenSegmentId,
 } from '@/lib/screen-score';
 import {
-  MAX_DECISION_CANDIDATES,
-  sortScoredForLog,
+  topDecisionCandidates,
   type ScoredPool,
 } from '@/lib/screener';
 import { detectLookalike } from '@/lib/token-quality';
@@ -419,7 +418,7 @@ export function ScreenerVerdict({
         score: checksData ? scorePoolFull(s.pool, checksData, now, config) : s.score,
       };
     });
-    return sortScoredForLog(effective).slice(0, MAX_DECISION_CANDIDATES);
+    return topDecisionCandidates(effective);
   }, [scored, fullChecks, config, now]);
   const firstAddress = top[0]?.pool.address;
 

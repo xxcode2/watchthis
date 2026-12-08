@@ -21,10 +21,9 @@ import {
 } from '@/lib/screen-score';
 import {
   DEFAULT_SCREENER_FILTERS,
-  MAX_DECISION_CANDIDATES,
   scoreScreenedPools,
   screenPools,
-  sortScoredForLog,
+  topDecisionCandidates,
   type ScoredPool,
 } from '@/lib/screener';
 import {
@@ -231,10 +230,7 @@ export async function GET(request: NextRequest) {
   const fullChecks = request.nextUrl.searchParams.get('checks') === 'full';
   try {
     const pools = await screenPools(DEFAULT_SCREENER_FILTERS);
-    const top: ScoredPool[] = sortScoredForLog(scoreScreenedPools(pools)).slice(
-      0,
-      MAX_DECISION_CANDIDATES,
-    );
+    const top: ScoredPool[] = topDecisionCandidates(scoreScreenedPools(pools));
 
     let items: ScreenerDecisionItem[];
     if (!fullChecks) {

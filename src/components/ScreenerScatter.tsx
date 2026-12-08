@@ -14,8 +14,12 @@ import type { NormalizedPool } from '@/lib/types';
  *   the readable range) — the note under the chart says so.
  * - Pools in the top-8 decision log are drawn as the token logo with
  *   a green pick ring (#16C784) + symbol label; the rest are dots.
- * - Labels never overlap: each label is shifted down 14px at a time
- *   until its box clears the labels already placed (recipe rule).
+ * - Labels never overlap a logo or another label: a label is placed
+ *   right of its logo first, then left of it, shifting up/down in
+ *   14px steps until its box clears every logo and label already
+ *   placed, and it must fit inside the plot area. A label with no
+ *   clear placement is dropped — the logo, hover title, and the card
+ *   below still identify the token (recipe rule).
  * - Clicking a top-8 logo selects that candidate — the same selection
  *   the score rows and the decision log use (see the build note for
  *   the shared-selection contract).
@@ -26,9 +30,16 @@ export const SCATTER_HEIGHT = 260;
 /** Pools under $10K on an axis are not drawn. */
 export const SCATTER_FLOOR_USD = 10_000;
 
-const PAD = { left: 46, right: 12, top: 12, bottom: 26 };
+/**
+ * Right padding is wide on purpose: the max-liquidity point sits at
+ * the plot's right edge, and its logo + label need room inside the
+ * viewBox (a 12px pad let a label run past the edge and read "SLU").
+ */
+const PAD = { left: 46, right: 56, top: 12, bottom: 26 };
 /** Label box used for the anti-overlap check (recipe: 70×14px). */
 const LABEL_H = 14;
+/** Logo circle radius (22px logo). */
+const LOGO_R = 11;
 
 export interface ScatterPoint {
   pool: NormalizedPool;
@@ -114,30 +125,46 @@ export function scatterLayout(
     isTop: topAddresses.has(pool.address),
   }));
 
-  // Labels for the top-8 only, placed right of the logo and shifted
-  // down until the box clears every label placed before it.
-  const placed: { x: number; y: number; w: number; h: number }[] = [];
+  // Labels for the top-8 only. A label is placed right of its logo
+  // first, then left of it (a point at the right edge has no room
+  // on the right at all), and shifted up/down in 14px steps until
+  // its box clears every logo and every label placed before it —
+  // the dense $100K–$1M cluster made the old label-only check draw
+  // labels straight across neighbouring logos. The box must also
+  // fit inside the plot area (below the top padding, above the
+  // x-axis tick labels, inside the SVG), so a tick or a label can
+  // never be clipped by the viewBox edge.
+  const placed: { x: number; y: number; w: number; h: number }[] = points
+    .filter((p) => p.isTop)
+    .map((p) => ({ x: p.x - LOGO_R, y: p.y - LOGO_R, w: LOGO_R * 2, h: LOGO_R * 2 }));
   const labels: ScatterLabel[] = [];
   for (const point of points) {
     if (!point.isTop) continue;
     const text = (point.pool.base_token?.symbol ?? 'UNKNOWN').toUpperCase();
     const w = text.length * 7 + 4;
-    const baseX = point.x + 14;
     const baseY = point.y + 4;
-    const offsets = [0, LABEL_H, LABEL_H * 2, LABEL_H * 3, -LABEL_H, -LABEL_H * 2];
-    for (const dy of offsets) {
-      const box = { x: baseX, y: baseY + dy - 11, w, h: LABEL_H };
-      const overlaps = placed.some(
-        (b) => box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y,
-      );
-      if (!overlaps) {
-        placed.push(box);
-        labels.push({ pool: point.pool, x: baseX, y: baseY + dy, text });
-        break;
+    const offsets = [0, LABEL_H, LABEL_H * 2, LABEL_H * 3, LABEL_H * 4, -LABEL_H, -LABEL_H * 2];
+    const starts = [point.x + LOGO_R + 3, point.x - LOGO_R - 3 - w];
+    let done = false;
+    for (const baseX of starts) {
+      if (done) break;
+      for (const dy of offsets) {
+        const box = { x: baseX, y: baseY + dy - 11, w, h: LABEL_H };
+        if (box.x < 4 || box.x + box.w > width - 4) continue;
+        if (box.y < PAD.top || box.y + box.h > height - PAD.bottom) continue;
+        const overlaps = placed.some(
+          (b) => box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y,
+        );
+        if (!overlaps) {
+          placed.push(box);
+          labels.push({ pool: point.pool, x: baseX, y: baseY + dy, text });
+          done = true;
+          break;
+        }
       }
     }
-    // No offset clears the neighbours: the logo stays, the label is
-    // dropped rather than drawn on top of another label.
+    // No placement clears the neighbours: the logo stays, the label is
+    // dropped rather than drawn over a logo or another label.
   }
 
   return {
@@ -194,21 +221,33 @@ export function ScreenerScatter({
           aria-label={`Scatter plot of ${layout.drawn} pools: liquidity versus 24h volume, log scale. ${layout.labels.length} top candidates labelled.`}
         >
           {/* Grid + axis labels */}
-          {layout.xTicks.map((t) => (
-            <g key={`x-${t.value}`}>
-              <line
-                x1={t.pos}
-                y1={PAD.top}
-                x2={t.pos}
-                y2={SCATTER_HEIGHT - PAD.bottom}
-                stroke="#232A33"
-                strokeWidth="1"
-              />
-              <text x={t.pos} y={SCATTER_HEIGHT - 8} textAnchor="middle" fontSize="10" fill="#8A94A6">
-                {t.label}
-              </text>
-            </g>
-          ))}
+          {layout.xTicks.map((t, i) => {
+            // The last tick sits at the plot's right edge — a centred
+            // label is clipped by the viewBox ("$1000B" rendered as
+            // "$1000"), so it is right-anchored inside the SVG.
+            const isLast = i === layout.xTicks.length - 1;
+            return (
+              <g key={`x-${t.value}`}>
+                <line
+                  x1={t.pos}
+                  y1={PAD.top}
+                  x2={t.pos}
+                  y2={SCATTER_HEIGHT - PAD.bottom}
+                  stroke="#232A33"
+                  strokeWidth="1"
+                />
+                <text
+                  x={isLast ? Math.min(t.pos, SCATTER_WIDTH - 6) : t.pos}
+                  y={SCATTER_HEIGHT - 8}
+                  textAnchor={isLast ? 'end' : 'middle'}
+                  fontSize="10"
+                  fill="#8A94A6"
+                >
+                  {t.label}
+                </text>
+              </g>
+            );
+          })}
           {layout.yTicks.map((t) => (
             <g key={`y-${t.value}`}>
               <line

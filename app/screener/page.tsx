@@ -16,7 +16,6 @@ import {
   DEFAULT_SCORE_WEIGHTS_PCT,
   DEFAULT_SCREENER_FILTERS,
   DEFAULT_WATCH_AT,
-  MAX_DECISION_CANDIDATES,
   SCREENER_DEXES,
   SCREENER_SORTS,
   SCREEN_ROW_TAG,
@@ -24,8 +23,9 @@ import {
   clampThresholds,
   scoreScreenedPools,
   screenRows,
-  sortScoredForLog,
+  topDecisionCandidates,
   type ScoreWeightsPct,
+  type ScoredPool,
   type ScreenerCheck,
   type ScreenerFilters,
   type ScreenerSort,
@@ -112,7 +112,9 @@ function StarButton({ filled, onClick, label }: { filled: boolean; onClick: () =
 /** One step of the 5-stage run stepper (study §1.1). This is a live
  * run status, not a replay: each step lights up as the page's own
  * work reaches it. The Alert step is stateless and honest — the
- * screener never sends Telegram itself; the cron decides. */
+ * screener never sends Telegram itself; the cron decides. Its
+ * circle shows an envelope, not a step number: the "5" it used to
+ * show was read as a count ("5 to send") while Decide said 8 BUY. */
 type StepState = 'done' | 'current' | 'waiting' | 'info';
 
 function RunStepper({
@@ -146,7 +148,7 @@ function RunStepper({
               }`}
               aria-hidden="true"
             >
-              {step.state === 'done' ? '✓' : i + 1}
+              {step.state === 'done' ? '✓' : step.state === 'info' ? '✉' : i + 1}
             </span>
             <span className="text-[11px] font-semibold text-text sm:text-xs">{step.label}</span>
             <span className="hidden text-[10px] leading-tight text-muted sm:block">{step.note}</span>
@@ -376,10 +378,22 @@ export default function ScreenerPage() {
   // Top-8 for the Telegram preview, in the same decision-log order
   // as the verdict (Buy → Watch → Avoid, score desc). Light scores
   // from this page — the preview shares the selection, not a copy.
-  const telegramTop = useMemo(
-    () => sortScoredForLog(scoredPools).slice(0, MAX_DECISION_CANDIDATES),
-    [scoredPools],
-  );
+  // The verdict's top-8 is the authority (it re-scores with full
+  // checks and dedupes per token): the preview defaults to its
+  // first candidate and lists exactly its pools, in its order.
+  // Before the verdict reports, fall back to the light top-8.
+  const telegramTop = useMemo(() => {
+    const light = topDecisionCandidates(scoredPools);
+    const topAddrs = verdictStatus?.topAddresses;
+    if (topAddrs && topAddrs.length > 0) {
+      const byAddr = new Map(light.map((s) => [s.pool.address, s]));
+      const fromVerdict = topAddrs
+        .map((a) => byAddr.get(a))
+        .filter((s): s is ScoredPool => s !== undefined);
+      if (fromVerdict.length > 0) return fromVerdict;
+    }
+    return light;
+  }, [scoredPools, verdictStatus]);
   const rowByAddress = useMemo(
     () => new Map(rows.map((r) => [r.pool.address, r.status])),
     [rows],
@@ -388,12 +402,16 @@ export default function ScreenerPage() {
   // Stepper state (live run status, not a replay).
   const checksSummary = verdictStatus?.checks ?? { loading: 0, full: 0, partial: 0, failed: 0 };
   const decisions = verdictStatus?.decisions ?? null;
+  // What the Alert step means, with the BUY count it acts on: the
+  // number here is a count of BUY candidates, never a count of
+  // messages — the cron sends BUY only (6h cooldown per token,
+  // cap 20/day) and the screener itself never sends anything.
   const alertNote =
     verdictStatus === null
       ? 'Waiting for the run…'
       : decisions !== null && decisions.buy > 0
-        ? 'BUY ada — pengiriman ditentukan cron'
-        : 'Tidak ada BUY di run ini';
+        ? `${decisions.buy} BUY — cron mengirim BUY saja (cooldown 6 jam, cap 20/hari)`
+        : 'Tidak ada BUY di run ini — tidak ada yang dikirim';
   const steps: { label: string; state: StepState; note: string }[] = [
     {
       label: 'Screen',

@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import { entriesForPage, getXrayEntry, type XrayPage } from '@/lib/xray';
 
@@ -121,6 +122,12 @@ interface XrayPinProps {
   pinKey?: string;
 }
 
+/** Placement of the portaled popover, computed from the pin's rect. */
+type PopoverPlacement =
+  | { mode: 'sheet' }
+  | { mode: 'below'; left: number; top: number; maxHeight: number }
+  | { mode: 'above'; left: number; bottom: number; maxHeight: number };
+
 /** A pin on one stat. Renders nothing while X-ray mode is off. */
 export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }: XrayPinProps) {
   const { enabled, openId, setOpenId } = useXray();
@@ -131,6 +138,20 @@ export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }
   const openKey = pinKey ?? id;
   const open = enabled && openId === openKey;
 
+  /**
+   * Popover placement, computed from the pin's viewport rect. The
+   * popover used to be absolutely positioned inside the pin's span,
+   * which put it inside the stacking context of the section that
+   * contains the pin (sections use `animate-fade-up`, i.e. a
+   * transform) — later cards in the DOM painted over it, and a pin
+   * near the bottom opened downward off-viewport. It now renders
+   * through a portal to document.body with `position: fixed`, flips
+   * above the pin when there is not enough room below, and clamps
+   * horizontally to the viewport.
+   */
+  const pinRef = useRef<HTMLSpanElement | null>(null);
+  const [placement, setPlacement] = useState<PopoverPlacement | null>(null);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -139,6 +160,61 @@ export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, setOpenId]);
+
+  useEffect(() => {
+    if (!open) return;
+    const el = pinRef.current;
+    if (!el) return;
+    let raf = 0;
+    let attempts = 0;
+    const compute = () => {
+      const rect = el.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      // The pin may be below the fold when opened from the drawer's
+      // "Tampilkan di halaman" — scroll it into view, then measure
+      // again (a few attempts at most; the pin is always on the page).
+      if ((rect.top < 0 || rect.bottom > vh) && attempts < 3) {
+        attempts += 1;
+        el.scrollIntoView({ block: 'nearest' });
+        raf = requestAnimationFrame(compute);
+        return;
+      }
+      if (vw < 640) {
+        setPlacement({ mode: 'sheet' });
+        return;
+      }
+      const W = 320;
+      let left = align === 'right' ? rect.right - W : rect.left;
+      left = Math.max(12, Math.min(left, vw - W - 12));
+      const spaceBelow = vh - rect.bottom - 8;
+      const spaceAbove = rect.top - 8;
+      const NEED = 300;
+      if (spaceBelow >= NEED || spaceBelow >= spaceAbove) {
+        setPlacement({
+          mode: 'below',
+          left,
+          top: rect.bottom + 8,
+          maxHeight: Math.max(120, Math.min(spaceBelow, vh * 0.7)),
+        });
+      } else {
+        setPlacement({
+          mode: 'above',
+          left,
+          bottom: vh - rect.top + 8,
+          maxHeight: Math.max(120, Math.min(spaceAbove, vh * 0.7)),
+        });
+      }
+    };
+    compute();
+    window.addEventListener('resize', compute);
+    window.addEventListener('scroll', compute, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', compute);
+      window.removeEventListener('scroll', compute, true);
+    };
+  }, [open, align]);
 
   // Reset the raw-JSON view when this pin opens (stale JSON from a
   // previous open must not show without a fresh fetch).
@@ -169,8 +245,21 @@ export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }
     }
   };
 
+  // The popover only renders once placement is known (one frame
+  // after opening), so it never flashes unpositioned.
+  const popoverClass =
+    placement?.mode === 'sheet'
+      ? 'animate-fade-up fixed inset-x-3 bottom-3 z-50 max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-surface-2 p-4 text-left shadow-xl'
+      : 'animate-fade-up fixed z-50 w-80 overflow-y-auto rounded-xl border border-border bg-surface-2 p-4 text-left shadow-xl';
+  const popoverStyle: CSSProperties | undefined =
+    placement?.mode === 'below'
+      ? { left: placement.left, top: placement.top, maxHeight: placement.maxHeight }
+      : placement?.mode === 'above'
+        ? { left: placement.left, bottom: placement.bottom, maxHeight: placement.maxHeight }
+        : undefined;
+
   return (
-    <span className="relative inline-flex shrink-0 items-center">
+    <span ref={pinRef} className="inline-flex shrink-0 items-center">
       <button
         type="button"
         onClick={() => (open ? setOpenId(null) : openPin())}
@@ -186,7 +275,7 @@ export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }
         API
       </button>
 
-      {open && (
+      {open && placement && typeof document !== 'undefined' && createPortal(
         <>
           <button
             type="button"
@@ -197,9 +286,8 @@ export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }
           <span
             role="dialog"
             aria-label={entry ? `API source for ${entry.label}` : 'API source'}
-            className={`animate-fade-up fixed inset-x-3 bottom-3 z-50 max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-surface-2 p-4 text-left shadow-xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-full sm:mt-2 sm:w-80 sm:max-w-[calc(100vw-1.5rem)] ${
-              align === 'right' ? 'sm:right-0' : 'sm:left-0'
-            }`}
+            className={popoverClass}
+            style={popoverStyle}
           >
             <span className="flex items-start justify-between gap-3">
               <span className="text-sm font-semibold text-text">
@@ -282,7 +370,8 @@ export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }
               </>
             )}
           </span>
-        </>
+        </>,
+        document.body,
       )}
     </span>
   );

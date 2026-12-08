@@ -164,7 +164,7 @@ export function NarrativesCard({ data, loading }: { data: Narratives | null; loa
   const maxAbsChange = Math.max(...data.sectors.map((s) => Math.abs(s.change24h ?? 0)), 0);
 
   return (
-    <section aria-label="Narrative rotation" className="glass-card card-lift flex h-full animate-fade-up flex-col p-5">
+    <section aria-label="Narrative rotation" className="glass-card card-lift flex h-full min-w-0 animate-fade-up flex-col p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="section-title">Narrative Rotation</p>
@@ -236,8 +236,12 @@ export function NarrativesCard({ data, loading }: { data: Narratives | null; loa
                     {moveText && (
                       <>
                         <span aria-hidden="true">·</span>
+                        {/* The move text must wrap: as a nowrap
+                            shrink-0 span its min-content width pushed
+                            the grid column wider than the card and the
+                            row was clipped at the card's right edge. */}
                         <span
-                          className={`shrink-0 font-semibold whitespace-nowrap ${
+                          className={`min-w-0 font-semibold break-words ${
                             moveUp ? 'text-brand' : 'text-down'
                           }`}
                         >

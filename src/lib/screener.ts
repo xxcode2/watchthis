@@ -166,6 +166,29 @@ export function sortScoredForLog(scored: ScoredPool[]): ScoredPool[] {
   );
 }
 
+/**
+ * Top-8 decision candidates: decision-log order, one pool per token
+ * (first pool in log order wins — the second pool of a token is the
+ * "Same token" row in the Screen section, never a second candidate),
+ * capped at MAX_DECISION_CANDIDATES. Shared by the verdict cards,
+ * the Telegram preview and the decisions route, so the three never
+ * disagree about which pools are "the top 8" (before this, CBBTC
+ * appeared twice in the Top 8 while Screen said the second pool was
+ * already checked).
+ */
+export function topDecisionCandidates(scored: ScoredPool[]): ScoredPool[] {
+  const out: ScoredPool[] = [];
+  const seen = new Set<string>();
+  for (const s of sortScoredForLog(scored)) {
+    const mint = s.pool.base_token?.address ?? '';
+    if (mint && seen.has(mint)) continue;
+    if (mint) seen.add(mint);
+    out.push(s);
+    if (out.length >= MAX_DECISION_CANDIDATES) break;
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Screen row status (Stage 2, recipe §1.3): why a megafilter row was
 // or was not checked in this run. Pure — computed from the screen

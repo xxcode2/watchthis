@@ -267,10 +267,14 @@ export function headlineMatchesKeywords(headline: NewsHeadline, keywords: string
 /**
  * Match each sector to its newest headline. Strong match first
  * (related_coin_ids intersects the sector's coin ids), then the
- * keyword fallback. A headline is used for at most one sector when
- * a spare exists, so two sectors do not show the same headline
- * unless there is nothing else. Sectors with no match are absent
- * from the map — their row renders without a headline.
+ * keyword fallback. A headline is used for at most one sector:
+ * the same story must never appear under two sectors (it did — a
+ * GEODNET burn showed under both DePIN and Gaming). Identity is
+ * the normalised title, not the URL: the same story arrives once
+ * from /news (with a URL) and once from /insights (without one),
+ * and the two copies must count as one headline. A sector with no
+ * unused match is absent from the map — its row renders without a
+ * headline; a headline is never reused for a second sector.
  */
 export function matchHeadlinesToSectors(
   headlines: NewsHeadline[],
@@ -280,7 +284,7 @@ export function matchHeadlinesToSectors(
     (a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt),
   );
   const used = new Set<string>();
-  const keyOf = (h: NewsHeadline): string => h.url ?? `${h.title}|${h.postedAt}`;
+  const keyOf = (h: NewsHeadline): string => h.title.trim().toLowerCase();
   const matched = new Map<string, NewsHeadline>();
 
   const pickUnused = (
@@ -309,18 +313,8 @@ export function matchHeadlinesToSectors(
       used.add(keyOf(byKeyword));
     }
   }
-  // Pass 3: nothing unused left — reuse the best coin match rather
-  // than leaving the sector bare when a good headline exists.
-  for (const sector of sectors) {
-    if (matched.has(sector.id)) continue;
-    const byCoin = sorted.find((h) =>
-      h.relatedCoinIds.some((id) => sector.coinIds.has(id)),
-    );
-    if (byCoin) {
-      matched.set(sector.id, byCoin);
-      used.add(keyOf(byCoin));
-    }
-  }
+  // No pass 3: a headline is never reused for a second sector.
+  // A sector with no unused match stays without a headline.
   return matched;
 }
 
