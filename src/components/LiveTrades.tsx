@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PoolTrade } from '@/lib/coingecko';
+import { mergeTrades } from '@/lib/trades';
 import { formatLargeNumber, formatRelativeTime } from '@/lib/format';
 import { formatPriceFull } from '@/components/display-format';
 
@@ -23,6 +24,16 @@ interface LiveTradesProps {
   /** Token mint address (a pool address also works — the route resolves it). */
   tokenAddress: string;
   symbol: string;
+  /**
+   * The pool this feed follows. When given, the route resolves the
+   * pool directly instead of re-resolving the token's top pool on
+   * every poll — a top-pool flip mid-feed would otherwise return a
+   * different pool's trades, and 20 newer trades from that pool
+   * push shown trades out of the top 20 (round-2 QA). The token
+   * page passes its resolved pool address; without it the mint is
+   * used and the top pool is re-resolved per poll.
+   */
+  poolAddress?: string;
 }
 
 interface TradesResponse {
@@ -68,7 +79,7 @@ function shortAddress(address: string): string {
  * prefers-reduced-motion guard already disables; the highlight is
  * additionally skipped in JS when reduced motion is requested.
  */
-export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
+export function LiveTrades({ tokenAddress, symbol, poolAddress }: LiveTradesProps) {
   const [trades, setTrades] = useState<PoolTrade[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [unavailableReason, setUnavailableReason] = useState<string | null>(null);
@@ -90,6 +101,11 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
   const [hasLoaded, setHasLoaded] = useState(false);
 
   const sectionRef = useRef<HTMLElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  /** True once the user deliberately scrolled the list down to read
+   * older rows — while set, new trades must not yank the list back
+   * to the top. Reset when the user scrolls back to the top. */
+  const userScrolledRef = useRef(false);
   // Mirror of the rendered list. `fetchTrades` merges into it by
   // trade id instead of replacing the whole list: the CoinGecko
   // server cache is 60s and Vercel runs several instances, so a
@@ -105,7 +121,7 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
   const fetchTrades = useCallback(async () => {
     try {
       const response = await fetch(
-        `/api/token/${encodeURIComponent(tokenAddress)}/trades`,
+        `/api/token/${encodeURIComponent(poolAddress ?? tokenAddress)}/trades`,
       );
       const data: unknown = await response.json();
       if (typeof data !== 'object' || data === null) {
@@ -125,16 +141,11 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
           typeof t.id === 'string' &&
           Number.isFinite(t.time),
       );
-      // Merge by trade id into the list already shown (see tradesRef):
-      // a poll that returns an older snapshot must not remove trades
-      // that are already on screen.
-      const prevIds = new Set(tradesRef.current.map((t) => t.id));
-      const merged = new Map<string, PoolTrade>();
-      for (const t of tradesRef.current) merged.set(t.id, t);
-      for (const t of valid) if (!merged.has(t.id)) merged.set(t.id, t);
-      const next = [...merged.values()]
-        .sort((a, b) => b.time - a.time)
-        .slice(0, MAX_ROWS);
+      // Merge by trade id into the list already shown (see tradesRef
+      // and mergeTrades in src/lib/trades.ts): a poll that returns an
+      // older snapshot must not remove trades that are already on
+      // screen.
+      const { trades: next, fresh: freshTrades } = mergeTrades(tradesRef.current, valid, MAX_ROWS);
       tradesRef.current = next;
       setTrades(next);
       if (!seededRef.current) {
@@ -142,9 +153,7 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
         seededRef.current = true;
         setHasLoaded(true);
       } else {
-        const fresh = valid
-          .filter((t) => !prevIds.has(t.id))
-          .map((t) => t.id);
+        const fresh = freshTrades.map((t) => t.id);
         // The NEW badge is a static marker, not motion, so it is set
         // even under prefers-reduced-motion — the flash animation
         // itself is killed by the global reduced-motion guard.
@@ -168,13 +177,25 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
         setUnavailableReason('Could not reach the trades endpoint.');
       }
     }
-  }, [tokenAddress]);
+  }, [poolAddress, tokenAddress]);
 
   // Tick the relative timestamps while the feed is paused (Snapshot).
   useEffect(() => {
     const interval = setInterval(() => setNowMs(Date.now()), 10_000);
     return () => clearInterval(interval);
   }, []);
+
+  // Keep the newest trade visible: when the list changes, reset its
+  // scroll to the top — unless the user deliberately scrolled down
+  // to read older rows. Round-2 QA: the container stayed scrolled
+  // after new rows were prepended, so the newest row was clipped
+  // above the visible area and looked like the trade had vanished
+  // (the merge had kept it — it was a scroll artifact, not a data
+  // loss — but the panel must never look that way).
+  useEffect(() => {
+    const el = listRef.current;
+    if (el && !userScrolledRef.current) el.scrollTop = 0;
+  }, [trades]);
 
   // Poll only while the section is on screen.
   useEffect(() => {
@@ -302,7 +323,13 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
 
       {status === 'ready' && trades.length > 0 && (
         <>
-          <ul className="mt-4 max-h-[420px] space-y-1 overflow-y-auto pr-1">
+          <ul
+            ref={listRef}
+            onScroll={(e) => {
+              userScrolledRef.current = e.currentTarget.scrollTop > 8;
+            }}
+            className="mt-4 max-h-[420px] space-y-1 overflow-y-auto pr-1"
+          >
             {trades.map((trade) => {
               const isNew = newIds.has(trade.id);
               const isBuy = trade.kind === 'buy';
@@ -310,7 +337,16 @@ export function LiveTrades({ tokenAddress, symbol }: LiveTradesProps) {
                 <li
                   key={trade.id}
                   className={`flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 ${
-                    isNew ? (isBuy ? 'animate-flash-up' : 'animate-flash-down') : ''
+                    isNew
+                      ? // Flash animates the background for 1.4s; the
+                        // static inset ring stays for the full 5s NEW
+                        // window so the row is still distinguishable
+                        // in a still frame (the flash alone is too
+                        // short for screenshots — round-2 QA). The
+                        // ring is box-shadow, so the background
+                        // animation does not override it.
+                        `${isBuy ? 'animate-flash-up ring-brand/50' : 'animate-flash-down ring-down/50'} ring-1 ring-inset`
+                      : ''
                   }`}
                 >
                   <span

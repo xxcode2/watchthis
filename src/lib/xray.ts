@@ -251,3 +251,48 @@ export function getXrayEntry(id: string): XrayEntry | undefined {
 export function entriesForPage(page: XrayPage): XrayEntry[] {
   return XRAY_ENTRIES.filter((e) => e.page === page);
 }
+
+// ---------------------------------------------------------------------------
+// Popover placement (pure — tested with mocks)
+// ---------------------------------------------------------------------------
+
+/** Placement of the portaled popover, computed from the pin's rect. */
+export type PopoverPlacement =
+  | { mode: 'sheet' }
+  | { mode: 'below'; left: number; top: number; maxHeight: number }
+  | { mode: 'above'; left: number; bottom: number; maxHeight: number };
+
+/**
+ * Pure placement math for the X-ray popover. Below the pin when there
+ * is room (or at least as much room below as above), otherwise above
+ * it; horizontally clamped to the viewport; a narrow viewport gets
+ * the bottom sheet instead.
+ */
+export function computePopoverPlacement(
+  rect: { left: number; right: number; top: number; bottom: number },
+  viewport: { width: number; height: number },
+  align: 'left' | 'right',
+): PopoverPlacement {
+  const { width: vw, height: vh } = viewport;
+  if (vw < 640) return { mode: 'sheet' };
+  const W = 320;
+  let left = align === 'right' ? rect.right - W : rect.left;
+  left = Math.max(12, Math.min(left, vw - W - 12));
+  const spaceBelow = vh - rect.bottom - 8;
+  const spaceAbove = rect.top - 8;
+  const NEED = 300;
+  if (spaceBelow >= NEED || spaceBelow >= spaceAbove) {
+    return {
+      mode: 'below',
+      left,
+      top: rect.bottom + 8,
+      maxHeight: Math.max(120, Math.min(spaceBelow, vh * 0.7)),
+    };
+  }
+  return {
+    mode: 'above',
+    left,
+    bottom: vh - rect.top + 8,
+    maxHeight: Math.max(120, Math.min(spaceAbove, vh * 0.7)),
+  };
+}

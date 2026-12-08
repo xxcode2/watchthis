@@ -3,7 +3,13 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
-import { entriesForPage, getXrayEntry, type XrayPage } from '@/lib/xray';
+import {
+  entriesForPage,
+  getXrayEntry,
+  computePopoverPlacement,
+  type PopoverPlacement,
+  type XrayPage,
+} from '@/lib/xray';
 
 /**
  * "Show the API" (X-ray) — data transparency overlay.
@@ -122,12 +128,6 @@ interface XrayPinProps {
   pinKey?: string;
 }
 
-/** Placement of the portaled popover, computed from the pin's rect. */
-type PopoverPlacement =
-  | { mode: 'sheet' }
-  | { mode: 'below'; left: number; top: number; maxHeight: number }
-  | { mode: 'above'; left: number; bottom: number; maxHeight: number };
-
 /** A pin on one stat. Renders nothing while X-ray mode is off. */
 export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }: XrayPinProps) {
   const { enabled, openId, setOpenId } = useXray();
@@ -148,6 +148,20 @@ export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }
    * through a portal to document.body with `position: fixed`, flips
    * above the pin when there is not enough room below, and clamps
    * horizontally to the viewport.
+   *
+   * Two subtleties (round-2 QA):
+   * - The page scrolls smoothly (globals.css `scroll-behavior:
+   *   smooth`), so scrolling a below-fold pin into view takes
+   *   ~300-500ms. The old code retried the measurement only 3
+   *   animation frames (~50ms) and then placed the popover from a
+   *   mid-scroll rect — the drawer "Tampilkan di halaman" jump
+   *   could land the popover off-viewport. The ensure-visible loop
+   *   below scrolls ONCE and then polls the rect until it settles
+   *   (or a 1s deadline), and only then places the popover.
+   * - Scroll/resize listeners only REPOSITION the popover, never
+   *   scroll: the old shared handler called scrollIntoView on
+   *   every scroll event while the pin was out of view, yanking
+   *   the page back while the user was scrolling away.
    */
   const pinRef = useRef<HTMLSpanElement | null>(null);
   const [placement, setPlacement] = useState<PopoverPlacement | null>(null);
@@ -166,53 +180,44 @@ export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }
     const el = pinRef.current;
     if (!el) return;
     let raf = 0;
-    let attempts = 0;
-    const compute = () => {
+    let cancelled = false;
+
+    // Place the popover from the pin's current rect. Never scrolls —
+    // used by the scroll/resize listeners and after ensure-visible.
+    const place = () => {
       const rect = el.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      // The pin may be below the fold when opened from the drawer's
-      // "Tampilkan di halaman" — scroll it into view, then measure
-      // again (a few attempts at most; the pin is always on the page).
-      if ((rect.top < 0 || rect.bottom > vh) && attempts < 3) {
-        attempts += 1;
-        el.scrollIntoView({ block: 'nearest' });
-        raf = requestAnimationFrame(compute);
-        return;
-      }
-      if (vw < 640) {
-        setPlacement({ mode: 'sheet' });
-        return;
-      }
-      const W = 320;
-      let left = align === 'right' ? rect.right - W : rect.left;
-      left = Math.max(12, Math.min(left, vw - W - 12));
-      const spaceBelow = vh - rect.bottom - 8;
-      const spaceAbove = rect.top - 8;
-      const NEED = 300;
-      if (spaceBelow >= NEED || spaceBelow >= spaceAbove) {
-        setPlacement({
-          mode: 'below',
-          left,
-          top: rect.bottom + 8,
-          maxHeight: Math.max(120, Math.min(spaceBelow, vh * 0.7)),
-        });
-      } else {
-        setPlacement({
-          mode: 'above',
-          left,
-          bottom: vh - rect.top + 8,
-          maxHeight: Math.max(120, Math.min(spaceAbove, vh * 0.7)),
-        });
-      }
+      setPlacement(
+        computePopoverPlacement(
+          rect,
+          { width: window.innerWidth, height: window.innerHeight },
+          align,
+        ),
+      );
     };
-    compute();
-    window.addEventListener('resize', compute);
-    window.addEventListener('scroll', compute, true);
+    // The pin may be below the fold when opened from the drawer's
+    // "Tampilkan di halaman" — scroll it into view ONCE, then poll
+    // the rect until it settles (smooth scrolling takes a few
+    // hundred ms) or the deadline passes, and only then place.
+    const ensureVisible = (deadline: number, scrolled: boolean) => {
+      if (cancelled) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      if ((rect.top < 0 || rect.bottom > vh) && Date.now() < deadline) {
+        if (!scrolled) el.scrollIntoView({ block: 'nearest' });
+        raf = requestAnimationFrame(() => ensureVisible(deadline, true));
+        return;
+      }
+      place();
+    };
+
+    ensureVisible(Date.now() + 1000, false);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
     return () => {
+      cancelled = true;
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', compute);
-      window.removeEventListener('scroll', compute, true);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
     };
   }, [open, align]);
 
@@ -259,7 +264,7 @@ export function XrayPin({ id, address, timeframe, days, align = 'left', pinKey }
         : undefined;
 
   return (
-    <span ref={pinRef} className="inline-flex shrink-0 items-center">
+    <span ref={pinRef} data-xray-pin={openKey} className="inline-flex shrink-0 items-center">
       <button
         type="button"
         onClick={() => (open ? setOpenId(null) : openPin())}

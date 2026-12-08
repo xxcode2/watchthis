@@ -21,11 +21,10 @@ import {
   SCREEN_ROW_TAG,
   buildScoreConfig,
   clampThresholds,
+  previewTop,
   scoreScreenedPools,
   screenRows,
-  topDecisionCandidates,
   type ScoreWeightsPct,
-  type ScoredPool,
   type ScreenerCheck,
   type ScreenerFilters,
   type ScreenerSort,
@@ -382,18 +381,10 @@ export default function ScreenerPage() {
   // checks and dedupes per token): the preview defaults to its
   // first candidate and lists exactly its pools, in its order.
   // Before the verdict reports, fall back to the light top-8.
-  const telegramTop = useMemo(() => {
-    const light = topDecisionCandidates(scoredPools);
-    const topAddrs = verdictStatus?.topAddresses;
-    if (topAddrs && topAddrs.length > 0) {
-      const byAddr = new Map(light.map((s) => [s.pool.address, s]));
-      const fromVerdict = topAddrs
-        .map((a) => byAddr.get(a))
-        .filter((s): s is ScoredPool => s !== undefined);
-      if (fromVerdict.length > 0) return fromVerdict;
-    }
-    return light;
-  }, [scoredPools, verdictStatus]);
+  const telegramTop = useMemo(
+    () => previewTop(scoredPools, verdictStatus?.topAddresses ?? null),
+    [scoredPools, verdictStatus],
+  );
   const rowByAddress = useMemo(
     () => new Map(rows.map((r) => [r.pool.address, r.status])),
     [rows],

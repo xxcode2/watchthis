@@ -412,7 +412,7 @@ function TokenDetailContent() {
                 Holders on mobile and in DOM order on desktop
                 (lg:order-none) without renumbering any other section. */}
             <div className="order-7 min-w-0 lg:order-none">
-              <LiveTrades tokenAddress={token.address} symbol={token.symbol} />
+              <LiveTrades tokenAddress={token.address} symbol={token.symbol} poolAddress={pool.address} />
             </div>
 
             {/* 8 — smart money */}

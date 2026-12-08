@@ -265,14 +265,61 @@ export function headlineMatchesKeywords(headline: NewsHeadline, keywords: string
 }
 
 /**
+ * Robust identity of a headline: the same story arrives once from
+ * /news (with a URL) and once from /insights (without one), and the
+ * two copies can differ in case and punctuation ("From October" vs
+ * "from October.") — a plain lowercase/trim key treats them as two
+ * different stories, so the same story ended up under two sectors
+ * (GEODNET under DePIN and Gaming, round-2 QA). The slug keeps only
+ * lowercase alphanumerics, so near-identical titles collide. An
+ * empty slug (a title of pure punctuation) is unusable as an
+ * identity and is skipped by the dedupe below.
+ */
+export function headlineSlug(title: string): string {
+  return title
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+/**
+ * Collapse copies of the same story to one headline. The input is
+ * newest-first (as getNewsHeadlines sorts it); when copies collide
+ * the one WITH a URL wins (the UI links it), otherwise the newest
+ * copy wins. Pure — tested with mocks.
+ */
+export function dedupeHeadlines(headlines: NewsHeadline[]): NewsHeadline[] {
+  const sorted = [...headlines].sort(
+    (a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt),
+  );
+  const bySlug = new Map<string, NewsHeadline>();
+  for (const h of sorted) {
+    const key = headlineSlug(h.title);
+    if (!key) continue;
+    const kept = bySlug.get(key);
+    if (!kept) {
+      bySlug.set(key, h);
+    } else if (!kept.url && h.url) {
+      // Prefer the copy the UI can link to.
+      bySlug.set(key, h);
+    }
+  }
+  return [...bySlug.values()].sort(
+    (a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt),
+  );
+}
+
+/**
  * Match each sector to its newest headline. Strong match first
  * (related_coin_ids intersects the sector's coin ids), then the
  * keyword fallback. A headline is used for at most one sector:
  * the same story must never appear under two sectors (it did — a
  * GEODNET burn showed under both DePIN and Gaming). Identity is
- * the normalised title, not the URL: the same story arrives once
- * from /news (with a URL) and once from /insights (without one),
- * and the two copies must count as one headline. A sector with no
+ * the headline slug (see headlineSlug), not the URL and not a
+ * plain lowercase title: the same story arrives once from /news
+ * (with a URL) and once from /insights (without one), and the two
+ * copies can differ in case and punctuation. A sector with no
  * unused match is absent from the map — its row renders without a
  * headline; a headline is never reused for a second sector.
  */
@@ -284,7 +331,7 @@ export function matchHeadlinesToSectors(
     (a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt),
   );
   const used = new Set<string>();
-  const keyOf = (h: NewsHeadline): string => h.title.trim().toLowerCase();
+  const keyOf = (h: NewsHeadline): string => headlineSlug(h.title);
   const matched = new Map<string, NewsHeadline>();
 
   const pickUnused = (
@@ -415,16 +462,10 @@ export async function getNewsHeadlines(): Promise<{
     errors.push(`/insights: ${shortError(insights.reason)}`);
   }
 
-  // Newest first; dedupe by URL (insights have none — dedupe by title).
-  const seen = new Set<string>();
-  const deduped = headlines
-    .sort((a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt))
-    .filter((h) => {
-      const key = h.url ?? `insight:${h.title}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+  // Newest first; collapse copies of the same story (one from /news,
+  // one from /insights) by headline slug — the old URL-based key let
+  // the two copies through as different headlines.
+  const deduped = dedupeHeadlines(headlines);
 
   const unavailable = deduped.length === 0 && errors.length > 0 ? errors.join(' · ') : null;
   headlinesCache = { headlines: deduped, unavailable, at: Date.now() };

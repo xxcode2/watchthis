@@ -189,6 +189,36 @@ export function topDecisionCandidates(scored: ScoredPool[]): ScoredPool[] {
   return out;
 }
 
+/**
+ * Telegram preview list: which pools get a chip in the preview, in
+ * decision-log order. The verdict's top-8 (full-check re-scores +
+ * per-token dedupe) is the authority — the preview defaults to its
+ * first candidate and lists exactly its pools — but the pools are
+ * looked up in the FULL scored list, not in the light top-8: a pool
+ * whose light score ranked outside the light top-8 (WETH, round-2
+ * QA) would otherwise be dropped and the preview would show 7 chips
+ * for 8 candidates. Before the verdict reports, fall back to the
+ * light top-8.
+ */
+export function previewTop(
+  scored: ScoredPool[],
+  topAddresses: readonly string[] | null,
+): ScoredPool[] {
+  const light = topDecisionCandidates(scored);
+  if (topAddresses && topAddresses.length > 0) {
+    // Look the verdict pools up in the FULL scored list: a pool whose
+    // light score ranked outside the light top-8 (WETH, round-2 QA)
+    // is still a top-8 candidate once its full checks land, and
+    // dropping it left the preview with 7 chips for 8 candidates.
+    const byAddr = new Map(scored.map((s) => [s.pool.address, s]));
+    const fromVerdict = topAddresses
+      .map((a) => byAddr.get(a))
+      .filter((s): s is ScoredPool => s !== undefined);
+    if (fromVerdict.length > 0) return fromVerdict;
+  }
+  return light;
+}
+
 // ---------------------------------------------------------------------------
 // Screen row status (Stage 2, recipe §1.3): why a megafilter row was
 // or was not checked in this run. Pure — computed from the screen
