@@ -14,8 +14,7 @@ export function MoverPanel({ insight, loading }: { insight: MoverInsight | null;
   if (loading) {
     return (
       <section aria-label="Why did it move loading" className="glass-card h-full animate-pulse-soft p-5">
-        <div className="h-5 w-44 rounded bg-overlay-strong" />
-        <div className="mt-3 h-7 w-1/2 rounded bg-overlay-strong" />
+        <div className="h-7 w-1/2 rounded bg-overlay-strong" />
         <div className="mt-4 space-y-2">
           <div className="h-4 w-full rounded bg-overlay" />
           <div className="h-4 w-5/6 rounded bg-overlay" />
@@ -31,8 +30,7 @@ export function MoverPanel({ insight, loading }: { insight: MoverInsight | null;
     <section aria-label="Why did it move" className="glass-card flex h-full animate-fade-up flex-col p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="section-title">Why did it move?</p>
-          <h2 className="mt-1 font-display text-lg font-semibold">What&apos;s behind the {insight.symbol} move</h2>
+          <h2 className="font-display text-lg font-semibold">What&apos;s behind the {insight.symbol} move</h2>
         </div>
         <span className={`rounded-lg px-3 py-1 text-xs font-semibold ${verdict.classes}`}>
           {verdict.label}

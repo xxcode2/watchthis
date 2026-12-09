@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { useState } from 'react';
 import type { NormalizedPool } from '@/lib/types';
+import { useReducedMotion } from '@/lib/motion';
 
 const SIZE_CLASSES = {
   28: {
@@ -17,27 +18,46 @@ const SIZE_CLASSES = {
   },
 } as const;
 
-/** Monogram fallback for a token logo that fails to load: initial chip, never a broken image. */
+/**
+ * Monogram underneath, logo fading in on top: the monogram shows
+ * immediately while the logo is still loading, so the avatar is never
+ * an empty dark circle. If the logo fails to load, the monogram stays
+ * on its own. Reduced motion skips the fade — the logo appears instantly.
+ */
 export function SwapAvatar({ pool, size }: { pool: NormalizedPool; size: 28 | 32 | 40 }) {
   const token = pool.base_token;
   const [failed, setFailed] = useState(false);
+  // Which image URL has finished loading. Tracked per URL so a new
+  // token's logo starts hidden (monogram showing) even if a previous
+  // token's logo had already loaded.
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const reducedMotion = useReducedMotion();
   const classes = SIZE_CLASSES[size];
-  if (token.image && !failed) {
-    return (
+  const monogram = (token.symbol?.[0] ?? token.name?.[0] ?? '?').toUpperCase();
+  const image = token.image;
+
+  if (!image || failed) {
+    return <span className={classes.mono}>{monogram}</span>;
+  }
+
+  const loaded = loadedSrc === image;
+  return (
+    <span className="relative shrink-0">
+      <span aria-hidden="true" className={classes.mono}>
+        {monogram}
+      </span>
       <Image
-        src={token.image}
+        src={image}
         alt=""
         width={size}
         height={size}
         unoptimized
+        onLoad={() => setLoadedSrc(image)}
         onError={() => setFailed(true)}
-        className={classes.img}
+        className={`${classes.img} absolute inset-0 ${loaded ? 'opacity-100' : 'opacity-0'} ${
+          reducedMotion ? '' : 'transition-opacity duration-300'
+        }`}
       />
-    );
-  }
-  return (
-    <span className={classes.mono}>
-      {(token.symbol?.[0] ?? token.name?.[0] ?? '?').toUpperCase()}
     </span>
   );
 }

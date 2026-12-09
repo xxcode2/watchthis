@@ -44,7 +44,8 @@ function TrendingRow({
             {pool.base_token.symbol.toUpperCase()}
           </span>
           <span className="block truncate text-xs text-muted">
-            {pool.base_token.name} · {pool.name}
+            {pool.base_token.name} · {pool.dex ?? 'Unknown DEX'} · {pool.address.slice(0, 4)}…
+            {pool.address.slice(-4)}
           </span>
         </span>
         <span className="shrink-0 text-right">
@@ -76,14 +77,13 @@ export default function SwapPage() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<NormalizedPool[]>([]);
   const [searching, setSearching] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [showAllTrending, setShowAllTrending] = useState(false);
   const [mintInput, setMintInput] = useState('');
   const [resolving, setResolving] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState(0);
   const [watchlist] = useState<WatchlistEntry[]>(() => loadWatchlist());
   const requestId = useRef(0);
-  const searchRef = useRef<HTMLDivElement>(null);
 
   const fetchTrending = useCallback(async () => {
     try {
@@ -108,24 +108,6 @@ export default function SwapPage() {
     void fetchTrending();
   }, [fetchTrending]);
 
-  // Close the search dropdown on outside click / Escape.
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
-        setSearchOpen(false);
-      }
-    }
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') setSearchOpen(false);
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, []);
-
   const searchPools = useCallback(async (q: string) => {
     if (!q.trim()) {
       setResults([]);
@@ -138,7 +120,6 @@ export default function SwapPage() {
       const data = (await response.json()) as ApiResult;
       if (requestId.current !== id) return;
       setResults(asPoolList(data.data));
-      setSearchOpen(true);
     } catch {
       if (requestId.current === id) setResults([]);
     } finally {
@@ -176,13 +157,12 @@ export default function SwapPage() {
     setPool(p);
     setQuery('');
     setResults([]);
-    setSearchOpen(false);
     setResolveError(null);
     setLastUpdated(Date.now());
   }, []);
 
-  const token = pool?.base_token;
-  const { text: changeText, color: changeColor } = formatPercent(pool?.price_change_percentage_24h);
+  const showingSearch = query.trim().length > 0;
+  const visibleTrending = showAllTrending ? trending : trending.slice(0, 8);
 
   return (
     <div className="min-h-screen">
@@ -197,61 +177,62 @@ export default function SwapPage() {
           <p className="section-title">Swap</p>
           <h1 className="mt-1 font-display text-xl font-semibold sm:text-2xl">Trade any Solana token</h1>
           <p className="mt-1 text-sm text-muted">
-            Pick a token below, enter an amount of SOL, and swap via Jupiter. Your wallet signs — WatchThis
-            never holds your funds.
+            Preview a quote without a wallet — buy quotes are live right here. To execute a swap,
+            connect a wallet; your wallet signs, and WatchThis never holds your funds.
           </p>
 
-          {/* Token picker: search, trending quick-picks, or paste a mint. */}
+          {/* Token picker: search, trending quick-picks, or paste a mint.
+              Search results filter this same list in place — there is no
+              separate dropdown. */}
           <div className="mt-5">
             <label htmlFor="swap-search" className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted">
               Search token
             </label>
-            <div className="relative" ref={searchRef}>
-              <input
-                id="swap-search"
-                type="text"
-                role="searchbox"
-                aria-label="Search token or address"
-                placeholder="Search token name, symbol, or address…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onFocus={() => query && setSearchOpen(true)}
-                className="w-full rounded-lg border border-border bg-overlay px-4 py-3 text-base text-text placeholder-muted outline-none transition-colors focus:border-solana/60 sm:text-sm"
-              />
-              {searchOpen && query.trim() && (
-                <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border border-border bg-surface-2">
-                  {searching ? (
-                    <div className="p-4 text-center text-sm text-muted">Searching…</div>
-                  ) : results.length === 0 ? (
-                    <div className="p-4 text-center text-sm text-muted">No results found</div>
-                  ) : (
-                    <ul className="divide-y divide-border">
-                      {results.slice(0, 8).map((p) => (
-                        <li key={p.id}>
-                          <button
-                            type="button"
-                            onClick={() => pickPool(p)}
-                            className="flex min-h-12 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-overlay"
-                          >
-                            <SwapAvatar pool={p} size={28} />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate font-semibold text-text">{p.base_token.name}</span>
-                              <span className="block text-xs text-muted">{p.base_token.symbol.toUpperCase()} · {p.name}</span>
-                            </span>
-                            <span className="shrink-0 font-mono text-sm text-body">{formatPriceFull(p.price_usd)}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
-            </div>
+            <input
+              id="swap-search"
+              type="text"
+              role="searchbox"
+              aria-label="Search token or address"
+              placeholder="Search token name, symbol, or address…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="w-full rounded-lg border border-border bg-overlay px-4 py-3 text-base text-text placeholder-muted outline-none transition-colors focus:border-solana/60 sm:text-sm"
+            />
           </div>
 
           <div className="mt-4">
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">Trending now</p>
-            {trendingError ? (
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">
+              {showingSearch
+                ? 'Search results'
+                : `Trending now${trending.length > 0 ? ` (${trending.length})` : ''}`}
+            </p>
+            {showingSearch ? (
+              searching ? (
+                <p className="text-sm text-muted">Searching…</p>
+              ) : results.length === 0 ? (
+                <p className="text-sm text-muted">
+                  No results found — try a different name, symbol, or address, or paste a mint below.
+                </p>
+              ) : (
+                <>
+                  <ul className="max-h-80 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-ink-2">
+                    {results.slice(0, 10).map((p) => (
+                      <TrendingRow
+                        key={p.id}
+                        pool={p}
+                        selected={pool?.address === p.address}
+                        onPick={pickPool}
+                      />
+                    ))}
+                  </ul>
+                  {results.length > 10 && (
+                    <p className="mt-2 text-xs text-muted">
+                      Showing 10 of {results.length} results — refine your search to narrow it down.
+                    </p>
+                  )}
+                </>
+              )
+            ) : trendingError ? (
               <p className="text-sm text-muted">Trending pools are unavailable right now — search or paste a mint address instead.</p>
             ) : trending.length === 0 ? (
               <div className="space-y-2" aria-hidden="true">
@@ -260,16 +241,28 @@ export default function SwapPage() {
                 ))}
               </div>
             ) : (
-              <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-ink-2">
-                {trending.slice(0, 8).map((p) => (
-                  <TrendingRow
-                    key={p.id}
-                    pool={p}
-                    selected={pool?.address === p.address}
-                    onPick={pickPool}
-                  />
-                ))}
-              </ul>
+              <>
+                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-ink-2">
+                  {visibleTrending.map((p) => (
+                    <TrendingRow
+                      key={p.id}
+                      pool={p}
+                      selected={pool?.address === p.address}
+                      onPick={pickPool}
+                    />
+                  ))}
+                </ul>
+                {trending.length > 8 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllTrending((v) => !v)}
+                    className="btn-ghost mt-2 min-h-11 w-full justify-center"
+                    aria-expanded={showAllTrending}
+                  >
+                    {showAllTrending ? 'Show less' : `Show all (${trending.length})`}
+                  </button>
+                )}
+              </>
             )}
           </div>
 
@@ -308,27 +301,19 @@ export default function SwapPage() {
           </div>
         </section>
 
-        {pool && token ? (
-          <div aria-label="Selected token">
-            <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
-              <SwapAvatar pool={pool} size={40} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-lg font-bold text-text">{token.name}</p>
-                <p className="text-sm text-muted">
-                  {token.symbol.toUpperCase()} · {formatPriceFull(pool.price_usd)}
-                  <span className={`ml-2 font-mono font-semibold ${changeColor === 'green' ? 'text-brand' : changeColor === 'red' ? 'text-down' : 'text-muted'}`}>
-                    {changeText}
-                  </span>
-                </p>
-              </div>
-              <Link href={`/token/${pool.address}`} className="btn-ghost min-h-11">
-                Token page →
-              </Link>
-            </div>
-            <p className="mt-2 text-xs text-muted">
-              24h volume {formatLargeNumber(pool.volume_usd_24h)} · Liquidity {formatLargeNumber(pool.liquidity_usd)}
+        {pool ? (
+          <div
+            aria-label="Selected token"
+            className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5"
+          >
+            <p className="min-w-0 flex-1 text-xs text-muted">
+              24h volume {formatLargeNumber(pool.volume_usd_24h)} · Liquidity{' '}
+              {formatLargeNumber(pool.liquidity_usd)}
               {pool.dex ? ` · ${pool.dex}` : ''}
             </p>
+            <Link href={`/token/${pool.address}`} className="btn-ghost min-h-11 shrink-0">
+              Token page →
+            </Link>
           </div>
         ) : null}
         </div>

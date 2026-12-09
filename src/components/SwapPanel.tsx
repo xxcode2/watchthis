@@ -1,9 +1,9 @@
 'use client';
 
+import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { VersionedTransaction } from '@solana/web3.js';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ConnectWalletButton } from '@/components/ConnectWalletButton';
 import { SwapAvatar } from '@/components/SwapAvatar';
 import { formatPriceFull } from '@/components/display-format';
 import { formatPercent } from '@/lib/format';
@@ -29,6 +29,7 @@ interface BalancesResponse {
  */
 export function SwapPanel({ pool }: { pool: NormalizedPool }) {
   const { publicKey, connected, signTransaction } = useWallet();
+  const { setVisible } = useWalletModal();
   const token = pool.base_token;
   const [side, setSide] = useState<'buy' | 'sell'>('buy');
   const [buyAmount, setBuyAmount] = useState('0.1');
@@ -230,7 +231,9 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
   // Honest disabled label: say why the trade cannot run yet instead of
   // showing "Buy/Sell" on a dead button. The enable logic (canSwap)
   // is unchanged.
-  const ctaLabel = busy
+  const ctaLabel = !connected
+    ? 'Connect wallet to swap'
+    : busy
     ? (statusText ?? 'Working…')
     : quoteLoading
       ? 'Fetching quote…'
@@ -269,13 +272,10 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
         Swap on Solana via Jupiter. Your wallet signs — WatchThis never holds your funds.
       </p>
 
-      {!connected ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <ConnectWalletButton />
-          <span className="text-sm text-muted">Connect a wallet to trade.</span>
-        </div>
-      ) : (
-        <>
+      {/* The full panel renders while disconnected too: buy quotes are
+          live without a wallet, and the CTA below opens the wallet modal
+          instead of trading. Execution stays locked until a wallet
+          connects (canSwap is unchanged). */}
           {/* Sliding indicator (same glide as the Market tabs): the pill
               slides between Buy/Sell instead of the background snapping.
               Indicator width/offset are pure calc — the two buttons are
@@ -323,16 +323,22 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
                 <p className="text-xs text-muted">You pay</p>
               )}
               <span className="text-xs text-muted">
-                Balance:{' '}
-                <span className="font-mono tabular-nums text-body">
-                  {side === 'buy'
-                    ? solBalance === null
-                      ? '…'
-                      : `${solBalance.toLocaleString('en-US', { maximumFractionDigits: 4 })} SOL`
-                    : tokenBalance === null
-                      ? '…'
-                      : `${tokenBalance.toLocaleString('en-US', { maximumFractionDigits: 4 })} ${token.symbol}`}
-                </span>
+                {!connected ? (
+                  'Connect wallet to see balance'
+                ) : (
+                  <>
+                    Balance:{' '}
+                    <span className="font-mono tabular-nums text-body">
+                      {side === 'buy'
+                        ? solBalance === null
+                          ? '…'
+                          : `${solBalance.toLocaleString('en-US', { maximumFractionDigits: 4 })} SOL`
+                        : tokenBalance === null
+                          ? '…'
+                          : `${tokenBalance.toLocaleString('en-US', { maximumFractionDigits: 4 })} ${token.symbol}`}
+                    </span>
+                  </>
+                )}
               </span>
             </div>
             <div className="mt-1 flex items-center gap-2">
@@ -356,9 +362,11 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
                 />
               ) : (
                 <p className="min-w-0 flex-1 truncate text-2xl font-bold tabular-nums text-text">
-                  {sellAmount === null
-                    ? '…'
-                    : sellAmount.toLocaleString('en-US', { maximumFractionDigits: 4 })}
+                  {!connected
+                    ? '—'
+                    : sellAmount === null
+                      ? '…'
+                      : sellAmount.toLocaleString('en-US', { maximumFractionDigits: 4 })}
                 </p>
               )}
               <span className="shrink-0 text-base font-semibold text-muted">
@@ -473,6 +481,12 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
                   </p>
                 )}
               </div>
+            ) : !connected && side === 'sell' ? (
+              // Sell quotes need the wallet's token balance, so there is
+              // no honest number to show here until a wallet connects.
+              <p className="text-muted">
+                Connect a wallet to see your {token.symbol} balance and get a sell quote.
+              </p>
             ) : (
               <p className="text-muted">Enter an amount to see a quote.</p>
             )}
@@ -480,13 +494,19 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
 
           <button
             type="button"
-            onClick={() => void handleSwap()}
-            disabled={!canSwap}
+            onClick={() => {
+              // Disconnected: the CTA opens the wallet modal instead of
+              // trading. Connected: the unchanged swap flow runs, gated
+              // by canSwap.
+              if (!connected) setVisible(true);
+              else void handleSwap();
+            }}
+            disabled={connected && !canSwap}
             className={`btn-press mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-bold transition-all duration-200 ${
               side === 'buy' ? 'bg-gradient-to-r from-solana to-solana-green text-white' : 'bg-down text-white'
             } disabled:cursor-not-allowed disabled:opacity-40`}
           >
-            {(busy || quoteLoading) && (
+            {connected && (busy || quoteLoading) && (
               <span
                 className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
                 aria-hidden="true"
@@ -566,8 +586,6 @@ export function SwapPanel({ pool }: { pool: NormalizedPool }) {
             Price now: {formatPriceFull(pool.price_usd)} · Always review the transaction in your
             wallet before signing.
           </p>
-        </>
-      )}
     </section>
   );
 }

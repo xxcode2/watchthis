@@ -4,23 +4,43 @@ import { useEffect, useState } from 'react';
 import type { SafetyCheck, SafetyStatus, TokenSafety } from '@/lib/types';
 import { prefersReducedMotion, useReducedMotion } from '@/lib/motion';
 
-const VERDICT: Record<TokenSafety['verdict'], { label: string; classes: string; note: string }> = {
+const VERDICT: Record<TokenSafety['verdict'], { label: string; classes: string }> = {
   healthy: {
     label: 'Looks healthy',
     classes: 'bg-brand/10 text-brand',
-    note: 'No red flags found in the checks below. This is not investment advice — always do your own research.',
   },
   caution: {
     label: 'Proceed with caution',
     classes: 'bg-amber-400/10 text-amber-300',
-    note: 'Some risks found. Read the checks below before you buy.',
   },
   risk: {
     label: 'High risk',
     classes: 'bg-down/10 text-down',
-    note: 'Several serious red flags. Think twice before putting money in.',
   },
 };
+
+/**
+ * Verdict note, computed from the actual checks — never claim a clean
+ * bill of health when a check warned or failed. A healthy score (80–100)
+ * can still carry warnings or even a single −20 fail, so "no red flags"
+ * is only true when no check warned or failed.
+ */
+function verdictNote(verdict: TokenSafety['verdict'], warns: number, fails: number): string {
+  const advice = 'This is not investment advice — always do your own research.';
+  if (fails > 0) {
+    return `${fails} check${fails === 1 ? '' : 's'} failed${warns > 0 ? ` and ${warns} flagged a warning` : ''} — serious red flags in the checks below. Do not ignore them. ${advice}`;
+  }
+  if (warns > 0) {
+    return `No critical failures, but ${warns} check${warns === 1 ? '' : 's'} flagged a warning — read ${warns === 1 ? 'it' : 'them'} below. ${advice}`;
+  }
+  if (verdict === 'healthy') {
+    return `No red flags found in the checks below. ${advice}`;
+  }
+  if (verdict === 'caution') {
+    return `Some risks found. Read the checks below before you buy. ${advice}`;
+  }
+  return `Several serious red flags. Think twice before putting money in. ${advice}`;
+}
 
 const STATUS_ICON: Record<SafetyStatus, { mark: string; classes: string }> = {
   pass: { mark: '✓', classes: 'bg-brand/10 text-brand' },
@@ -208,6 +228,9 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
 
   if (!safety) return null;
   const verdict = VERDICT[safety.verdict];
+  const warns = safety.checks.filter((c) => c.status === 'warn').length;
+  const fails = safety.checks.filter((c) => c.status === 'fail').length;
+  const note = verdictNote(safety.verdict, warns, fails);
   const unknowns = safety.checks.filter((c) => c.status === 'unknown').length;
   const segments = buildSegments(safety);
   const breakdownLabel = segments
@@ -399,7 +422,7 @@ export function SafetyPanel({ safety, loading }: { safety: TokenSafety | null; l
       )}
 
       <p className="mt-4 border-t border-border pt-3 text-xs text-muted">
-        {verdict.note}
+        {note}
         {unknowns > 0
           ? ` ${unknowns} check${unknowns === 1 ? '' : 's'} could not be verified — treat the score as incomplete.`
           : ''}
